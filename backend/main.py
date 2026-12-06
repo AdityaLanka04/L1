@@ -706,6 +706,7 @@ from routes import (
     ai_jobs,
     public_share,
     institution,
+    support,
 )
 
 app.include_router(auth.router)
@@ -741,6 +742,7 @@ app.include_router(rate_limits.router)
 app.include_router(ai_jobs.router)
 app.include_router(public_share.router)
 app.include_router(institution.router)
+app.include_router(support.router)
 
 try:
     from flashcard_api_minimal import register_flashcard_api_minimal

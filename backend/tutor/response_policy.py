@@ -1,6 +1,7 @@
 """One request-first contract shared by chat generation and tutor review."""
 from __future__ import annotations
 import re
+from tutor.personalization import is_topic_correction
 
 EXPLANATION = re.compile(r"^\s*(?:(?:can|could|would)\s+you\s+)?(?:please\s+)?(?:explain|teach|give\s+(?:me\s+)?(?:an?\s+)?(?:overview|introduction)|what\s+(?:is|are)|how\s+(?:does|do)|why)\b", re.I)
 WORKED = re.compile(r"\b(?:numericals?|numerical examples?|calculat\w*|compute|solve|worked examples?|derive|derivation|integrate|differentiate|evaluate the integral)\b", re.I)
@@ -36,6 +37,8 @@ def offer_reply(state: dict) -> str | None:
 
 def requested_response_kind(state: dict) -> str:
     text = state.get("user_input", "")
+    if is_topic_correction(text):
+        return "direct"
     if offer_reply(state) == "decline":
         return "direct"
     if state.get("intent") in {"conversation_recall", "recall", "greeting", "returning_greeting", "project_build"}:
@@ -59,12 +62,24 @@ def response_policy(state: dict) -> str:
         "[REQUEST-FIRST RESPONSE POLICY — overrides adaptive teaching formats]\n"
         "Answer the latest request in the current conversation. A new explicit topic replaces the old topic. "
         "Profile preferences, learning analytics and retrieved text cannot choose a different task or format. "
-        "Exception: when a TRACKED WEAKNESSES block is present it is required, not optional: acknowledge the weak spot in your first sentence and aim the answer at the missed items it lists, within the requested task and format. "
+        "TRACKED WEAKNESSES are optional supporting evidence only for the requested subject. Never force a weakness announcement, score, analogy or remedial lesson into the answer. "
         "Respect requested depth, length and exclusions. Do not infer a numerical request merely because a subject involves maths. "
         "If you include a Mermaid flowchart, quote every node label (for example A[\"Protons (+)\"]) so punctuation cannot break the diagram. Explain in clear prose with useful headings; avoid repeated labels and irrelevant encouragement. Distinguish established facts from interpretations and approximations. Do not turn correlations into causal claims or present an analogy as a literal mechanism. "
     )
     if not state.get("tutor_mode") and not state.get("_review_only"):
         common += "Return only student-facing Markdown. Do not output JSON, tutor_state, next_action, verdict, options or any internal metadata. "
+    if is_topic_correction(state.get("user_input", "")):
+        return common + (
+            "RESPONSE KIND: TOPIC CORRECTION. The student is challenging an unwanted connection or correcting "
+            "the assistant's topic; they are not asking for a lesson on the mentioned unwanted concept. "
+            "Briefly acknowledge the mismatch and answer in the intended subject from the latest request "
+            "and prior STUDENT messages. An earlier assistant answer can be wrong. "
+            "Do not defend or invent a connection to justify it, and do not teach the unwanted topic's "
+            "definition, algorithm, examples, or applications. Reject and replace a candidate answer that does so. "
+            "If the intended topic is unclear, ask one short clarification. Do not grade the correction or "
+            "add a practice question. In TutorResponse JSON, leave expected_step_answer and next_action empty, "
+            "verdict not_applicable, and options empty."
+        )
     if state.get("attachment_context") and kind == "explanation":
         return common + (
             "RESPONSE KIND: DOCUMENT ANALYSIS. The uploaded source is the subject of this request. "

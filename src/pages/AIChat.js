@@ -1,5 +1,6 @@
 import { isTopicExplanationRequest } from '../utils/chatStudyActions';
 import useFileDrop from '../hooks/useFileDrop';
+import useChatViewport from '../hooks/useChatViewport';
 import AnswerFeedback from '../components/AnswerFeedback';
 import ToolNavigation from '../components/ToolNavigation';
 import { useState, useEffect, useLayoutEffect, useRef, useCallback } from 'react';
@@ -682,8 +683,15 @@ const AIChat = ({ sharedMode = false }) => {
   const [courseScope, setCourseScope] = useState(() => location.state?.courseScope || null);
   const [loading, setLoading] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(() => (
-    typeof window === 'undefined' ? true : window.innerWidth > 720
+    typeof window === 'undefined' ? true : window.innerWidth > 1100
   ));
+  const pageRef = useChatViewport();
+  useEffect(() => {
+    const compact = window.matchMedia('(max-width: 1100px)');
+    const onChange = () => setSidebarOpen(!compact.matches);
+    compact.addEventListener('change', onChange);
+    return () => compact.removeEventListener('change', onChange);
+  }, []);
   const [greeting, setGreeting] = useState('');
   const [folders, setFolders] = useState([]);
   const [folderBusy, setFolderBusy] = useState(false);
@@ -896,12 +904,17 @@ const AIChat = ({ sharedMode = false }) => {
     const resizeTextarea = () => {
       textarea.style.height = 'auto';
       const contentHeight = textarea.scrollHeight;
-      textarea.style.height = `${Math.min(contentHeight, 300)}px`;
-      textarea.style.overflowY = contentHeight > 300 ? 'auto' : 'hidden';
+      const maxHeight = parseFloat(window.getComputedStyle(textarea).maxHeight) || 300;
+      textarea.style.height = `${Math.min(contentHeight, maxHeight)}px`;
+      textarea.style.overflowY = contentHeight > maxHeight ? 'auto' : 'hidden';
     };
     resizeTextarea();
     window.addEventListener('resize', resizeTextarea);
-    return () => window.removeEventListener('resize', resizeTextarea);
+    window.visualViewport?.addEventListener('resize', resizeTextarea);
+    return () => {
+      window.removeEventListener('resize', resizeTextarea);
+      window.visualViewport?.removeEventListener('resize', resizeTextarea);
+    };
   }, [inputMessage, messages.length]);
   const creatingChatRef = useRef(false);
 
@@ -2935,7 +2948,7 @@ const AIChat = ({ sharedMode = false }) => {
   };
 
   return (
-    <div className="ai-chat-page ac-qb-page">
+    <div className="ai-chat-page ac-qb-page" ref={pageRef}>
       <div className="ac-qb-bg-fx" aria-hidden>
         <div className="cb-bg-wash" />
         <div className="cb-bg-orb cb-bg-orb-1" />
@@ -3456,7 +3469,7 @@ const AIChat = ({ sharedMode = false }) => {
                         </div>
                       )}
                       <div className="ac-message-content">
-                        {renderMessageContent(message.content)}
+                        {message.type === 'user' ? message.content : renderMessageContent(message.content)}
                       </div>
 
                       {message.files && message.files.length > 0 && (

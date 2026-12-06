@@ -129,7 +129,8 @@ class TutorGraph:
 def _weakness_focus(result: dict) -> list[dict]:
     """Tracked weak topics this message was about, for the chat UI's chip.
     Omitted for greetings and context-only answers, same as the prompt block."""
-    student = result.get("student_state")
+    from tutor.personalization import scope_student_state
+    student = scope_student_state(result.get("student_state"), result.get("user_input", ""))
     items = getattr(student, "matched_weaknesses", None) or []
     if not items or result.get("intent") in ("greeting", "returning_greeting") or result.get("context_only"):
         return []

@@ -665,8 +665,10 @@ async def fetch_student_state(state: TutorState) -> dict:
     if is_new_session:
         last_session_summary = _fetch_last_session_summary(db_factory, user_id, current_chat_id=chat_id)
 
+    from tutor.personalization import scope_student_state
+
     return {
-        "student_state":        student,
+        "student_state":        scope_student_state(student, state.get("user_input", "")),
         "session_gap_days":     session_gap_days,
         "decayed_concepts":     decayed_concepts,
         "is_new_session":       is_new_session,

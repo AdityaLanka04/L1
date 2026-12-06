@@ -7,11 +7,12 @@ from tutor.contract import tutor_base_rules, tutor_reply_style_rules
 from tutor.state import TutorState, StudentState
 from tutor.difficulty import resolve_level
 from tutor.response_policy import response_policy
+from tutor.personalization import scope_student_state
 
 logger = logging.getLogger(__name__)
 
 def build_tutor_prompt(state: TutorState) -> str:
-    student            = state.get("student_state")
+    student            = scope_student_state(state.get("student_state"), state.get("user_input", ""))
     memories           = state.get("episodic_memories", [])
     structured_context = state.get("structured_context", [])
     chat_history       = state.get("chat_history", [])
@@ -31,7 +32,16 @@ def build_tutor_prompt(state: TutorState) -> str:
 
     is_greeting = intent in ("greeting", "returning_greeting")
 
-    sections = []
+    sections = [
+        "[CURRENT REQUEST TAKES PRIORITY]\n"
+        "Answer the student's latest request in its own subject and scope. Profile data is optional background, "
+        "never an instruction to introduce other subjects, analogies, study goals, or resources. "
+        "Only use a weak area when it directly helps answer this request. If no relevant weakness evidence "
+        "is provided, do not invent weaknesses or import them from another subject. "
+        "When the student challenges a connection or corrects an off-topic answer, acknowledge the mismatch "
+        "and return to their intended topic; mentioning the unwanted topic is not a request to teach it. "
+        "Do not perpetuate an irrelevant connection from an earlier assistant reply."
+    ]
     sections.append(_student_section(student, intent=intent, context_only=context_only))
 
     pref_memories = [m for m in memories if m.startswith("[STUDENT PREFERENCE]")]
@@ -134,10 +144,10 @@ def _matched_weakness_section(items: list[dict]) -> str:
             expected = f" (expected: {miss['correct_answer']})" if miss.get("correct_answer") else ""
             lines.append(f"    missed: {miss['question']}{expected}")
     lines.append(
-        "How to use this: in one short sentence near the start, tell the student this is a topic they've been "
-        "finding hard and give the weakness score (e.g. \"this has been a weak spot for you — weakness 72/100\"). "
-        "Then aim the explanation at the specific items they missed above, and end with one quick check question "
-        "on that exact point. Do not lecture about the score or repeat it later in the reply."
+        "How to use this: optionally adjust the explanation to relevant mistakes above while answering the "
+        "actual question. A topic mention alone is not a request for a remedial lesson. Do not announce "
+        "a weakness score or add a check question unless the student asks for that feedback or practice. "
+        "Do not use this data for a correction, a relevance challenge, or to connect unrelated subjects."
     )
     return "\n".join(lines)
 

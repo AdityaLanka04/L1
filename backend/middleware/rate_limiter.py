@@ -82,6 +82,7 @@ _RULES: list[tuple[Optional[frozenset], Optional[str], Optional[str]]] = [
     (None,                          "/api/kt/predict",                  "ai_heavy"),
 
     (frozenset(["POST"]),           "/api/search_content",              "ai_light"),
+    (frozenset(["POST"]),           "/api/support/classify",            "ai_light"),
     (frozenset(["POST"]),           "/api/natural_language_search",     "ai_light"),
     (frozenset(["POST"]),           "/api/detect_search_intent",        "ai_light"),
     (frozenset(["POST"]),           "/api/generate_topic_description",  "ai_light"),
