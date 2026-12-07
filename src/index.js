@@ -3,6 +3,7 @@ import ReactDOM from 'react-dom/client';
 import { createBrowserRouter, RouterProvider } from 'react-router-dom';
 import App from './App';
 import './index.css';
+import './components/SidebarBrandLink.css';
 import { installFetchInterceptor } from './utils/fetchInterceptor';
 
 installFetchInterceptor();

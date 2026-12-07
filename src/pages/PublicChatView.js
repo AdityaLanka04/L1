@@ -79,7 +79,7 @@ const PublicChatView = () => {
                   <span className="pcv-message-label">Cerbyl</span>
                   <div
                     className="pcv-message-content"
-                    dangerouslySetInnerHTML={{ __html: sanitizeHtml(marked.parse(msg.ai_response || '')) }}
+                    dangerouslySetInnerHTML={{ __html: sanitizeHtml(marked.parse(msg.ai_response || ''), { openLinksInNewTab: true }) }}
                   />
                 </div>
               </div>

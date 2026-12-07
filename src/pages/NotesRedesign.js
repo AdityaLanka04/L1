@@ -1,3 +1,4 @@
+import SidebarBrandLink from '../components/SidebarBrandLink';
 import { htmlToBlocks, blocksToHtml, markdownToNoteHtml } from '../utils/noteContent';
 import useUnsavedChanges from '../hooks/useUnsavedChanges';
 import { readDraft, writeDraft, clearDraft } from '../utils/draftStorage';
@@ -2929,7 +2930,7 @@ const NotesRedesign = ({ sharedMode = false }) => {
                   <>
                     <div className="nr-qb-side-brand">
                       <div className="nr-qb-brand-wrap">
-                        <div className="nr-qb-brand">cerbyl</div>
+                        <div className="nr-qb-brand"><SidebarBrandLink /></div>
                         <div className="nr-qb-brand-kicker">Notes</div>
                       </div>
                       <button

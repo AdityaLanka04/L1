@@ -1,3 +1,4 @@
+import SidebarBrandLink from './SidebarBrandLink';
 import { useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { ChevronLeft, ChevronRight, Pencil, Plus, User } from 'lucide-react';
@@ -35,7 +36,7 @@ export default function CerbylSidebar({
       <div className="cb-tile-texture" aria-hidden="true" />
       {open ? <>
         <div className="cb-brand">
-          <span className="cb-brand-name">cerbyl</span>
+          <span className="cb-brand-name"><SidebarBrandLink onClick={closeMobile} /></span>
           <span className="cb-brand-kicker">{brandKicker}</span>
           <button ref={collapseRef} className="cb-sidebar-collapse" type="button" onClick={() => onOpenChange(false)} title="Collapse" aria-label="Collapse dashboard sidebar" aria-expanded="true"><ChevronLeft size={12} /></button>
         </div>

@@ -1,3 +1,4 @@
+import SidebarBrandLink from '../components/SidebarBrandLink';
 import ToolNavigation from '../components/ToolNavigation';
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -128,7 +129,7 @@ const CanvasHub = () => {
       <div className="ch-shell">
         <aside className="ch-sidebar">
           <div className="ch-brand">
-            <strong>cerbyl</strong>
+            <strong><SidebarBrandLink /></strong>
             <span>CANVAS · SAVED ON THIS DEVICE</span>
           </div>
           <button className="ch-new-btn ch-new-btn-wide" onClick={() => setShowNewModal(true)}>

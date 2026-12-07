@@ -1,3 +1,4 @@
+import SidebarBrandLink from '../components/SidebarBrandLink';
 import ToolNavigation from '../components/ToolNavigation';
 import { useState, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -223,7 +224,7 @@ const AudioVideoNotes = () => {
             <>
               <div className="avn-qb-side-brand">
                 <div className="avn-qb-brand-wrap">
-                  <div className="avn-qb-brand">cerbyl</div>
+                  <div className="avn-qb-brand"><SidebarBrandLink /></div>
                   <div className="avn-qb-current-title">Audio & Video Notes</div>
                 </div>
                 <button

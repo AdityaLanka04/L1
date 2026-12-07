@@ -1,3 +1,4 @@
+import SidebarBrandLink from '../components/SidebarBrandLink';
 import ToolNavigation from '../components/ToolNavigation';
 import { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -221,7 +222,7 @@ const StudyInsights = () => {
             <>
               <div className="si-qb-side-brand">
                 <div className="si-qb-brand-wrap">
-                  <div className="si-qb-brand">cerbyl</div>
+                  <div className="si-qb-brand"><SidebarBrandLink /></div>
                   <div className="si-qb-current-title">Study Insights</div>
                 </div>
                 <button

@@ -14,7 +14,6 @@ def load_backend_env() -> None:
     _set_single_key_from_pool("GROQ_API_KEY", "GROQ_API_KEYS")
     _set_single_key_from_pool("GOOGLE_GENERATIVE_AI_KEY", "GOOGLE_GENERATIVE_AI_KEYS", "GEMINI_API_KEYS")
     _set_single_key_from_pool("GEMINI_API_KEY", "GEMINI_API_KEYS", "GOOGLE_GENERATIVE_AI_KEYS")
-    _set_single_key_from_pool("HS_CONTEXT_API_KEY", "HS_CONTEXT_API_KEYS")
 
 
 def _set_single_key_from_pool(single_name: str, *pool_names: str) -> None:

@@ -172,6 +172,35 @@ def test_unverified_tutor_state_does_not_change_mastery_or_counts(db):
     assert row.correct_streak == 0
 
 
+@pytest.mark.parametrize("path", ["/api/ask_simple/", "/api/ask/", "/api/ask_with_files/"])
+def test_chat_search_links_reach_model_and_saved_answer(db, monkeypatch, path):
+    from services import chat_links
+    user, conversation = user_and_chat(db)
+    resource = {"title": "Python Tutorial", "url": "https://docs.python.org/3/tutorial/", "description": "Official tutorial"}
+    monkeypatch.setattr(chat_links, "search_web_resources", lambda *args: [resource])
+    monkeypatch.setattr(chat, "_run_chat_ml_pipeline", AsyncMock(return_value=(None, "")))
+    generate = AsyncMock(return_value={"response": "Learn loops. [Tutorial](https://invented.example/python).", "rag_sources": []})
+    monkeypatch.setattr(graph, "get_tutor", lambda: SimpleNamespace(invoke=generate))
+    monkeypatch.setattr(chat, "_store_chat_upload", lambda *args: "uploads/chat_images/test.txt")
+    app = FastAPI()
+    app.include_router(chat.router)
+    app.dependency_overrides[chat.get_db] = lambda: db
+    app.dependency_overrides[chat.get_current_user] = lambda: user
+    kwargs = {}
+    if path.endswith("ask_with_files/"):
+        kwargs["files"] = {"files": ("topic.txt", b"I am studying Python loops.", "text/plain")}
+    response = TestClient(app).post(path, data={
+        "user_id": user.username, "question": "Give me links to learn Python", "chat_id": conversation.id,
+    }, **kwargs)
+    assert response.status_code == 200, response.text
+    answer = response.json()["answer"]
+    assert resource["url"] in generate.call_args.kwargs["web_link_context"]
+    assert "Learn loops." in answer
+    assert "invented.example" not in answer
+    assert resource["url"] in answer
+    assert db.query(models.ChatMessage).one().ai_response == answer
+
+
 def test_job_claim_is_atomic_and_duplicate_claim_does_not_run(db):
     job = new_job(db)
     claimed = lifecycle.claim_job(db, job.id)

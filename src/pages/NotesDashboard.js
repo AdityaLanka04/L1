@@ -1,3 +1,4 @@
+import SidebarBrandLink from '../components/SidebarBrandLink';
 import ToolNavigation from '../components/ToolNavigation';
 import { readLibraryState, writeLibraryState } from '../utils/libraryState';
 import { useState, useEffect, useCallback, useRef, useLayoutEffect } from 'react';
@@ -309,7 +310,7 @@ const NotesDashboard = () => {
             <>
               <div className="ndb-qb-side-brand">
                 <div className="ndb-qb-brand-wrap">
-                  <div className="ndb-qb-brand">cerbyl</div>
+                  <div className="ndb-qb-brand"><SidebarBrandLink /></div>
                   <div className="ndb-qb-current-title">Notes workspace</div>
                 </div>
                 <button

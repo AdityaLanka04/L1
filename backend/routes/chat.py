@@ -25,6 +25,7 @@ from deps import (
     get_db,
 )
 from services.chat_starter_prompts import generate_chat_starter_prompts
+from services.chat_links import prepare_chat_links
 from services.document_processor import extract_text_from_pdf_detailed
 from services.api_key_pool import ApiKeyPoolExhausted
 from services.storage_service import StorageService
@@ -1239,6 +1240,10 @@ async def ask_ai(
         ml_output, ml_addendum = await _run_chat_ml_pipeline(
             db, user, question, chat_id_int, len(chat_history_for_tutor), tutor_mode,
         )
+        web_links = await prepare_chat_links(
+            _strip_internal_graph_guidance(question), chat_history_for_tutor,
+            context_only=bool(selected_doc_ids),
+        )
 
         from tutor.graph import get_tutor
 
@@ -1253,6 +1258,7 @@ async def ask_ai(
                 context_doc_ids=selected_doc_ids,
                 context_only=bool(selected_doc_ids),
                 ml_addendum=ml_addendum,
+                web_link_context=web_links.prompt(),
                 tutor_mode=bool(tutor_mode),
                 tutor_reply_style=tutor_reply_style,
                 tutor_choice=tutor_choice,
@@ -1286,9 +1292,11 @@ async def ask_ai(
                 pass
         else:
             result = {}
-            response_text = _context_only_fallback_answer(str(user.id), question, selected_doc_ids, use_hs_context)
+            response_text = _context_only_fallback_answer(str(user.id), question + "\n\n" + web_links.prompt(), selected_doc_ids, use_hs_context)
             tutor_options = []
             tutor_state = _normalize_tutor_state({}, tutor_reply_style, tutor_choice) if tutor_mode else None
+
+        response_text = await web_links.finish(response_text)
 
         if ml_output:
             try:
@@ -1473,6 +1481,10 @@ async def ask_simple(
         ml_output, ml_addendum = await _run_chat_ml_pipeline(
             db, user, user_question or model_question, chat_id_int, len(chat_history), tutor_mode,
         )
+        web_links = await prepare_chat_links(
+            tutor_user_question, chat_history,
+            context_only=bool(selected_doc_ids) or slide_study_context,
+        )
 
         from tutor.graph import get_tutor
 
@@ -1481,6 +1493,7 @@ async def ask_simple(
             result = await tutor.invoke(
                 user_id=str(user.id),
                 user_input=effective_tutor_input,
+                web_link_context=web_links.prompt(),
                 chat_id=chat_id_int,
                 chat_history=chat_history,
                 use_hs_context=bool(use_hs_context),
@@ -1519,10 +1532,12 @@ async def ask_simple(
             except Exception:
                 pass
         else:
-            response_text = _context_only_fallback_answer(str(user.id), effective_tutor_input, selected_doc_ids, use_hs_context)
+            response_text = _context_only_fallback_answer(str(user.id), effective_tutor_input + "\n\n" + web_links.prompt(), selected_doc_ids, use_hs_context)
             tutor_options = []
             tutor_state = _normalize_tutor_state({}, tutor_reply_style, tutor_choice) if tutor_mode else None
             result = None
+
+        response_text = await web_links.finish(response_text)
 
         if chat_id_int:
             msg = models.ChatMessage(
@@ -1787,6 +1802,13 @@ async def ask_with_files(
             ]
         tutor_session_state = _get_tutor_session_state(db, chat_id_int, user.id) if tutor_mode else None
 
+        web_links = await prepare_chat_links(
+            tutor_user_question, chat_history,
+            context_only=bool(selected_doc_ids),
+            attachment_context="\n\n".join(text_extracts),
+        )
+        enriched_question += "\n\n" + web_links.prompt()
+
         response_text = ""
         ai_provider = "AI"
         vision_error = ""
@@ -1852,6 +1874,7 @@ async def ask_with_files(
                         user_id=str(user.id),
                         user_input=tutor_input,
                         attachment_context=attachment_context,
+                        web_link_context=web_links.prompt(),
                         chat_id=chat_id_int,
                         chat_history=chat_history,
                         use_hs_context=bool(use_hs_context),
@@ -1864,11 +1887,11 @@ async def ask_with_files(
                     )
                     response_text = require_ai_success(result, answer_key="response")["response"]
                 else:
-                    response_text = _context_only_fallback_answer(str(user.id), tutor_input, selected_doc_ids, use_hs_context)
+                    response_text = _context_only_fallback_answer(str(user.id), tutor_input + "\n\n" + web_links.prompt(), selected_doc_ids, use_hs_context)
             except Exception as e:
                 _raise_if_usage_limit_error(e)
                 logger.error(f"Tutor graph failed in ask_with_files: {e}")
-                response_text = _context_only_fallback_answer(str(user.id), tutor_input, selected_doc_ids, use_hs_context)
+                response_text = _context_only_fallback_answer(str(user.id), tutor_input + "\n\n" + web_links.prompt(), selected_doc_ids, use_hs_context)
 
         require_ai_success({"answer": response_text}, answer_key="answer")
 
@@ -1895,6 +1918,8 @@ async def ask_with_files(
             response_text = process_math_in_response(response_text)
         except Exception:
             pass
+
+        response_text = await web_links.finish(response_text)
 
         if chat_id_int:
             msg = models.ChatMessage(

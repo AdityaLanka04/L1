@@ -1,3 +1,4 @@
+import SidebarBrandLink from '../SidebarBrandLink';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
@@ -1936,7 +1937,7 @@ const PodcastStudio = ({ results, userName, onExit, onSettingsDrawerChange, embe
               <div className="notes-sidebar-texture" aria-hidden="true" />
               <div className="podcast-rail-texture" aria-hidden />
               <div className="podcast-studio-brand">
-                <strong>cerbyl</strong>
+                <strong><SidebarBrandLink /></strong>
                 <span>Podcast Studio</span>
               </div>
 
@@ -2037,7 +2038,7 @@ const PodcastStudio = ({ results, userName, onExit, onSettingsDrawerChange, embe
               <div className="notes-sidebar-texture" aria-hidden="true" />
               <div className="podcast-rail-texture" aria-hidden />
               <div className="podcast-studio-brand podcast-studio-brand--rail">
-                <strong>cerbyl</strong>
+                <strong><SidebarBrandLink /></strong>
                 <span>Podcast</span>
               </div>
               <div className="podcast-fullscreen-panel">

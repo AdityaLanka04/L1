@@ -1,3 +1,4 @@
+import SidebarBrandLink from './SidebarBrandLink';
 import ToolNavigation from './ToolNavigation';
 import { getToolNavigation, isActiveToolPath } from '../utils/toolNavigation';
 import useModalFocus from '../hooks/useModalFocus';
@@ -420,7 +421,7 @@ const SocialHubChrome = ({
             ) : (
               <>
                 <div className="shc-sidebar-brand">
-                  <div className="shc-brand-name">cerbyl</div>
+                  <div className="shc-brand-name"><SidebarBrandLink /></div>
                   <div className="shc-brand-kicker">{brandKicker}</div>
                   <button
                     className="shc-collapse-btn"

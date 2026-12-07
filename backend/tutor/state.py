@@ -52,6 +52,7 @@ class TutorState(TypedDict, total=False):
     user_id: str
     user_input: str
     attachment_context: str
+    web_link_context: str
     chat_id: Optional[int]
     chat_history: list[dict]
     intent: str

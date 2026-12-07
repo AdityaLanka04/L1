@@ -17,6 +17,7 @@ import models
 from database import SessionLocal
 from deps import get_current_user, get_db, unified_ai
 from services.learning_path_input import learning_path_title
+from services.web_search import brave_search, tavily_search
 from services.youtube_api_service import youtube_service
 from services.learning_path_lessons import generate_lesson, valid_lesson, LEVELS
 from types import SimpleNamespace
@@ -236,57 +237,12 @@ def _youtube_search(query: str, max_results: int) -> List[Dict[str, Any]]:
     return resources
 
 def _brave_search(query: str, max_results: int) -> List[Dict[str, Any]]:
-    key = os.getenv("BRAVE_SEARCH_API_KEY")
-    if not key:
-        return []
-    response = requests.get(
-        "https://api.search.brave.com/res/v1/web/search",
-        params={"q": query, "count": max(1, min(max_results, 10)), "safesearch": "moderate"},
-        headers={"Accept": "application/json", "X-Subscription-Token": key},
-        timeout=10,
-    )
-    response.raise_for_status()
-    results = response.json().get("web", {}).get("results", [])
-    return [
-        _clean_resource({
-            "title": item.get("title"),
-            "url": item.get("url"),
-            "description": item.get("description"),
-            "type": _resource_kind(item.get("url") or ""),
-            "source": urlparse(item.get("url") or "").netloc.replace("www.", ""),
-        })
-        for item in results
-        if item.get("url")
-    ]
+    return [_clean_resource(item) for item in brave_search(query, max_results)]
+
 
 def _tavily_search(query: str, max_results: int) -> List[Dict[str, Any]]:
-    key = os.getenv("TAVILY_API_KEY")
-    if not key:
-        return []
-    response = requests.post(
-        "https://api.tavily.com/search",
-        json={
-            "query": query,
-            "search_depth": "basic",
-            "max_results": max(1, min(max_results, 10)),
-            "include_answer": False,
-        },
-        headers={"Authorization": f"Bearer {key}"},
-        timeout=12,
-    )
-    response.raise_for_status()
-    results = response.json().get("results", [])
-    return [
-        _clean_resource({
-            "title": item.get("title"),
-            "url": item.get("url"),
-            "description": item.get("content"),
-            "type": _resource_kind(item.get("url") or ""),
-            "source": urlparse(item.get("url") or "").netloc.replace("www.", ""),
-        })
-        for item in results
-        if item.get("url")
-    ]
+    return [_clean_resource(item) for item in tavily_search(query, max_results)]
+
 
 def _dedupe_resources(resources: List[Dict[str, Any]], max_results: int) -> List[Dict[str, Any]]:
     deduped: List[Dict[str, Any]] = []

@@ -1,3 +1,4 @@
+import SidebarBrandLink from '../components/SidebarBrandLink';
 import { useState, useRef, useEffect } from 'react';
 import { useNavigate, useParams, useLocation } from 'react-router-dom';
 import {
@@ -676,7 +677,7 @@ const AIMediaNotes = () => {
             <>
               <div className="amn-qb-side-brand">
                 <div className="amn-qb-brand-wrap">
-                  <div className="amn-qb-brand">cerbyl</div>
+                  <div className="amn-qb-brand"><SidebarBrandLink /></div>
                   <div className="amn-qb-brand-kicker">Media</div>
                 </div>
                 <button

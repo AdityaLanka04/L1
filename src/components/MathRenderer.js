@@ -35,7 +35,7 @@ const MathRenderer = memo(({ content, className = '' }) => {
     const source = String(content);
     const hasHtmlMarkup = /<[a-z][\s\S]*?>/i.test(source);
     const renderedContent = hasHtmlMarkup ? source : renderMarkdownWithMath(source);
-    containerRef.current.innerHTML = sanitizeHtml(renderedContent);
+    containerRef.current.innerHTML = sanitizeHtml(renderedContent, { openLinksInNewTab: true });
 
     try {
       renderMathInElement(containerRef.current, KATEX_OPTS);

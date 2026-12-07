@@ -1,0 +1,18 @@
+.sidebar-brand-link {
+  color: inherit;
+  font: inherit;
+  text-decoration: none;
+  text-decoration-thickness: 0.06em;
+  text-underline-offset: 0.12em;
+}
+
+.sidebar-brand-link:hover,
+.sidebar-brand-link:focus-visible {
+  color: inherit;
+  text-decoration-line: underline;
+}
+
+.sidebar-brand-link:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 4px;
+}

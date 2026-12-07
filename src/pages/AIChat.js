@@ -1,3 +1,4 @@
+import SidebarBrandLink from '../components/SidebarBrandLink';
 import { isTopicExplanationRequest } from '../utils/chatStudyActions';
 import useFileDrop from '../hooks/useFileDrop';
 import useChatViewport from '../hooks/useChatViewport';
@@ -3025,7 +3026,7 @@ const AIChat = ({ sharedMode = false }) => {
           <>
           <div className="ac-qb-side-brand">
             <div className="ac-qb-brand-wrap">
-              <div className="ac-qb-brand">cerbyl</div>
+              <div className="ac-qb-brand"><SidebarBrandLink onClick={() => { void cleanupEmptyNewChats(); }} /></div>
               <div className="ac-qb-brand-kicker">AI Chat</div>
             </div>
             <button

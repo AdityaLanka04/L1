@@ -1,3 +1,4 @@
+import SidebarBrandLink from './SidebarBrandLink';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import '../styles/SidebarShell.css';
 import '../styles/sidebarFooterAction.css';
@@ -38,7 +39,7 @@ export function SidebarShell({ collapsed, onToggleCollapse, brandKicker, brandLo
         ) : (
           <>
             <div className="sb-sidebar-brand">
-              <div className="sb-sidebar-logo">{brandLogo}</div>
+              <div className="sb-sidebar-logo"><SidebarBrandLink>{brandLogo}</SidebarBrandLink></div>
               {brandKicker && <div className="sb-sidebar-kicker">{brandKicker}</div>}
               {onToggleCollapse && (
                 <button type="button" className="sb-sidebar-close-btn" onClick={onToggleCollapse} aria-label="Collapse sidebar">

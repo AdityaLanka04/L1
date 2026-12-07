@@ -1,13 +1,23 @@
 import DOMPurify from 'dompurify';
 
-export const sanitizeHtml = (html) => {
+export const sanitizeHtml = (html, { openLinksInNewTab = false } = {}) => {
   if (!html) return '';
-  return DOMPurify.sanitize(String(html), {
+  const cleaned = DOMPurify.sanitize(String(html), {
     USE_PROFILES: { html: true },
     FORBID_TAGS: ['script', 'style', 'iframe', 'object', 'embed', 'form', 'input', 'meta', 'base'],
     FORBID_ATTR: ['onerror', 'onload', 'onclick', 'onmouseover', 'onfocus', 'onblur',
                   'onchange', 'onsubmit', 'onkeydown', 'onkeyup', 'onkeypress'],
   });
+  if (!openLinksInNewTab) return cleaned;
+  // Set these after sanitizing: DOMPurify removes target by default. This also
+  // handles bare/autolinked URLs and HTML anchors in saved conversations.
+  const template = document.createElement('template');
+  template.innerHTML = cleaned;
+  template.content.querySelectorAll('a[href]').forEach((link) => {
+    link.setAttribute('target', '_blank');
+    link.setAttribute('rel', 'noopener noreferrer');
+  });
+  return template.innerHTML;
 };
 
 export const escapeHtml = (str) => {

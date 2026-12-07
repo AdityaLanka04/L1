@@ -2136,6 +2136,8 @@ async def build_prompt_and_respond(state: TutorState) -> dict:
         )
 
     full_prompt = f"{system}\n\n{prompt}"
+    if state.get("web_link_context"):
+        full_prompt += "\n\n" + state["web_link_context"]
 
     try:
         max_tokens = 5000 if state.get("tutor_mode") and (state.get("tutor_reply_style") or "guided") == "guided" else (3200 if intent == "project_build" else 2000)
