@@ -1,0 +1,358 @@
+Cerbyl syllabus and question paper hub: UI
+and architecture
+ Dec 10, 2026 · Srikanth Lanka
+
+
+
+Recommendation in brief
+Rebuild Cerbyl around one spine, Board > Class > Subject > Chapter, and make the
+question paper the main unit of value. AI chat, notes and flashcards stay, but they become
+tools inside a chapter rather than separate destinations.
+
+   Launch scope: CBSE Class 10, four subjects (Science, Mathematics, Social Science,
+   English). Class 10 now has two board exams a year and 50% competency-based
+   questions, so students need fresh practice papers often.
+   Three new building blocks: a syllabus tree, a papers library that feeds a tagged
+   question bank, and a paper builder that generates practice papers matched to the
+   board blueprint.
+   One hard constraint: do not host NCERT textbook PDFs. NCERT forbids it. Show the
+   official link plus Cerbyl's own chapter notes instead (see Content rights).
+   Student uploads are private by default. Sharing with classmates comes later, behind
+   moderation.
+
+Today the public site sells a general workspace for questions, notes, quizzes and
+flashcards. The change is a repositioning from "study tools" to "board exam prep, chapter
+by chapter".
+
+
+Product model
+Every item in Cerbyl hangs off a chapter, and every question is tagged to a chapter and
+topic. That one rule lets the app answer "what should I practise next?" and generate a
+paper that matches the board pattern.
+
+
+ Object        What it is                    Who creates it              Visibility
+
+ Syllabus      Board > Class > Subject >     Cerbyl team, from the       Public
+ tree          Chapter > Topic, with marks   official CBSE curriculum
+               weightage per unit
+
+ Chapter       Cerbyl's own summaries,       Cerbyl team, AI-drafted     Public
+ notes         key terms and worked          and teacher-reviewed
+               examples per chapter
+
+
+
+
+                                                                                          1/8
+ Object        What it is                      Who creates it                 Visibility
+
+ Official      Deep links to NCERT,            Cerbyl team                    Public
+ links         ePathshala and CBSE
+               Academic pages
+
+ My            Notes, PDFs and photos a        Student                        Private
+ material      student uploads to a
+               subject or chapter
+
+ Question      A whole paper: source, year,    Cerbyl team (board             Board: public.
+ paper         school or board, sections       papers) or student (school     School: private
+               and marks                       tests)
+
+ Question      One question split out of a     Extracted by AI,               Inherits from its
+               paper, with type, marks,        confirmed by the student       paper
+               answer and chapter/topic        or team
+               tags
+
+ Practice      Flashcards, a quick quiz or a   Generated on request           Private
+ set           full mock paper built from
+               questions and notes
+
+ Attempt       A student's answers, score      System                         Private
+               and time per question
+
+
+The question bank is the asset that compounds. Each uploaded school test adds tagged
+questions, and those questions make the next generated paper closer to what that school
+actually asks.
+
+
+UI: navigation and key screens
+Use five tabs, mobile first: Home, Subjects, Papers, Practice, Me. AI chat becomes a
+floating "Ask" button that already knows which chapter or paper is open, so it is no longer
+a separate app.
+
+
+ Screen             Job                                  Key elements
+
+ Onboarding         Set context once                     Board, class, subjects, school
+                                                         (optional), next exam date
+
+ Home               Tell the student what to do          Exam countdown, "continue Chapter
+                    today                                6", 3 weakest topics, status of the
+                                                         last upload
+
+
+
+
+                                                                                                2/8
+ Screen             Job                               Key elements
+
+ Subject hub        See the whole syllabus            Chapter list with marks weightage
+                                                      and a progress ring each; tabs for
+                                                      Chapters, Papers, My material
+
+ Chapter            One place for everything about    Tabs: Learn (Cerbyl notes, official
+                    a chapter                         NCERT link), Questions (bank, filter
+                                                      by type and source), My material,
+                                                      Practise (flashcards, 10-question
+                                                      quiz)
+
+ Papers library     Find and attempt past papers      Filter by board or my school, year,
+                                                      subject; each card offers Attempt,
+                                                      Solutions, Make similar
+
+ Upload             Add a school test or notes in     Camera or PDF, pick subject and
+                    under a minute                    "test paper" or "notes", then a review
+                                                      screen listing extracted questions
+                                                      with suggested chapter tags to
+                                                      confirm
+
+ Paper builder      Make a practice paper             Subject, chapters, mode (board
+                                                      pattern, chapter test, weak areas),
+                                                      length (20, 40 or 80 marks), source
+                                                      mix (board, my school, AI-written);
+                                                      preview, then attempt or download
+                                                      PDF
+
+ Attempt and        Practise under exam conditions    Timer; MCQ tap, typed answer or
+ results                                              photo of a handwritten answer; score
+                                                      by chapter, marking-scheme
+                                                      feedback, "flashcards from my
+                                                      mistakes"
+
+
+Two design rules keep it simple. Every screen shows the board, class and subject chips at
+the top so the student never loses context. Every practice result links back to the chapter
+it came from.
+
+
+
+
+                                                                                             3/8
+Student flow: from school test to practice
+
+
+
+
+student flow · upload to practice, 8 steps, 1 loop
+
+The review step is where students confirm or fix chapter tags. That one tap keeps the
+bank accurate, and every result then steers the next practice set.
+
+
+System architecture
+
+
+
+
+system architecture · app, API, two workers, model gateway, storage
+
+
+
+
+                                                                                        4/8
+The app talks only to the API. Slow work (reading a paper, writing a mock paper) goes to a
+queue and two workers, and all model calls go through one gateway so models can be
+swapped on cost. The question bank in PostgreSQL is the core asset.
+
+
+AI pipeline
+The pipeline has two halves: ingestion turns a photo or PDF into tagged questions, and
+generation turns tagged questions and notes into practice. Run both as background jobs
+so uploads never block the app.
+
+
+Ingestion: from upload to question bank
+ 1. Store and queue. Save the file to object storage and queue a job; the student sees
+    "processing" on Home.
+ 2. Read the page. Send page images to a vision-capable LLM that returns structured
+    JSON: section, question number, text, options, marks, and boxes around diagrams. A
+    document-OCR service is the cheaper fallback for clean printed PDFs.
+ 3. Classify. Label each question by type (MCQ, assertion-reason, case-based, short
+    answer, long answer), marks, and competency-based or recall.
+ 4. Tag to the syllabus. Match against topic descriptions with embeddings, then have a
+    small model confirm. Below about 80% confidence, ask the student on the review
+    screen.
+ 5. De-duplicate. Compare against the bank; the same question from two schools
+    becomes one question with two sources.
+ 6. Attach an answer. Use the marking scheme if one was uploaded. Otherwise generate
+    a model answer from Cerbyl's chapter notes and label it "AI answer".
+ 7. Index. Store the question embedding for search and retrieval.
+
+
+Generation: from bank to practice
+    Paper builder. A blueprint file per board, class and subject defines sections, question
+    types and marks, following the official CBSE sample paper design (currently 50%
+    competency-based, 20% MCQ, 30% short and long answer). Fill each slot from the
+    bank first: my school, then board papers, weighted by chapter weightage and the
+    student's weak topics. Generate only the gaps, grounded in chapter notes. Then
+    check totals, duplicates and answers with a second model pass, and render the paper
+    plus its marking scheme as a PDF.
+    Flashcards. Build from chapter notes, the student's own material and every question
+    they got wrong; keep the existing spaced-repetition engine.
+
+
+
+
+                                                                                         5/8
+    Grading. MCQs are marked automatically. Short and long answers are marked by an
+    LLM against the marking-scheme points and shown as an estimated score.
+    Ask. Retrieval is scoped to the open chapter, its notes and the student's uploads, so
+    answers stay on syllabus.
+
+Route calls through one model gateway: a small model for tagging and classification, a
+stronger one for paper generation and grading. Cache generated papers per blueprint so
+popular requests cost little.
+
+
+Data model
+Use PostgreSQL with the pgvector extension, so relational data and embeddings live in
+one database. These are the core tables; existing chat, notes and flashcard tables gain a
+nullable chapter_id .
+
+
+ Table                   Key columns                           Notes
+
+ boards, grades,         id, name, code, parent id             Seeded per board; CBSE
+ subjects                                                      Class 10 first
+
+ chapters                subject_id, number, title, unit,      Weightage drives paper
+                         weightage_marks                       building and Home priorities
+
+ topics                  chapter_id, title, description,       Target for question tagging
+                         embedding
+
+ schools                 name, city, board                     Lets students filter "my
+                                                               school" papers
+
+ users                   role (student, parent, teacher),      Consent timestamp required
+                         grade_id, school_id,                  for under-18 accounts
+                         guardian_consent_at
+
+ materials               owner_id, subject_id, chapter_id,     Student uploads; private by
+                         kind, file_url, visibility, status    default
+
+ papers                  source (board, school, generated),    Board papers public; school
+                         school_id, year, exam_name,           papers private
+                         subject_id, total_marks, file_url,
+                         visibility, status
+
+ questions               type, marks, text, options (jsonb),   One row per unique question
+                         figure_urls, answer,
+                         answer_source, is_competency,
+                         embedding
+
+
+
+
+                                                                                              6/8
+ Table                    Key columns                          Notes
+
+ question_sources         question_id, paper_id, section,      Same question can appear in
+                          number                               many papers
+
+ question_topics          question_id, topic_id, confidence,   Student or reviewer
+                          confirmed_by                         confirmation raises trust
+
+ blueprints               subject_id, session, spec (jsonb)    Sections, types and marks;
+                                                               updated when CBSE changes
+                                                               the pattern
+
+ practice_sets            user_id, kind (flashcards, quiz,     Generated output
+                          mock paper), blueprint_id, spec,
+                          pdf_url
+
+ attempts,                user_id, set_id, response, score,    Feed weak-topic analytics
+ attempt_answers          feedback, time_taken
+
+
+
+
+Content rights, moderation and minors' data
+The syllabus feature depends on content Cerbyl does not own, so the rights plan has to be
+settled before launch. This section is product guidance, not legal advice; confirm each
+point with counsel.
+
+
+ Content                     Position                          What Cerbyl should do
+
+ NCERT textbooks             NCERT's terms say no website      Never host the PDFs. Request
+                             or online service may host its    linking permission; until then,
+                             online textbooks, and links       point students to the free
+                             need NCERT's written              ePathshala app. Write
+                             permission (NCERT terms of        Cerbyl's own chapter notes.
+                             use)
+
+ CBSE sample papers and      Published free each session       Use them to build blueprints.
+ marking schemes             on CBSE Academic                  Get clearance before re-
+                                                               hosting the papers; until then
+                                                               link to them.
+
+ Previous years' board       Reuse rights not confirmed        Open question for counsel.
+ papers                                                        Fallback: original board-style
+                                                               questions written to the
+                                                               blueprint.
+
+
+
+
+                                                                                                7/8
+ Content                     Position                        What Cerbyl should do
+
+ School test papers          Belong to the school or         Private to the uploader by
+ uploaded by students        teacher                         default. Sharing with
+                                                             classmates is opt-in, with a
+                                                             report button and a published
+                                                             takedown process.
+
+ Textbook pages              Copyrighted                     Allow for personal study only;
+ uploaded by students                                        never share or add to the
+                                                             public bank.
+
+
+Minors' data. Most Class 10 students are under 18. The Terms already require verifiable
+parental consent; build it into onboarding with a parent account linked to the student.
+Collect only what practice needs, keep analytics for the student and parent, and do not
+run behavioural ad targeting on student accounts.
+
+
+Phased roadmap and open questions
+Ship the upload-to-practice loop first, because it is the feature competitors cannot copy:
+each school's own questions. The week counts below are estimates for a team of two to
+three engineers.
+
+ 1. Phase 1, weeks 1 to 8: syllabus and uploads. CBSE Class 10 syllabus tree for four
+    subjects, chapter pages with Cerbyl notes and official links, upload and review of
+    school tests into a private bank, a papers library linking to CBSE sample papers, and
+    flashcards per chapter.
+        Gate to Phase 2: 50 pilot students from 2 or 3 schools, at least 40% upload one
+        test, and half return weekly.
+ 2. Phase 2, weeks 9 to 16: paper builder. Blueprints, generated mock papers with PDF
+    export, timed attempts with grading, weak-topic Home, and a parent view.
+        Gate to Phase 3: active students attempt at least 3 papers a month.
+ 3. Phase 3, after week 16: scale. Classes 9 and 12, ICSE and state boards, teacher
+    accounts that upload for a whole class, moderated school-shared banks, and a paid
+    plan (for example, unlimited mock papers).
+
+Open questions
+
+    Can Cerbyl re-host previous years' CBSE papers, or only link to them?
+    Which 2 or 3 schools join the pilot, and who is the contact at each?
+    What does the free tier include, and what sits behind the paid plan?
+    What grading accuracy is good enough to show estimated scores for long answers?
+
+
+
+                                                                                            8/8
+
