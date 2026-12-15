@@ -43,8 +43,8 @@ from services.subscription_catalog import (
     list_plans,
     normalize_plan_id,
 )
-from services.token_limits import get_user_token_reset_at
-from services.token_usage_filters import BILLABLE_AI_USAGE_WHERE
+from services.token_limits import get_token_usage_snapshot
+from services.token_usage_window import TOKEN_LIMIT_WINDOW_DAYS, TOKEN_LIMIT_TIMEZONE
 from services.access_control import landing_route_for_role, normalize_account_role
 from middleware.rate_limiter import get_client_ip
 
@@ -623,122 +623,6 @@ def _is_admin_email(email: Optional[str]) -> bool:
         if item.strip()
     }
     return bool(email and email.strip().lower() in admin_emails)
-
-def _seconds_until_iso(reset_at: Optional[str]) -> Optional[int]:
-    if not reset_at:
-        return None
-    try:
-        target = datetime.fromisoformat(str(reset_at).replace("Z", "+00:00"))
-        if target.tzinfo is None:
-            target = target.replace(tzinfo=timezone.utc)
-        return max(0, int((target.astimezone(timezone.utc) - datetime.now(timezone.utc)).total_seconds()))
-    except Exception:
-        return None
-
-
-def _oldest_usage_refresh_at(db: Session, user_pk: int, days: int) -> Optional[str]:
-    try:
-        since = (datetime.now(timezone.utc) - timedelta(days=days)).strftime("%Y-%m-%d %H:%M:%S")
-        row = db.execute(
-            text(
-                """
-                SELECT timestamp
-                FROM user_activity_log
-                WHERE user_id = :uid AND timestamp >= :since
-                {billable_filter}
-                ORDER BY timestamp ASC
-                LIMIT 1
-                """
-                .format(billable_filter=BILLABLE_AI_USAGE_WHERE)
-            ),
-            {"uid": user_pk, "since": since},
-        ).mappings().first()
-        timestamp = (row or {}).get("timestamp")
-        if not timestamp:
-            return None
-        if isinstance(timestamp, str):
-            ts = datetime.fromisoformat(timestamp.replace("Z", "+00:00"))
-        else:
-            ts = timestamp
-        if ts.tzinfo is None:
-            ts = ts.replace(tzinfo=timezone.utc)
-        return (ts.astimezone(timezone.utc) + timedelta(days=days)).isoformat()
-    except Exception:
-        return None
-
-
-def _subscription_usage_snapshot(db: Session, user_pk: int, days: int = 30, included_tokens: int = 0) -> dict:
-    snapshot = {
-        "window_days": days,
-        "total_tokens": 0,
-        "ai_requests": 0,
-        "top_tools": [],
-        "reset_at": None,
-        "reset_after_seconds": None,
-        "reset_after_hours": None,
-    }
-    try:
-        since = (datetime.now(timezone.utc) - timedelta(days=days)).strftime("%Y-%m-%d %H:%M:%S")
-        totals = db.execute(
-            text(
-                """
-                SELECT
-                    COALESCE(SUM(tokens_used), 0) AS total_tokens,
-                    COALESCE(SUM(CASE WHEN tokens_used > 0 THEN 1 ELSE 0 END), 0) AS ai_requests
-                FROM user_activity_log
-                WHERE user_id = :uid AND timestamp >= :since
-                {billable_filter}
-                """
-                .format(billable_filter=BILLABLE_AI_USAGE_WHERE)
-            ),
-            {"uid": user_pk, "since": since},
-        ).mappings().first()
-        if totals:
-            snapshot["total_tokens"] = int(totals.get("total_tokens") or 0)
-            snapshot["ai_requests"] = int(totals.get("ai_requests") or 0)
-
-        top_rows = db.execute(
-            text(
-                """
-                SELECT
-                    tool_name,
-                    COUNT(*) AS usage_count,
-                    COALESCE(SUM(tokens_used), 0) AS tokens_used
-                FROM user_activity_log
-                WHERE user_id = :uid AND timestamp >= :since
-                {billable_filter}
-                GROUP BY tool_name
-                ORDER BY tokens_used DESC, usage_count DESC
-                LIMIT 6
-                """
-                .format(billable_filter=BILLABLE_AI_USAGE_WHERE)
-            ),
-            {"uid": user_pk, "since": since},
-        ).mappings().all()
-        snapshot["top_tools"] = [
-            {
-                "tool_name": row.get("tool_name") or "unknown",
-                "usage_count": int(row.get("usage_count") or 0),
-                "tokens_used": int(row.get("tokens_used") or 0),
-            }
-            for row in top_rows
-        ]
-
-        if included_tokens > 0:
-            reset_at = get_user_token_reset_at(db, user_pk, included_tokens, days)
-            if not reset_at:
-                reset_at = _oldest_usage_refresh_at(db, user_pk, days)
-            reset_after_seconds = _seconds_until_iso(reset_at)
-            snapshot["reset_at"] = reset_at
-            snapshot["reset_after_seconds"] = reset_after_seconds
-            snapshot["reset_after_hours"] = (
-                round(reset_after_seconds / 3600, 1)
-                if reset_after_seconds is not None
-                else None
-            )
-    except Exception:
-        pass
-    return snapshot
 
 @router.get("/get_daily_goal_progress")
 def get_daily_goal_progress(user_id: str = Query(...), db: Session = Depends(get_db)):
@@ -1905,9 +1789,10 @@ async def get_subscription_overview(
         started_at = comprehensive_profile.subscription_started_at if comprehensive_profile else None
 
         current_plan = get_plan(plan_id)
-        included_tokens = int(current_plan.get("included_tokens_monthly") or 0)
-        usage = _subscription_usage_snapshot(db, user.id, days=30, included_tokens=included_tokens) if include_usage else {
-            "window_days": 30,
+        included_tokens = int(current_plan.get("included_tokens_daily") or 0)
+        usage = get_token_usage_snapshot(db, user.id, included_tokens=included_tokens) if include_usage else {
+            "window_days": TOKEN_LIMIT_WINDOW_DAYS,
+            "timezone": TOKEN_LIMIT_TIMEZONE,
             "total_tokens": 0,
             "ai_requests": 0,
             "top_tools": [],

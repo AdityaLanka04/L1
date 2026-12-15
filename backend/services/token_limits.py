@@ -1,19 +1,21 @@
 from __future__ import annotations
 
 import os
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timezone
 from typing import Any
 
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 import models
-from services.subscription_catalog import get_plan, normalize_plan_id
+from services.subscription_catalog import get_plan
 from services.token_usage_filters import BILLABLE_AI_USAGE_WHERE
+from services.token_usage_window import (
+    TOKEN_LIMIT_WINDOW_DAYS, TOKEN_LIMIT_TIMEZONE, account_usage_window, account_usage_params,
+)
 
 
 DEFAULT_UNLIMITED_IDENTIFIERS = ""
-TOKEN_LIMIT_WINDOW_DAYS = max(1, int(os.getenv("AI_TOKEN_LIMIT_WINDOW_DAYS", "30")))
 
 
 def _identifiers_from_csv(raw: str | None) -> set[str]:
@@ -43,18 +45,17 @@ def is_unlimited_user(user: models.User | None) -> bool:
     )
 
 
-def get_user_token_usage(db: Session, user_id: int, days: int = TOKEN_LIMIT_WINDOW_DAYS) -> int:
-    since = (datetime.now(timezone.utc) - timedelta(days=days)).strftime("%Y-%m-%d %H:%M:%S")
+def get_user_token_usage(db: Session, user_id: int, *, now: datetime | None = None) -> int:
     row = db.execute(
         text(
             """
             SELECT COALESCE(SUM(tokens_used), 0) AS total_tokens
             FROM user_activity_log
-            WHERE user_id = :uid AND timestamp >= :since
+            WHERE user_id = :uid AND timestamp >= :since AND timestamp < :until
             {billable_filter}
             """.format(billable_filter=BILLABLE_AI_USAGE_WHERE)
         ),
-        {"uid": user_id, "since": since},
+        account_usage_params(db, user_id, now),
     ).mappings().first()
     return int((row or {}).get("total_tokens") or 0)
 
@@ -63,53 +64,22 @@ def get_user_token_reset_at(
     db: Session,
     user_id: int,
     included_tokens: int,
-    days: int = TOKEN_LIMIT_WINDOW_DAYS,
+    *,
+    now: datetime | None = None,
 ) -> str | None:
     if included_tokens <= 0:
         return None
-
-    since_dt = datetime.now(timezone.utc) - timedelta(days=days)
-    since = since_dt.strftime("%Y-%m-%d %H:%M:%S")
-    rows = db.execute(
-        text(
-            """
-            SELECT timestamp, tokens_used
-            FROM user_activity_log
-            WHERE user_id = :uid AND timestamp >= :since
-            {billable_filter}
-            ORDER BY timestamp ASC
-            """.format(billable_filter=BILLABLE_AI_USAGE_WHERE)
-        ),
-        {"uid": user_id, "since": since},
-    ).mappings().all()
-
-    total = sum(int((row or {}).get("tokens_used") or 0) for row in rows)
-    if total < included_tokens:
-        return None
-
-    for row in rows:
-        total -= int((row or {}).get("tokens_used") or 0)
-        timestamp = (row or {}).get("timestamp")
-        if total < included_tokens and timestamp:
-            if isinstance(timestamp, str):
-                ts = datetime.fromisoformat(timestamp.replace("Z", "+00:00"))
-            else:
-                ts = timestamp
-            if ts.tzinfo is None:
-                ts = ts.replace(tzinfo=timezone.utc)
-            return (ts.astimezone(timezone.utc) + timedelta(days=days)).isoformat()
-
-    return (datetime.now(timezone.utc) + timedelta(days=days)).isoformat()
+    return account_usage_window(now)[1].isoformat()
 
 
-def _seconds_until(reset_at: str | None) -> int | None:
+def _seconds_until(reset_at: str | None, now: datetime | None = None) -> int | None:
     if not reset_at:
         return None
     try:
         target = datetime.fromisoformat(str(reset_at).replace("Z", "+00:00"))
         if target.tzinfo is None:
             target = target.replace(tzinfo=timezone.utc)
-        return max(0, int((target.astimezone(timezone.utc) - datetime.now(timezone.utc)).total_seconds()))
+        return max(0, int((target.astimezone(timezone.utc) - (now or datetime.now(timezone.utc))).total_seconds()))
     except Exception:
         return None
 
@@ -123,9 +93,10 @@ def get_user_plan_id(db: Session, user: models.User) -> str:
 
 
 def get_token_limit_state(db: Session, user: models.User) -> dict[str, Any]:
+    now = datetime.now(timezone.utc)
     plan_id = get_user_plan_id(db, user)
     plan = get_plan(plan_id)
-    included_tokens = int(plan.get("included_tokens_monthly") or 0)
+    included_tokens = int(plan.get("included_tokens_daily") or 0)
     unlimited = bool(plan.get("unlimited")) or included_tokens <= 0
     if unlimited:
         return {
@@ -137,21 +108,22 @@ def get_token_limit_state(db: Session, user: models.User) -> dict[str, Any]:
             "remaining_tokens": None,
             "unlimited": True,
             "window_days": TOKEN_LIMIT_WINDOW_DAYS,
+            "timezone": TOKEN_LIMIT_TIMEZONE,
             "reset_at": None,
             "reset_after_seconds": None,
             "reset_after_hours": None,
         }
 
-    used_tokens = get_user_token_usage(db, user.id)
+    used_tokens = get_user_token_usage(db, user.id, now=now)
     remaining_tokens = None if unlimited else max(0, included_tokens - used_tokens)
     allowed = unlimited or used_tokens < included_tokens
     reset_at = None if unlimited else get_user_token_reset_at(
         db,
         user.id,
         included_tokens,
-        TOKEN_LIMIT_WINDOW_DAYS,
+        now=now,
     )
-    reset_after_seconds = _seconds_until(reset_at)
+    reset_after_seconds = _seconds_until(reset_at, now)
 
     return {
         "allowed": allowed,
@@ -162,6 +134,7 @@ def get_token_limit_state(db: Session, user: models.User) -> dict[str, Any]:
         "remaining_tokens": remaining_tokens,
         "unlimited": unlimited,
         "window_days": TOKEN_LIMIT_WINDOW_DAYS,
+        "timezone": TOKEN_LIMIT_TIMEZONE,
         "reset_at": reset_at,
         "reset_after_seconds": reset_after_seconds,
         "reset_after_hours": (
@@ -176,7 +149,8 @@ def token_limit_error_payload(state: dict[str, Any]) -> dict[str, Any]:
     return {
         "detail": (
             f"You have reached the {state.get('plan_name', 'current plan')} AI token limit "
-            f"for the current {state.get('window_days', TOKEN_LIMIT_WINDOW_DAYS)} day usage window."
+            "for today. Your allowance resets at midnight "
+            f"({TOKEN_LIMIT_TIMEZONE})."
         ),
         "code": "ai_token_limit_exceeded",
         "current_plan_id": state.get("plan_id"),
@@ -189,3 +163,74 @@ def token_limit_error_payload(state: dict[str, Any]) -> dict[str, Any]:
         "reset_after_seconds": state.get("reset_after_seconds"),
         "reset_after_hours": state.get("reset_after_hours"),
     }
+
+
+def get_token_usage_snapshot(db: Session, user_pk: int, included_tokens: int = 0) -> dict:
+    now = datetime.now(timezone.utc)
+    snapshot = {
+        "window_days": TOKEN_LIMIT_WINDOW_DAYS,
+        "timezone": TOKEN_LIMIT_TIMEZONE,
+        "total_tokens": 0,
+        "ai_requests": 0,
+        "top_tools": [],
+        "reset_at": None,
+        "reset_after_seconds": None,
+        "reset_after_hours": None,
+    }
+    params = account_usage_params(db, user_pk, now)
+    totals = db.execute(
+        text(
+            """
+            SELECT
+                COALESCE(SUM(tokens_used), 0) AS total_tokens,
+                COALESCE(SUM(CASE WHEN tokens_used > 0 THEN 1 ELSE 0 END), 0) AS ai_requests
+            FROM user_activity_log
+            WHERE user_id = :uid AND timestamp >= :since AND timestamp < :until
+            {billable_filter}
+            """
+            .format(billable_filter=BILLABLE_AI_USAGE_WHERE)
+        ),
+        params,
+    ).mappings().first()
+    if totals:
+        snapshot["total_tokens"] = int(totals.get("total_tokens") or 0)
+        snapshot["ai_requests"] = int(totals.get("ai_requests") or 0)
+
+    top_rows = db.execute(
+        text(
+            """
+            SELECT
+                tool_name,
+                COUNT(*) AS usage_count,
+                COALESCE(SUM(tokens_used), 0) AS tokens_used
+            FROM user_activity_log
+            WHERE user_id = :uid AND timestamp >= :since AND timestamp < :until
+            {billable_filter}
+            GROUP BY tool_name
+            ORDER BY tokens_used DESC, usage_count DESC
+            LIMIT 6
+            """
+            .format(billable_filter=BILLABLE_AI_USAGE_WHERE)
+        ),
+        params,
+    ).mappings().all()
+    snapshot["top_tools"] = [
+        {
+            "tool_name": row.get("tool_name") or "unknown",
+            "usage_count": int(row.get("usage_count") or 0),
+            "tokens_used": int(row.get("tokens_used") or 0),
+        }
+        for row in top_rows
+    ]
+
+    if included_tokens > 0:
+        reset_at = get_user_token_reset_at(db, user_pk, included_tokens, now=now)
+        reset_after_seconds = _seconds_until(reset_at, now)
+        snapshot["reset_at"] = reset_at
+        snapshot["reset_after_seconds"] = reset_after_seconds
+        snapshot["reset_after_hours"] = (
+            round(reset_after_seconds / 3600, 1)
+            if reset_after_seconds is not None
+            else None
+        )
+    return snapshot

@@ -122,6 +122,13 @@ const UsageStats = () => {
     if (!token) { navigate('/login'); return; }
     loadOverview();
     loadRateLimits();
+    const refresh = () => { loadOverview(); loadRateLimits(); };
+    const interval = window.setInterval(refresh, 30000);
+    window.addEventListener('focus', refresh);
+    return () => {
+      window.clearInterval(interval);
+      window.removeEventListener('focus', refresh);
+    };
   }, [token, navigate, loadOverview, loadRateLimits]);
 
   const readApiError = async (resp, fallback) => {
@@ -180,7 +187,7 @@ const UsageStats = () => {
   const currentPlanPrice = currentPlan ? getPlanPrice(currentPlan, activeBillingCycle) : 0;
 
   const usage = subscriptionData.usage || {};
-  const includedTokens = Number(currentPlan?.included_tokens_monthly || 0);
+  const includedTokens = Number(currentPlan?.included_tokens_daily || 0);
   const totalTokens = Number(usage.total_tokens || 0);
   const tokenPct = includedTokens > 0 ? Math.min(100, Math.round((totalTokens / includedTokens) * 100)) : 0;
   const topTools = Array.isArray(usage.top_tools) ? usage.top_tools : [];
@@ -225,23 +232,23 @@ const UsageStats = () => {
 
           <section className="pnw-status-band" aria-label="Usage summary">
             <div><span>Plan</span><strong>{currentPlan?.name || 'Starter'}</strong></div>
-            <div><span>Tokens · 30d</span><strong>{formatTokens(totalTokens)}</strong></div>
-            <div><span>AI requests · 30d</span><strong>{Number(usage.ai_requests || 0).toLocaleString()}</strong></div>
+            <div><span>Tokens · today</span><strong>{formatTokens(totalTokens)}</strong></div>
+            <div><span>AI requests · today</span><strong>{Number(usage.ai_requests || 0).toLocaleString()}</strong></div>
             <div><span>Plan utilization</span><strong>{includedTokens > 0 ? `${tokenPct}%` : '—'}</strong></div>
           </section>
 
           {includedTokens > 0 && (
             <section className="pnw-panel" id="usage-section-credits">
               <div className="pnw-section-heading">
-                <div><h2>Monthly AI credits</h2></div>
-                <small>Last 30 days · included with {currentPlan?.name || 'your plan'}</small>
+                <div><h2>Daily AI credits</h2></div>
+                <small>Today · included with {currentPlan?.name || 'your plan'}</small>
               </div>
               <Meter
                 label="Tokens used"
                 count={`${formatTokens(totalTokens)} / ${formatTokens(includedTokens)}`}
                 pct={tokenPct}
                 footLeft={`${tokenPct}% used`}
-                footRight="Resets monthly"
+                footRight={usage.reset_at ? `Resets ${new Date(usage.reset_at).toLocaleString()}` : 'Reset time unavailable'}
               />
             </section>
           )}
@@ -250,7 +257,7 @@ const UsageStats = () => {
             <section className="pnw-panel" id="usage-section-tools">
               <div className="pnw-section-heading">
                 <div><h2>Most used tools</h2></div>
-                <small>Last 30 days</small>
+                <small>Today</small>
               </div>
               <div className="us-meter-list">
                 {topTools.map((tool) => (
@@ -350,7 +357,7 @@ const UsageStats = () => {
                           <span className="us-save">Save {planYearlySavingsPct}%</span>
                         )}
                       </div>
-                      <p className="pnw-plan-card-credits">Includes {formatTokens(plan.included_tokens_monthly)} monthly AI credits</p>
+                      <p className="pnw-plan-card-credits">Includes {formatTokens(plan.included_tokens_daily)} daily AI credits</p>
                       {activeBillingCycle === 'yearly' && planYearlyEquivalentMonthly > 0 && (
                         <p className="us-plan-note">~{formatUsd(planYearlyEquivalentMonthly)}/mo effective</p>
                       )}

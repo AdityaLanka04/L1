@@ -11,7 +11,7 @@ SUBSCRIPTION_PLANS: dict[str, dict[str, Any]] = {
         "name": "Starter",
         "monthly_price_usd": 0.0,
         "yearly_price_usd": 0.0,
-        "included_tokens_monthly": 100_000,
+        "included_tokens_daily": 100_000,
         "estimated_cost_at_included_usage_usd": 0.74,
         "summary": "Great for getting started with everyday studying.",
         "features": [
@@ -33,7 +33,7 @@ SUBSCRIPTION_PLANS: dict[str, dict[str, Any]] = {
         "name": "Pro",
         "monthly_price_usd": 15.0,
         "yearly_price_usd": 150.0,
-        "included_tokens_monthly": 2_000_000,
+        "included_tokens_daily": 2_000_000,
         "estimated_cost_at_included_usage_usd": 2.13,
         "summary": "Best for students who study regularly each week.",
         "features": [
@@ -56,7 +56,7 @@ SUBSCRIPTION_PLANS: dict[str, dict[str, Any]] = {
         "name": "Power",
         "monthly_price_usd": 25.0,
         "yearly_price_usd": 249.0,
-        "included_tokens_monthly": 5_000_000,
+        "included_tokens_daily": 5_000_000,
         "estimated_cost_at_included_usage_usd": 6.95,
         "summary": "For intensive learners who rely on AI every day.",
         "features": [
@@ -79,7 +79,7 @@ SUBSCRIPTION_PLANS: dict[str, dict[str, Any]] = {
         "name": "Unlimited",
         "monthly_price_usd": 0.0,
         "yearly_price_usd": 0.0,
-        "included_tokens_monthly": 0,
+        "included_tokens_daily": 0,
         "estimated_cost_at_included_usage_usd": 0.0,
         "summary": "Internal unlimited access tier.",
         "features": [
@@ -98,6 +98,8 @@ def normalize_plan_id(plan_id: str | None) -> str:
 def get_plan(plan_id: str | None) -> dict[str, Any]:
     plan = SUBSCRIPTION_PLANS[normalize_plan_id(plan_id)]
     payload = deepcopy(plan)
+    # Compatibility for older clients; new clients use the explicitly daily field.
+    payload["included_tokens_monthly"] = payload["included_tokens_daily"]
     monthly_price = float(payload.get("monthly_price_usd") or 0.0)
     estimated_cost = float(payload.get("estimated_cost_at_included_usage_usd") or 0.0)
     margin = monthly_price - estimated_cost
@@ -123,7 +125,7 @@ def estimate_usage_cost_usd(plan_id: str | None, token_count: int | float) -> fl
     plan = SUBSCRIPTION_PLANS.get(normalize_plan_id(plan_id))
     if not plan:
         return 0.0
-    included_tokens = float(plan.get("included_tokens_monthly") or 0)
+    included_tokens = float(plan.get("included_tokens_daily") or 0)
     included_cost = float(plan.get("estimated_cost_at_included_usage_usd") or 0.0)
     if included_tokens <= 0 or included_cost <= 0:
         return 0.0

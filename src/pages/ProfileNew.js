@@ -103,10 +103,10 @@ const PLAN_INCLUDED_TOKENS = {
 };
 
 export const PLAN_FALLBACKS = {
-  starter: { id: 'starter', name: 'Starter', monthly_price_usd: 0, yearly_price_usd: 0, included_tokens_monthly: 100000 },
-  pro: { id: 'pro', name: 'Pro', monthly_price_usd: 15, yearly_price_usd: 150, included_tokens_monthly: 2000000 },
-  power: { id: 'power', name: 'Power', monthly_price_usd: 25, yearly_price_usd: 249, included_tokens_monthly: 5000000 },
-  unlimited: { id: 'unlimited', name: 'Unlimited', monthly_price_usd: 0, yearly_price_usd: 0, included_tokens_monthly: 0, unlimited: true }
+  starter: { id: 'starter', name: 'Starter', monthly_price_usd: 0, yearly_price_usd: 0, included_tokens_daily: 100000 },
+  pro: { id: 'pro', name: 'Pro', monthly_price_usd: 15, yearly_price_usd: 150, included_tokens_daily: 2000000 },
+  power: { id: 'power', name: 'Power', monthly_price_usd: 25, yearly_price_usd: 249, included_tokens_daily: 5000000 },
+  unlimited: { id: 'unlimited', name: 'Unlimited', monthly_price_usd: 0, yearly_price_usd: 0, included_tokens_daily: 0, unlimited: true }
 };
 
 export const withCurrentPlanCredits = (plan = {}) => {
@@ -115,7 +115,7 @@ export const withCurrentPlanCredits = (plan = {}) => {
   if (!includedTokens) return plan;
   return {
     ...plan,
-    included_tokens_monthly: includedTokens
+    included_tokens_daily: includedTokens
   };
 };
 
@@ -1222,11 +1222,11 @@ const ProfileNew = () => {
                   const Icon = meta.icon;
                   const isCurrent = currentPlanId === String(plan.id || '').toLowerCase();
                   const planPrice = getPlanPrice(plan, activeBillingCycle);
-                  const includedCredits = Number(plan.included_tokens_monthly) || 0;
+                  const includedCredits = Number(plan.included_tokens_daily) || 0;
                   const planFeatureLines = (plan.features || []).filter(Boolean).slice(0, 4);
                   const featureLines = planFeatureLines.length > 0 ? planFeatureLines : [
-                    `${plan.unlimited ? 'Unlimited' : formatTokens(includedCredits)} AI credits each month`,
-                    'Monthly capacity reset'
+                    `${plan.unlimited ? 'Unlimited' : formatTokens(includedCredits)} AI credits each day`,
+                    'Daily capacity reset'
                   ];
                   const isSwitching = subscriptionData.saving && subscriptionData.saveAction === 'plan';
                   const isSamePlanAndCycle = isCurrent && activeBillingCycle === currentBillingCycle;
@@ -1236,7 +1236,7 @@ const ProfileNew = () => {
                       <span className="pnw-plan-card-icon"><Icon size={20} /></span>
                       <h3>{plan.name}</h3>
                       <div className="pnw-plan-card-price"><PriceTicker amount={planPrice} /><small>{billingLabel}</small></div>
-                      <p className="pnw-plan-card-credits">{plan.unlimited ? 'Unlimited' : formatTokens(includedCredits)} credits / month</p>
+                      <p className="pnw-plan-card-credits">{plan.unlimited ? 'Unlimited' : formatTokens(includedCredits)} credits / day</p>
                       <ul>
                         {featureLines.map((feature) => <li key={feature}><Check size={13} /><span>{feature}</span></li>)}
                       </ul>

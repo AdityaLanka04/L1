@@ -73,7 +73,7 @@ def test_token_limit_counts_exact_model_usage_not_estimates():
 
     db = Session()
     try:
-        assert get_user_token_usage(db, 1, days=30) == 6023
+        assert get_user_token_usage(db, 1) == 6023
     finally:
         db.close()
 

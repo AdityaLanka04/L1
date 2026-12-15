@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { ArrowUpRight, X } from 'lucide-react';
 import { useToast } from '../contexts/ToastContext';
 import { getRateLimitMessage } from '../utils/rateLimitHandler';
+import { formatUsageLimitMessage } from '../utils/usageLimit';
 import './RateLimitHandler.css';
 
 const formatTokens = (value) => {
@@ -45,7 +46,9 @@ export default function RateLimitHandler() {
         currentPlanName: event.detail?.currentPlanName || 'Current plan',
         usedTokens: Number(event.detail?.usedTokens || 0),
         includedTokens: Number(event.detail?.includedTokens || 0),
-        windowDays: Number(event.detail?.windowDays || 30),
+        windowDays: Number(event.detail?.windowDays || 1),
+        resetAt: event.detail?.resetAt,
+        resetAfterSeconds: event.detail?.resetAfterSeconds,
         message: event.detail?.message || 'You have used all AI tokens for this plan.',
       });
     }
@@ -53,6 +56,17 @@ export default function RateLimitHandler() {
     window.addEventListener('brainwave:token-limit-exceeded', handleTokenLimit);
     return () => window.removeEventListener('brainwave:token-limit-exceeded', handleTokenLimit);
   }, []);
+
+  useEffect(() => {
+    if (!tokenLimit?.resetAt) return undefined;
+    const resetAt = Date.parse(tokenLimit.resetAt);
+    if (!Number.isFinite(resetAt)) return undefined;
+    const timer = window.setTimeout(() => {
+      setTokenLimit(null);
+      window.dispatchEvent(new CustomEvent('brainwave:token-usage-refresh'));
+    }, Math.max(0, resetAt - Date.now()));
+    return () => window.clearTimeout(timer);
+  }, [tokenLimit]);
 
   if (!tokenLimit) return null;
 
@@ -72,8 +86,7 @@ export default function RateLimitHandler() {
         <div className="token-limit-kicker">AI tokens exhausted</div>
         <h2 id="token-limit-title">Upgrade to keep using AI</h2>
         <p>
-          Your {tokenLimit.currentPlanName} token allowance is used for this {tokenLimit.windowDays}-day window.
-          Upgrade your plan to continue generating answers, notes, quizzes, and media analysis.
+          {formatUsageLimitMessage(tokenLimit)} Upgrade your plan for a higher allowance.
         </p>
 
         <div className="token-limit-meter" aria-label={`${utilizationPct}% of tokens used`}>

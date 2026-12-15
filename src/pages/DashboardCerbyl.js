@@ -156,24 +156,6 @@ const parseResetDate = (value) => {
   return Number.isNaN(date.getTime()) ? null : date;
 };
 
-const getNextDailyUsageResetDate = (from = new Date()) => (
-  new Date(Date.UTC(
-    from.getUTCFullYear(),
-    from.getUTCMonth(),
-    from.getUTCDate() + 1,
-    0,
-    0,
-    0,
-    0
-  ))
-);
-
-const getDailyUsageResetDate = (value, from = new Date()) => {
-  const parsed = parseResetDate(value);
-  if (parsed && parsed.getTime() > from.getTime()) return parsed;
-  return getNextDailyUsageResetDate(from);
-};
-
 const formatResetClock = (value) => {
   const date = parseResetDate(value);
   if (!date) return 'Not available';
@@ -260,7 +242,6 @@ const hydrateProfile = (parsedProfile = {}, username = '') => {
 
 const DashboardCerbyl = () => {
   const navigate = useNavigate();
-  const tokenUsageExactModeRef = useRef(false);
 
   const [userName, setUserName] = useState(() => localStorage.getItem('username') || '');
   const [profile, setProfile] = useState(() => {
@@ -301,7 +282,7 @@ const DashboardCerbyl = () => {
     includedTokens: 100000,
     usedTokens: 0,
     utilizationPct: 0,
-    groqResetAt: null,
+    resetAt: null,
     isAdmin: false,
     hasUnlimitedAccess: false,
     error: null
@@ -354,12 +335,12 @@ const DashboardCerbyl = () => {
     }
   };
 
-  const applySubscriptionOverview = useCallback((sub = {}, options = {}) => {
+  const applySubscriptionOverview = useCallback((sub = {}) => {
     const rawPlanId = sub.currentPlanId || sub.current_plan_id || sub.plan || 'starter';
     const normalizedPlanId = String(rawPlanId || 'starter').trim().toLowerCase();
     const plan = sub.currentPlan || (sub.plans || []).find((p) => String(p.id || '').trim().toLowerCase() === normalizedPlanId) || {};
     const planId = normalizedPlanId || String(plan.id || 'starter').trim().toLowerCase();
-    const planIncludedTokens = Number(plan.included_tokens_monthly);
+    const planIncludedTokens = Number(plan.included_tokens_daily);
     const fallbackIncludedTokens = Object.prototype.hasOwnProperty.call(PLAN_INCLUDED_TOKENS, planId)
       ? PLAN_INCLUDED_TOKENS[planId]
       : PLAN_INCLUDED_TOKENS.starter;
@@ -369,10 +350,7 @@ const DashboardCerbyl = () => {
     const overviewUsedTokens = Number(sub.usage?.total_tokens || 0);
 
     setSubscriptionUsage(prev => {
-      const keepExactDisplayedValue = options.silent && tokenUsageExactModeRef.current;
-      const usedTokens = keepExactDisplayedValue
-        ? Number(prev.usedTokens || 0)
-        : overviewUsedTokens;
+      const usedTokens = overviewUsedTokens;
 
       return {
         loading: false,
@@ -381,7 +359,7 @@ const DashboardCerbyl = () => {
         includedTokens,
         usedTokens,
         utilizationPct: includedTokens > 0 ? Math.round((usedTokens / includedTokens) * 1000) / 10 : 0,
-        groqResetAt: prev.groqResetAt,
+        resetAt: sub.usage?.reset_at || null,
         isAdmin: Boolean(sub.isAdmin),
         hasUnlimitedAccess: Boolean(sub.hasUnlimitedAccess || plan.unlimited || planId === 'unlimited'),
         error: null
@@ -397,7 +375,7 @@ const DashboardCerbyl = () => {
     try {
       const encodedUser = encodeURIComponent(userName);
       const sub = await fetchJson(`${API_URL}/subscription/overview?user_id=${encodedUser}&include_usage=true`);
-      applySubscriptionOverview(sub || {}, { silent });
+      applySubscriptionOverview(sub || {});
     } catch (e) {
       setSubscriptionUsage(prev => ({ ...prev, loading: false, error: 'usage-unavailable' }));
     }
@@ -647,8 +625,7 @@ const DashboardCerbyl = () => {
     const onTokenUsageUpdated = (event) => {
       const detail = event?.detail || {};
       const usedTokens = Number(detail.usedTokens);
-      const tokenDelta = Number(detail.tokenDelta);
-      if (!Number.isFinite(usedTokens) && !Number.isFinite(tokenDelta)) return;
+      if (detail.usedTokens == null || !Number.isFinite(usedTokens)) return;
 
       setSubscriptionUsage(prev => {
         const headerLimit = Number(detail.includedTokens);
@@ -656,12 +633,8 @@ const DashboardCerbyl = () => {
           ? headerLimit
           : prev.includedTokens;
         const currentPlanId = detail.currentPlanId || prev.currentPlanId;
-        const nextUsedTokens = Number.isFinite(tokenDelta) && tokenDelta > 0
-          ? Number(prev.usedTokens || 0) + tokenDelta
-          : usedTokens;
-        if (Number.isFinite(tokenDelta) && tokenDelta > 0) {
-          tokenUsageExactModeRef.current = true;
-        }
+        // Server totals already include this request and the current daily reset.
+        const nextUsedTokens = usedTokens;
 
         return {
           ...prev,
@@ -670,6 +643,7 @@ const DashboardCerbyl = () => {
           currentPlanName: PLAN_NAMES[currentPlanId] || prev.currentPlanName,
           includedTokens,
           usedTokens: nextUsedTokens,
+          resetAt: detail.resetAt || prev.resetAt,
           utilizationPct: includedTokens > 0
             ? Math.round((nextUsedTokens / includedTokens) * 1000) / 10
             : 0,
@@ -698,37 +672,6 @@ const DashboardCerbyl = () => {
     };
   }, [refreshSubscriptionUsage, userName]);
 
-  useEffect(() => {
-    if (!userName) return undefined;
-
-    let cancelled = false;
-    const loadGroqReset = async () => {
-      try {
-        const reset = await fetchJson(`${API_URL}/rate-limits/groq-daily-reset`);
-        if (cancelled) return;
-        setSubscriptionUsage(prev => ({
-          ...prev,
-          groqResetAt: reset?.reset_at || prev.groqResetAt
-        }));
-      } catch (e) {
-        if (!cancelled) {
-          setSubscriptionUsage(prev => ({
-            ...prev,
-            groqResetAt: prev.groqResetAt || getNextDailyUsageResetDate().toISOString()
-          }));
-        }
-      }
-    };
-
-    loadGroqReset();
-    const intervalId = window.setInterval(loadGroqReset, 60000);
-
-    return () => {
-      cancelled = true;
-      window.clearInterval(intervalId);
-    };
-  }, [userName]);
-
   const greet = greetingForHour(now.getHours()).toUpperCase();
   const displayName =
     profile?.firstName ||
@@ -739,10 +682,10 @@ const DashboardCerbyl = () => {
   const hasUnlimitedAccess = subscriptionUsage.hasUnlimitedAccess;
   const isAdminUnlimited = subscriptionUsage.isAdmin && subscriptionUsage.hasUnlimitedAccess;
   const usagePct = Math.max(0, Math.min(100, Number(subscriptionUsage.utilizationPct || 0)));
-  const resetDate = getDailyUsageResetDate(subscriptionUsage.groqResetAt, now);
+  const resetDate = parseResetDate(subscriptionUsage.resetAt);
   const resetTimeText = formatResetClock(resetDate);
   const resetDateTimeText = formatResetDateTime(resetDate);
-  const resetCountdownSeconds = Math.max(0, Math.floor((resetDate.getTime() - now.getTime()) / 1000));
+  const resetCountdownSeconds = resetDate ? Math.max(0, Math.floor((resetDate.getTime() - now.getTime()) / 1000)) : NaN;
   const resetCountdownText = formatResetCountdown(resetCountdownSeconds);
 
   useEffect(() => {
@@ -1441,7 +1384,7 @@ const DashboardCerbyl = () => {
             ? 'Admin unlimited AI access'
             : hasUnlimitedAccess
               ? 'Unlimited AI access'
-              : `${subscriptionUsage.currentPlanName} plan, ${formatUsedTokenCount(subscriptionUsage.usedTokens)} of ${formatTokenCount(subscriptionUsage.includedTokens)} monthly tokens used. Groq API tokens reset daily at ${resetTimeText}. Upgrade now.`}
+              : `${subscriptionUsage.currentPlanName} plan, ${formatUsedTokenCount(subscriptionUsage.usedTokens)} of ${formatTokenCount(subscriptionUsage.includedTokens)} daily tokens used. Your allowance resets at ${resetTimeText}. Upgrade now.`}
         >
           <div className="cb-usage-copy">
             <span className="cb-usage-heading">

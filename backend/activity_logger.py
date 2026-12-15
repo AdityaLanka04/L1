@@ -9,7 +9,6 @@ from sqlalchemy import text
 from activity_context import get_activity_context
 from database import engine
 from services.subscription_catalog import get_plan, normalize_plan_id
-from services.token_usage_filters import BILLABLE_AI_USAGE_WHERE
 
 _ACTIVITY_TABLE_READY = False
 _ACTIVITY_TABLE_LOCK = Lock()
@@ -117,34 +116,21 @@ def log_ai_tokens(
         _maybe_create_token_usage_notifications(user_id, total_tokens)
     return logged
 
-def get_user_token_usage(user_id, days=30):
+def get_user_token_usage(user_id, *, now=None):
+    from services.token_limits import get_user_token_usage as daily_usage
+
     try:
         if not ensure_activity_log_table():
             return 0
         resolved_user_id = resolve_user_id(user_id)
         if resolved_user_id is None:
             return 0
-
-        from datetime import timedelta
-        start_date = datetime.now(timezone.utc) - timedelta(days=days)
-
         with engine.connect() as conn:
-            result = conn.execute(
-                text(
-                    """
-                    SELECT COALESCE(SUM(tokens_used), 0) as total
-                    FROM user_activity_log
-                    WHERE user_id = :user_id AND timestamp >= :start_date
-                    {billable_filter}
-                    """.format(billable_filter=BILLABLE_AI_USAGE_WHERE)
-                ),
-                {"user_id": resolved_user_id, "start_date": start_date},
-            ).mappings().first()
-
-        return int((result or {}).get("total") or 0)
+            return daily_usage(conn, resolved_user_id, now=now)
     except Exception as e:
         logger.error(f"Error getting token usage: {e}")
         return 0
+
 
 def _format_token_count(value: int) -> str:
     return f"{max(0, int(value or 0)):,}"
@@ -199,7 +185,9 @@ def _maybe_create_token_usage_notifications(user_id, total_tokens):
         if resolved_user_id is None:
             return
 
-        total_used = get_user_token_usage(resolved_user_id, days=30)
+        from services.token_usage_window import account_usage_window
+        now = datetime.now(timezone.utc)
+        total_used = get_user_token_usage(resolved_user_id, now=now)
         with engine.begin() as conn:
             profile = conn.execute(
                 text("""
@@ -217,14 +205,13 @@ def _maybe_create_token_usage_notifications(user_id, total_tokens):
             if plan.get("unlimited"):
                 return
 
-            included_tokens = int(plan.get("included_tokens_monthly") or 0)
+            included_tokens = int(plan.get("included_tokens_daily") or 0)
             if included_tokens <= 0:
                 return
 
             remaining_tokens = max(0, included_tokens - total_used)
             warning_threshold = max(_TOKEN_WARNING_MIN_REMAINING, int(included_tokens * 0.10))
-            now = datetime.now(timezone.utc)
-            period_start = now.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+            period_start, _ = account_usage_window(now)
             plan_name = plan.get("name") or plan_id.title()
 
             notifications = []
@@ -233,7 +220,7 @@ def _maybe_create_token_usage_notifications(user_id, total_tokens):
                     "token_usage_exhausted",
                     "AI token limit reached",
                     (
-                        f"You've used all {_format_token_count(included_tokens)} monthly AI tokens "
+                        f"You've used all {_format_token_count(included_tokens)} daily AI tokens "
                         f"on {plan_name}. Upgrade now to keep using AI features."
                     ),
                 ))
@@ -242,7 +229,7 @@ def _maybe_create_token_usage_notifications(user_id, total_tokens):
                     "token_usage_critical",
                     "Only 10K AI tokens left",
                     (
-                        f"You have about {_format_token_count(remaining_tokens)} monthly AI tokens left "
+                        f"You have about {_format_token_count(remaining_tokens)} daily AI tokens left "
                         f"on {plan_name}. Upgrade now to avoid hitting your limit."
                     ),
                 ))
@@ -252,7 +239,7 @@ def _maybe_create_token_usage_notifications(user_id, total_tokens):
                     "AI tokens are running low",
                     (
                         f"You've used {_format_token_count(total_used)} of "
-                        f"{_format_token_count(included_tokens)} monthly AI tokens on {plan_name}. "
+                        f"{_format_token_count(included_tokens)} daily AI tokens on {plan_name}. "
                         f"About {_format_token_count(remaining_tokens)} tokens remain."
                     ),
                 ))
