@@ -48,3 +48,7 @@ yarn-error.*
 
 # built release bundles
 /release/
+
+# Play Console service account and CI-generated signing files
+google-play-key.json
+credentials/
