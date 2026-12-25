@@ -476,6 +476,12 @@ def detect_intent(state: TutorState) -> dict:
     if _is_current_chat_recall(text):
         return {"intent": "conversation_recall"}
 
+    # A self-contained answer ("I think it's 1/3... is that correct?") deserves
+    # a verdict on that attempt, even when it also asks for help. This grades
+    # the attempt in the message itself, never an old comprehension check.
+    if state.get("tutor_mode") and re.search(r"\b(?:i think|my answer|i got|i calculated|my reasoning)\b", text) and re.search(r"\b(?:correct|check|right|wrong)\b", text):
+        return {"intent": "comprehension_answer", "comprehension_check": "Evaluate the answer and reasoning in this self-contained student question: " + state.get("user_input", "")}
+
     # Explicit explanation requests and accepting an offered numerical must
     # not be graded as answers to an old comprehension check.
     if state.get("tutor_mode") and _requests_tutor_help(state.get("user_input", "")):
@@ -487,15 +493,6 @@ def detect_intent(state: TutorState) -> dict:
 
     if _is_repetitive(text, chat_history):
         return {"intent": "repetitive"}
-
-    # A self-contained first-turn answer deserves a verdict, even without a prior check.
-    if state.get("tutor_mode") and re.search(r"\b(?:i think|my answer|i got|i calculated|my reasoning)\b", text) and re.search(r"\b(?:correct|check|right|wrong)\b", text):
-        return {"intent": "comprehension_answer", "comprehension_check": "Evaluate the answer and reasoning in this self-contained student question: " + state.get("user_input", "")}
-
-    # An explicit request for help is not an attempt to grade, even if the
-    # previous tutor turn ended with a comprehension question.
-    if state.get("tutor_mode") and _requests_tutor_help(state.get("user_input", "")):
-        return {"intent": "confusion"}
 
     if state.get("tutor_choice") and not pending_offer(state):
         return {
