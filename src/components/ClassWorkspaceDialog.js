@@ -2,7 +2,7 @@ import { institutionDate } from '../utils/institutionDate';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Activity,
-  ArrowUpRight,
+  ChevronRight,
   BookOpenCheck,
   CalendarCheck,
   ClipboardList,
@@ -260,14 +260,14 @@ function ClassWorkspaceDialog({
                           ? onReviewOpen?.({ ...data.assignments[0], assignment_id: data.assignments[0].id, course_code: data.course_code })
                           : onAssignmentOpen?.({ ...data.assignments[0], course_code: data.course_code })
                       )}>
-                        {role === 'educator' ? 'Review class work' : 'Open assignment'} <ArrowUpRight size={15} />
+                        {role === 'educator' ? 'Review class work' : 'Open assignment'} <ChevronRight size={15} />
                       </button>
                     )}
                   </article>
                   {role === 'student' && (
                     <div className="ci-attendance-summary">
                       <CalendarCheck size={18} />
-                      <span><strong>{data.attendance.summary.percent === null ? '—' : `${data.attendance.summary.percent}%`}</strong> attendance</span>
+                      <span>{data.attendance.summary.percent === null ? 'No attendance recorded yet' : <><strong>{data.attendance.summary.percent}%</strong> attendance</>}</span>
                       <small>{data.attendance.summary.attended} of {data.attendance.summary.total} recorded classes attended</small>
                     </div>
                   )}
@@ -340,7 +340,7 @@ function ClassWorkspaceDialog({
                       <button type="button" onClick={() => openMaterial(material)} disabled={!material.source_url} key={material.id}>
                         <span className="ci-list-icon"><FileText size={13} /></span>
                         <span><strong>{material.title}</strong><small>{material.material_type} · added {formatDate(material.created_at)}</small></span>
-                        <ArrowUpRight size={15} />
+                        <ChevronRight size={15} />
                       </button>
                     ))}
                     {!data.materials.length && <EmptyState>No class materials have been published yet.</EmptyState>}
