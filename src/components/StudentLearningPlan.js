@@ -1,4 +1,4 @@
-import { ArrowRight, Check, Clock3 } from 'lucide-react';
+import { ChevronRight, Check, Clock3 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
 const taskLabels = {
@@ -27,7 +27,7 @@ export default function StudentLearningPlan({ plan, sections, openTask }) {
     <Check size={24} aria-hidden="true" />
     <h2>You’re all caught up</h2>
     <p>No unfinished lessons, practice, assignments, or teacher requests. You can revisit your classwork or check your feedback in Progress.</p>
-    <Link className="b2b-link" to="?view=Progress">View progress <ArrowRight size={14} aria-hidden="true" /></Link>
+    <Link className="b2b-link" to="?view=Progress">View progress <ChevronRight size={14} aria-hidden="true" /></Link>
   </section>;
 
   return <div className="b2b-today">
@@ -38,13 +38,13 @@ export default function StudentLearningPlan({ plan, sections, openTask }) {
       <h2 id="next-task-title">{next.title}</h2>
       <TaskContext task={next} sections={sections} />
       <p>{next.reason}</p>
-      <button className="ci-action ci-action--primary" onClick={() => openTask(next)}>{taskLabels[next.type].action}<ArrowRight size={15} aria-hidden="true" /></button>
+      <button className="ci-action ci-action--primary" onClick={() => openTask(next)}>{taskLabels[next.type].action}<ChevronRight size={15} aria-hidden="true" /></button>
     </section>
     {!!remaining.length && <section className="b2b-upcoming" aria-labelledby="remaining-tasks-title">
       <h2 id="remaining-tasks-title">Also to do</h2>
       {remaining.map(task => <article className="b2b-row b2b-next" key={`${task.type}-${task.id}`}>
         <div><span className="b2b-task-kind">{taskLabels[task.type].type} · About {task.minutes} min</span><h3>{task.title}</h3><TaskContext task={task} sections={sections} /></div>
-        <button className="b2b-task-link" onClick={() => openTask(task)} aria-label={`${taskLabels[task.type].action}: ${task.title}`}>{taskLabels[task.type].action}<ArrowRight size={14} aria-hidden="true" /></button>
+        <button className="b2b-task-link" onClick={() => openTask(task)} aria-label={`${taskLabels[task.type].action}: ${task.title}`}>{taskLabels[task.type].action}<ChevronRight size={14} aria-hidden="true" /></button>
       </article>)}
       {plan.total_tasks > plan.tasks.length && <p>Showing your first {plan.tasks.length} tasks. More will appear as you complete them.</p>}
     </section>}

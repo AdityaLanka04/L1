@@ -22,6 +22,7 @@ export default function CerbylSidebar({
   initial, profileSubtitle, profileTo, onProfile, profileLabel,
   onEditProfile, editProfileLabel = 'Edit profile picture', editProfileText = 'Edit PFP',
   quickLinks = [], workspaceLinks = [], links, navigationLabel = 'Dashboard navigation',
+  quickIcon = <Plus size={12} strokeWidth={2.4} />,
 }) {
   const flat = Array.isArray(links);
   const collapseRef = useRef(null), expandRef = useRef(null), previousOpen = useRef(open);
@@ -57,7 +58,7 @@ export default function CerbylSidebar({
           <nav className="cb-side-groups" aria-label={navigationLabel}>
             <div className="cb-side-sections">
               {quickLinks.map(item => <SidebarAction key={item.label} item={item} className="cb-side-section" onActivate={closeMobile}>
-                <span className="cb-side-dot" /><span className="cb-side-label">{item.label}</span><span className="cb-side-plus" aria-hidden="true"><Plus size={12} strokeWidth={2.4} /></span>
+                <span className="cb-side-dot" /><span className="cb-side-label">{item.label}</span><span className="cb-side-plus" aria-hidden="true">{quickIcon}</span>
               </SidebarAction>)}
             </div>
             <div className="cb-side-nav">
