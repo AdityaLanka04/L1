@@ -30,6 +30,7 @@ import { apiRequest } from '../config/api';
 import ClassWorkspaceDialog from '../components/ClassWorkspaceDialog';
 import { signOutAppSession } from '../utils/authSession';
 import './InstitutionalDashboard.css';
+import '../styles/InstitutionSurface.css';
 
 const STUDENT_TOOLS = [
   { label: 'Classes', sub: 'COURSEWORK', route: '/student/classes', icon: GraduationCap },

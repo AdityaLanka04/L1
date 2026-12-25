@@ -96,7 +96,7 @@ FORM: Established Cerbyl Learn composition extended into student and educator op
 
 .ci-tagline {
   color: var(--ci-faint);
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 850;
   letter-spacing: 0.28em;
 }
@@ -122,7 +122,7 @@ FORM: Established Cerbyl Learn composition extended into student and educator op
 
 .ci-context-meter span {
   color: var(--ci-muted);
-  font-size: 9px;
+  font-size: 11px;
   font-weight: 850;
   letter-spacing: 0.14em;
   text-transform: uppercase;
@@ -134,7 +134,7 @@ FORM: Established Cerbyl Learn composition extended into student and educator op
   max-width: 230px;
   overflow: hidden;
   color: var(--ci-text);
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 850;
   letter-spacing: 0.07em;
   text-overflow: ellipsis;
@@ -144,7 +144,7 @@ FORM: Established Cerbyl Learn composition extended into student and educator op
 
 .ci-context-meter small {
   color: var(--ci-faint);
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 650;
 }
 
@@ -235,7 +235,7 @@ FORM: Established Cerbyl Learn composition extended into student and educator op
   display: block;
   margin-top: 2px;
   color: var(--ci-accent);
-  font-size: 8px;
+  font-size: 11px;
   font-weight: 850;
   letter-spacing: 0.22em;
   text-transform: uppercase;
@@ -406,7 +406,7 @@ FORM: Established Cerbyl Learn composition extended into student and educator op
 .ci-user-chip span {
   margin-top: 3px;
   color: var(--ci-muted);
-  font-size: 9px;
+  font-size: 11px;
 }
 
 .ci-signout {
@@ -442,7 +442,7 @@ FORM: Established Cerbyl Learn composition extended into student and educator op
 
 .ci-kicker {
   color: var(--ci-accent);
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 850;
   letter-spacing: 0.3em;
 }
@@ -451,7 +451,7 @@ FORM: Established Cerbyl Learn composition extended into student and educator op
   max-width: 800px;
   margin: 7px 0 20px;
   color: var(--ci-text);
-  font-size: clamp(44px, 5.4vw, 72px);
+  font-size: clamp(32px, 3.4vw, 46px);
   font-weight: 900;
   line-height: 0.92;
   letter-spacing: -0.04em;
@@ -563,7 +563,7 @@ FORM: Established Cerbyl Learn composition extended into student and educator op
 .ci-metric span {
   margin-top: 2px;
   color: var(--ci-muted);
-  font-size: 8px;
+  font-size: 11px;
   font-weight: 850;
   letter-spacing: 0.18em;
 }
@@ -580,7 +580,7 @@ FORM: Established Cerbyl Learn composition extended into student and educator op
   border-radius: 10px;
   color: var(--ci-accent);
   background: rgba(5, 5, 4, 0.65);
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 850;
   cursor: pointer;
   white-space: nowrap;
@@ -652,7 +652,7 @@ FORM: Established Cerbyl Learn composition extended into student and educator op
 
 .ci-feature-tag {
   color: var(--ci-accent);
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 850;
   letter-spacing: 0.16em;
 }
@@ -660,7 +660,7 @@ FORM: Established Cerbyl Learn composition extended into student and educator op
 .ci-feature h2 {
   margin: 15px 0 7px;
   color: var(--ci-text);
-  font-size: clamp(2rem, 3vw, 2.85rem);
+  font-size: clamp(20px, 1.7vw, 24px);
   font-weight: 900;
   line-height: 0.96;
   letter-spacing: -0.04em;
@@ -744,7 +744,7 @@ FORM: Established Cerbyl Learn composition extended into student and educator op
   min-width: 0;
   overflow: hidden;
   color: var(--ci-muted);
-  font-size: 9px;
+  font-size: 11px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -753,12 +753,12 @@ FORM: Established Cerbyl Learn composition extended into student and educator op
   display: block;
   margin-bottom: 2px;
   color: var(--ci-text);
-  font-size: 10px;
+  font-size: 12px;
 }
 
 .ci-feature-list-row em {
   color: var(--ci-accent);
-  font-size: 8px;
+  font-size: 11px;
   font-style: normal;
   font-weight: 850;
   letter-spacing: 0.06em;
@@ -770,7 +770,7 @@ FORM: Established Cerbyl Learn composition extended into student and educator op
   border: 1px dashed var(--ci-line);
   border-radius: 8px;
   color: var(--ci-muted);
-  font-size: 10px;
+  font-size: 12px;
   line-height: 1.5;
 }
 
@@ -800,7 +800,7 @@ FORM: Established Cerbyl Learn composition extended into student and educator op
   border-radius: 12px;
   color: var(--ci-text);
   background: color-mix(in srgb, var(--ci-accent) 8%, #090908);
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 750;
 }
 
@@ -820,7 +820,7 @@ FORM: Established Cerbyl Learn composition extended into student and educator op
   border-radius: 10px 10px 3px 10px;
   color: var(--ci-muted);
   background: rgba(4, 4, 4, 0.72);
-  font-size: 9px;
+  font-size: 11px;
   line-height: 1.4;
 }
 
@@ -847,7 +847,7 @@ FORM: Established Cerbyl Learn composition extended into student and educator op
   border-radius: 9px;
   color: var(--ci-muted);
   background: rgba(4, 4, 4, 0.7);
-  font-size: 8px;
+  font-size: 11px;
   font-weight: 750;
 }
 
@@ -875,7 +875,7 @@ FORM: Established Cerbyl Learn composition extended into student and educator op
   border-radius: 9px;
   color: #17120e;
   background: var(--ci-accent);
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 850;
   cursor: pointer;
 }
@@ -887,7 +887,7 @@ FORM: Established Cerbyl Learn composition extended into student and educator op
 .ci-strip-title {
   margin-bottom: 9px;
   color: var(--ci-accent);
-  font-size: 9px;
+  font-size: 11px;
   font-weight: 850;
   letter-spacing: 0.23em;
 }
@@ -929,7 +929,7 @@ FORM: Established Cerbyl Learn composition extended into student and educator op
 .ci-module > span {
   align-self: start;
   color: var(--ci-accent);
-  font-size: 9px;
+  font-size: 11px;
   font-weight: 850;
 }
 
@@ -950,7 +950,7 @@ FORM: Established Cerbyl Learn composition extended into student and educator op
   grid-column: 3;
   align-self: start;
   color: var(--ci-muted);
-  font-size: 7px;
+  font-size: 11px;
   font-weight: 800;
   letter-spacing: 0.12em;
 }
@@ -996,7 +996,7 @@ FORM: Established Cerbyl Learn composition extended into student and educator op
 
 .ci-panel-heading span {
   color: var(--ci-faint);
-  font-size: 9px;
+  font-size: 11px;
 }
 
 .ci-announcement-row {
@@ -1014,7 +1014,7 @@ FORM: Established Cerbyl Learn composition extended into student and educator op
 .ci-announcement-row span,
 .ci-focus-panel span {
   color: var(--ci-accent);
-  font-size: 8px;
+  font-size: 11px;
   font-weight: 850;
   letter-spacing: 0.12em;
 }
@@ -1022,7 +1022,7 @@ FORM: Established Cerbyl Learn composition extended into student and educator op
 .ci-announcement-row strong {
   display: block;
   margin-top: 5px;
-  font-size: 10px;
+  font-size: 12px;
 }
 
 .ci-announcement-row p {
@@ -1030,7 +1030,7 @@ FORM: Established Cerbyl Learn composition extended into student and educator op
   margin: 5px 0 0;
   overflow: hidden;
   color: var(--ci-muted);
-  font-size: 9px;
+  font-size: 11px;
   line-height: 1.45;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
@@ -1064,7 +1064,7 @@ button.ci-focus-panel {
 .ci-focus-panel small {
   margin-top: 5px;
   color: var(--ci-muted);
-  font-size: 9px;
+  font-size: 11px;
 }
 
 .ci-focus-score {
@@ -1108,7 +1108,7 @@ button.ci-focus-panel {
   border: 1px solid var(--ci-line);
   border-radius: 50%;
   color: var(--ci-accent);
-  font-size: 8px;
+  font-size: 11px;
   font-weight: 850;
 }
 
@@ -1125,18 +1125,18 @@ button.ci-focus-panel {
 }
 
 .ci-student-row strong {
-  font-size: 9px;
+  font-size: 11px;
 }
 
 .ci-student-row small {
   margin-top: 3px;
   color: var(--ci-muted);
-  font-size: 7px;
+  font-size: 11px;
 }
 
 .ci-student-row em {
   color: var(--ci-accent);
-  font-size: 9px;
+  font-size: 11px;
   font-style: normal;
   font-weight: 850;
 }
@@ -1158,7 +1158,7 @@ button.ci-focus-panel {
 
 .ci-state-panel h1 {
   margin: 12px 0 0;
-  font-size: clamp(2rem, 5vw, 3.6rem);
+  font-size: clamp(28px, 3vw, 40px);
   line-height: 1;
   letter-spacing: -0.04em;
 }
@@ -1227,7 +1227,7 @@ button.ci-focus-panel {
 
 .ci-modal > header span {
   color: var(--ci-accent);
-  font-size: 9px;
+  font-size: 11px;
   font-weight: 850;
   letter-spacing: 0.18em;
 }
@@ -1275,7 +1275,7 @@ button.ci-focus-panel {
   display: grid;
   gap: 7px;
   color: var(--ci-muted);
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 750;
 }
 
@@ -1360,7 +1360,7 @@ button.ci-focus-panel {
   border: 1px solid var(--ci-line-soft);
   border-radius: 999px;
   color: var(--ci-accent);
-  font-size: 9px;
+  font-size: 11px;
   font-weight: 750;
 }
 
@@ -1373,7 +1373,7 @@ button.ci-focus-panel {
 
 .ci-feedback-note strong {
   color: var(--ci-accent);
-  font-size: 10px;
+  font-size: 12px;
 }
 
 .ci-feedback-note p {
@@ -1392,7 +1392,7 @@ button.ci-focus-panel {
 
 .ci-rubric-note strong {
   color: var(--ci-accent);
-  font-size: 9px;
+  font-size: 11px;
   letter-spacing: 0.12em;
   text-transform: uppercase;
 }
@@ -1408,13 +1408,13 @@ button.ci-focus-panel {
 .ci-submission-locked {
   align-self: center;
   color: var(--ci-muted);
-  font-size: 10px;
+  font-size: 12px;
 }
 
 .ci-upload-note {
   margin: -5px 0 0;
   color: var(--ci-muted);
-  font-size: 9px;
+  font-size: 11px;
   line-height: 1.5;
 }
 
@@ -1579,7 +1579,7 @@ button.ci-focus-panel {
   color: var(--ci-muted);
   background: transparent;
   font: inherit;
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 750;
   cursor: pointer;
 }
@@ -1635,7 +1635,7 @@ button.ci-focus-panel {
 .ci-workspace-section-heading label,
 .ci-workspace-roster small {
   color: var(--ci-muted);
-  font-size: 9px;
+  font-size: 11px;
 }
 
 .ci-workspace-facts strong {
@@ -1667,7 +1667,7 @@ button.ci-focus-panel {
 
 .ci-workspace-brief span {
   color: var(--ci-accent);
-  font-size: 9px;
+  font-size: 11px;
   font-weight: 800;
   letter-spacing: 0.13em;
 }
@@ -1675,7 +1675,7 @@ button.ci-focus-panel {
 .ci-workspace-brief h3 {
   margin: 10px 0 7px;
   color: var(--ci-text);
-  font-size: clamp(1.65rem, 4vw, 2.75rem);
+  font-size: clamp(20px, 2vw, 26px);
   letter-spacing: -0.04em;
   line-height: 0.98;
   overflow-wrap: anywhere;
@@ -1717,7 +1717,7 @@ button.ci-focus-panel {
 .ci-attendance-summary small {
   justify-self: end;
   color: var(--ci-muted);
-  font-size: 10px;
+  font-size: 12px;
 }
 
 .ci-attendance-editor {
@@ -1772,7 +1772,7 @@ button.ci-focus-panel {
 .ci-attendance-list label > span {
   overflow: hidden;
   color: var(--ci-text);
-  font-size: 10px;
+  font-size: 12px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -1834,7 +1834,7 @@ button.ci-focus-panel {
 .ci-workspace-list small,
 .ci-workspace-list em {
   color: var(--ci-muted);
-  font-size: 9px;
+  font-size: 11px;
   font-style: normal;
 }
 
@@ -1845,7 +1845,7 @@ button.ci-focus-panel {
   border: 1px solid var(--ci-line-soft);
   border-radius: 999px;
   color: var(--ci-muted);
-  font-size: 8px;
+  font-size: 11px;
   font-weight: 800;
   text-overflow: ellipsis;
   text-transform: uppercase;
@@ -1961,14 +1961,14 @@ button.ci-focus-panel {
   max-width: 70ch;
   margin: 5px 0;
   color: var(--ci-muted);
-  font-size: 10px;
+  font-size: 12px;
   line-height: 1.5;
   overflow-wrap: anywhere;
 }
 
 .ci-workspace-timeline small {
   color: var(--ci-accent);
-  font-size: 8px;
+  font-size: 11px;
 }
 
 .ci-workspace-empty,
@@ -2038,7 +2038,7 @@ button.ci-focus-panel {
 .ci-review-student small {
   margin-top: 3px;
   color: var(--ci-accent);
-  font-size: 9px;
+  font-size: 11px;
   text-transform: uppercase;
 }
 
@@ -2047,7 +2047,7 @@ button.ci-focus-panel {
   margin: 0;
   overflow: hidden;
   color: var(--ci-muted);
-  font-size: 10px;
+  font-size: 12px;
   line-height: 1.45;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 3;
@@ -2063,7 +2063,7 @@ button.ci-focus-panel {
 .ci-grade-fields label {
   gap: 5px;
   color: var(--ci-muted);
-  font-size: 9px;
+  font-size: 11px;
 }
 
 .ci-grade-fields input {
@@ -2126,7 +2126,7 @@ button.ci-focus-panel {
 .ci-ranking-list .ci-student-avatar {
   width: 27px;
   height: 27px;
-  font-size: 8px;
+  font-size: 11px;
 }
 
 .ci-ranking-list > div > span:nth-child(3) {
@@ -2144,19 +2144,19 @@ button.ci-focus-panel {
 
 .ci-ranking-list b {
   color: var(--ci-text);
-  font-size: 10px;
+  font-size: 12px;
 }
 
 .ci-ranking-list small {
   margin-top: 3px;
   color: var(--ci-muted);
-  font-size: 8px;
+  font-size: 11px;
 }
 
 .ci-ranking-list em {
   grid-column: 3;
   color: var(--ci-accent);
-  font-size: 9px;
+  font-size: 11px;
   font-style: normal;
   font-weight: 800;
 }
@@ -2164,7 +2164,7 @@ button.ci-focus-panel {
 .ci-ranking-note {
   margin: 11px 0 0;
   color: var(--ci-muted);
-  font-size: 9px;
+  font-size: 11px;
   line-height: 1.5;
 }
 
@@ -2215,7 +2215,7 @@ button.ci-focus-panel {
   }
 
   .ci-feature h2 {
-    font-size: 2rem;
+    font-size: 20px;
   }
 
   .ci-feature-list {

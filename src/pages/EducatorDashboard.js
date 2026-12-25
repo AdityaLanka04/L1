@@ -35,6 +35,7 @@ import ClassWorkspaceDialog from '../components/ClassWorkspaceDialog';
 import { signOutAppSession } from '../utils/authSession';
 import { downloadClassroomFile, isProtectedClassroomFile } from '../utils/classroomFiles';
 import './InstitutionalDashboard.css';
+import '../styles/InstitutionSurface.css';
 
 const EDUCATOR_TOOLS = [
   { label: 'Classes', sub: 'TEACHING DAY', icon: GraduationCap },
@@ -760,6 +761,7 @@ function EducatorDashboard() {
                   </button>
                 ))}
               </div>
+              {!attention.length && <p className="ci-empty-note">No students need attention right now. Signals appear here when someone falls behind or answers confidently but incorrectly.</p>}
             </div>
             <div className="ci-focus-panel" id="educator-schedule">
               <div><span>TODAY’S TEACHING</span><strong>{agenda[0]?.title || 'Your schedule is clear.'}</strong><small>{agenda[0]?.meta || 'No scheduled class'}</small></div>

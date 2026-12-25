@@ -1,0 +1,200 @@
+/* ONE material system for every institution (B2B) page.
+
+   Level 0  page        the ambient background (.ci-bg) is the only grain/texture.
+   Level 1  card        one flat graphite surface, one hairline, one soft shadow.
+   Level 2  inside card inputs, rows, tiles, chips, nav items: translucent fill
+                        and a hairline. Never opaque black, never a shadow.
+   Buttons              primary = solid gold, secondary = gold hairline,
+                        tabs = text with an underline.
+
+   `#root .ci-root` outranks the global neumorphism layer (`#root :where(...)`),
+   which otherwise gives every button, input and *-panel/*-list its own raised
+   or pressed shadow. That layer is what produced the mixed glossy/matte look. */
+
+.ci-root {
+  --s1-bg: linear-gradient(170deg, #151518 0%, #0f0f11 100%);
+  --s1-line: rgba(216, 179, 141, 0.12);
+  --s1-shadow: 0 20px 44px -24px rgba(0, 0, 0, 0.9);
+  --s2-bg: rgba(255, 255, 255, 0.03);
+  --s2-bg-hover: rgba(216, 179, 141, 0.07);
+  --s2-bg-active: rgba(216, 179, 141, 0.11);
+  --s2-line: rgba(255, 255, 255, 0.08);
+  --s2-line-active: rgba(216, 179, 141, 0.3);
+  --s-gold: #d8b38d;
+  --s-gold-hover: #e4c4a2;
+  --s-text: #f1ece6;
+  --s-muted: #a39b92;
+}
+
+/* ---- Reset inherited depth: nothing gets a shadow unless listed below. ---- */
+/* !important: the neumorphism selectors carry :not() clauses that out-rank a
+   plain reset. Cards below re-declare their one shadow with !important. */
+#root .ci-root * { box-shadow: none !important; }
+#root .ci-root :is(.ci-tile-texture, .cb-tile-texture) { display: none; }
+
+/* ---- Level 1: cards ---- */
+#root .ci-root :is(
+  .cb-side, .b2b-panel, .ci-feature, .ci-module, .ci-metric, .ci-lower-panel,
+  .ci-focus-panel, .ci-leaderboard-panel, .ci-workspace-brief, .ci-state-panel,
+  .icp-class-list > button, .icp-notification-list > article, .icp-inbox, .icp-compose
+) {
+  background: var(--s1-bg) !important;
+  border: 1px solid var(--s1-line) !important;
+  box-shadow: var(--s1-shadow) !important;
+  transform: none !important;
+}
+/* No hover spotlight or glint: one matte material. */
+#root .ci-root .b2b-panel::before,
+#root .ci-root .b2b-panel::after,
+#root .ci-root .ci-feature::before,
+#root .ci-root .ci-feature::after,
+#root .ci-root .ci-module::before,
+#root .ci-root .ci-module::after,
+#root .ci-root .ci-metric::before,
+#root .ci-root .ci-metric::after,
+#root .ci-root .ci-lower-panel::before,
+#root .ci-root .ci-lower-panel::after,
+#root .ci-root .ci-focus-panel::before,
+#root .ci-root .ci-focus-panel::after,
+#root .ci-root .ci-leaderboard-panel::before,
+#root .ci-root .ci-leaderboard-panel::after,
+#root .ci-root .ci-workspace-brief::before,
+#root .ci-root .ci-workspace-brief::after,
+#root .ci-root .icp-class-list > button::before,
+#root .ci-root .icp-class-list > button::after,
+#root .ci-root .icp-notification-list > article::before,
+#root .ci-root .icp-notification-list > article::after { display: none !important; }
+#root .ci-root :is(.ci-module, .icp-class-list > button):hover { border-color: var(--s2-line-active) !important; }
+
+/* ---- Level 2: everything that sits inside a card ---- */
+#root .ci-root :where(input, select, textarea):not([type="checkbox"], [type="radio"], [type="range"]) {
+  background-color: var(--s2-bg);
+  border: 1px solid var(--s2-line);
+  border-radius: 9px;
+  color: var(--s-text);
+}
+#root .ci-root :is(input, select, textarea):not([type="checkbox"]):not([type="radio"]):focus { border-color: var(--s2-line-active); outline: none; }
+#root .ci-root :is(input, textarea)[readonly] { color: var(--s-muted); }
+#root .ci-root option { background: #151518; color: var(--s-text); }
+#root .ci-root :is(.ci-search, .ci-context-meter, .ci-feature-list-row, .b2b-stats > div, .b2b-step, .cb-user-chip, .b2b-row-card) {
+  background: var(--s2-bg);
+  border: 1px solid var(--s2-line);
+}
+#root .ci-root .ci-search input:not([type="checkbox"]) { background: transparent; border: 0; }
+#root .ci-root :is(.ci-feature-list-row, .b2b-step):hover { background: var(--s2-bg-hover); border-color: var(--s2-line-active); }
+
+/* ---- Buttons ---- */
+#root .ci-root :is(.ci-action, .ci-inline-action) {
+  min-height: 38px;
+  padding: 0 14px;
+  border: 1px solid rgba(216, 179, 141, 0.32);
+  border-radius: 9px;
+  background: transparent;
+  color: var(--s-gold);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0;
+  transform: none;
+}
+#root .ci-root :is(.ci-action, .ci-inline-action):not(:disabled):hover { background: var(--s2-bg-hover); transform: none; }
+#root .ci-root :is(.ci-action, .ci-inline-action).ci-action--primary,
+#root .ci-root .ci-inline-action--primary {
+  border-color: transparent;
+  background: var(--s-gold);
+  color: #17120e;
+}
+#root .ci-root :is(.ci-action, .ci-inline-action).ci-action--primary:not(:disabled):hover { background: var(--s-gold-hover); }
+#root .ci-root .b2b-form .ci-action { margin-left: 0; }
+#root .ci-root .ci-topbar > .ci-action { justify-self: end; width: auto; }
+
+/* ---- Tabs: text + underline, no boxes ---- */
+#root .ci-root .b2b-tabs { display: flex; flex-wrap: nowrap; gap: 28px; margin: 0 0 24px; overflow-x: auto; border-bottom: 1px solid var(--s2-line); scrollbar-width: none; }
+#root .ci-root .b2b-tabs::-webkit-scrollbar { display: none; }
+#root .ci-root .b2b-tabs button { flex-shrink: 0; }
+#root .ci-root .b2b-tabs button,
+#root .ci-root .b2b-learning-nav button {
+  min-height: 44px;
+  margin: 0 0 -1px;
+  padding: 10px 0 12px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  background: none;
+  color: var(--s-muted);
+  font-size: 13px;
+  font-weight: 700;
+}
+#root .ci-root :is(.b2b-tabs, .b2b-learning-nav) button:hover { background: none; color: var(--s-text); }
+#root .ci-root :is(.b2b-tabs, .b2b-learning-nav) button[aria-pressed="true"] { background: none; color: var(--s-gold); border-bottom-color: var(--s-gold); }
+
+/* ---- Sidebar: flat rows, no box-in-box-in-box ---- */
+#root .ci-root .cb-side-groups { flex: 0 0 auto; gap: 22px; overflow: visible; }
+#root .ci-root .cb-side :is(.cb-side-sections, .cb-side-nav) { padding: 0; border: 0; border-radius: 0; background: none; }
+#root .ci-root .cb-side .cb-side-nav {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: none;
+  grid-auto-rows: auto;
+  gap: 2px;
+  flex: 0 0 auto;
+  overflow: visible;
+}
+#root .ci-root .cb-side :is(.cb-side-sections, .cb-side-nav)::before { margin: 0 0 6px; padding-left: 10px; font-size: 11px; }
+#root .ci-root .cb-side :is(.cb-side-section, .cb-side-link) {
+  height: auto;
+  min-height: 36px;
+  gap: 10px;
+  padding: 7px 10px;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--s-muted);
+  font-size: 13px;
+  font-weight: 600;
+  transform: none;
+}
+#root .ci-root .cb-side .cb-side-section .cb-side-label { color: var(--s-text); }
+#root .ci-root .cb-side :is(.cb-side-section, .cb-side-link):hover { background: var(--s2-bg-hover); color: var(--s-text); transform: none; }
+#root .ci-root .cb-side :is(.cb-side-section, .cb-side-link)[aria-current="page"] { background: var(--s2-bg-active); border-color: var(--s2-line-active); color: var(--s-text); }
+#root .ci-root .cb-side .cb-side-link-dot { width: 5px; height: 5px; flex: 0 0 5px; background: var(--s-muted); opacity: .6; }
+#root .ci-root .cb-side :is(.cb-side-link-label, .cb-side-label) { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; overflow-wrap: normal; }
+#root .ci-root .cb-side .cb-side-plus { width: 20px; height: 20px; opacity: .55; }
+#root .ci-root .cb-side { scrollbar-width: none; }
+#root .ci-root .cb-side::-webkit-scrollbar { display: none; }
+#root .ci-root .cb-brand-pfp { box-shadow: none; }
+
+/* Quieter scrollbars on the content column. */
+#root .ci-root .ci-main { scrollbar-width: thin; scrollbar-color: rgba(216, 179, 141, 0.18) transparent; }
+
+@media (prefers-reduced-motion: reduce) {
+  #root .ci-root :is(.ci-action, .ci-inline-action, .cb-side-section, .cb-side-link) { transition: none; }
+}
+
+/* ---- Dashboards (teacher + student home) ---- */
+/* Card action sits in the header row instead of pushing the title down. */
+#root .ci-root .ci-feature > .ci-action { position: absolute; top: 16px; right: 20px; margin: 0; }
+/* Tools fill one row when they fit; no orphan tile. */
+#root .ci-root .ci-module-track { grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); overflow: visible; }
+#root .ci-root .ci-module small { font-weight: 500; letter-spacing: 0; text-transform: none; }
+/* The unlabelled mastery bar under the stats read as a stray divider. */
+#root .ci-root .ci-progress-line { height: 2px; background: var(--s2-line); }
+/* Collapsed disclosure panels stay one line tall. */
+#root .ci-root details.b2b-panel.b2b-detail { padding: 0 22px; margin-top: 0; }
+#root .ci-root details.b2b-panel.b2b-detail > summary { padding: 16px 0; font-size: 14px; font-weight: 700; }
+#root .ci-root details.b2b-panel.b2b-detail[open] { padding-bottom: 20px; }
+#root .ci-root .ci-module-track { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+@media (max-width: 900px) { #root .ci-root .ci-module-track { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 560px) { #root .ci-root .ci-module-track { grid-template-columns: minmax(0, 1fr); } }
+#root .ci-root .ci-ranking-note { color: var(--s-muted); font-size: 12px; line-height: 1.6; }
+#root .ci-root .ci-empty-note { margin: 18px 0 0; color: var(--s-muted); font-size: 13px; line-height: 1.6; max-width: 60ch; }
+#root .ci-root a.ci-action { text-decoration: none; }
+#root .ci-root .ci-kicker { font-size: 11px; letter-spacing: .18em; text-transform: uppercase; }
+
+/* ---- Classroom pages ---- */
+#root .ci-root :is(.icp-gradebook, .icp-editor) {
+  background: var(--s1-bg) !important;
+  border: 1px solid var(--s1-line) !important;
+  box-shadow: var(--s1-shadow) !important;
+}
+#root .ci-root .icp-gradebook thead th { background: #141417; }
+#root .ci-root .icp-toolbar label { background: var(--s2-bg); border-color: var(--s2-line); }

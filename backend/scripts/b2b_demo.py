@@ -29,7 +29,7 @@ from argon2 import PasswordHasher
 from argon2.exceptions import VerificationError, InvalidHashError
 from fastapi import FastAPI, Depends, HTTPException
 from fastapi.security import OAuth2PasswordRequestForm
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, HTMLResponse
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy.orm import Session
 from routes.institution import router
@@ -90,6 +90,20 @@ def make_app(build_dir):
             except (VerificationError,InvalidHashError):pass
         if not valid:raise HTTPException(401,'Incorrect username or password.')
         return {'access_token':create_user_access_token(u),'token_type':'bearer'}
+    # Demo-only one-click sign-in for the fictional accounts in credentials.json,
+    # so a reviewer can open each role in its own browser origin. Local only.
+    demo_users={c['username'] for c in json.loads(CREDENTIALS.read_text())} if CREDENTIALS.exists() else set()
+    @app.get('/demo-login')
+    def demo_login(user:str,next:str='/',db:Session=Depends(get_db)):
+        if user not in demo_users:raise HTTPException(404,'Not a demo account.')
+        if not next.startswith('/') or next.startswith('//'):next='/'
+        u=db.query(models.User).filter(models.User.username==user).first()
+        if not u:raise HTTPException(404,'Not a demo account.')
+        js=lambda v:json.dumps(v).replace('<',chr(92)+'u003c')
+        page=("<!doctype html><meta charset=utf-8><title>Signing in</title><script>"
+              f"localStorage.clear();sessionStorage.clear();localStorage.setItem('token',{js(create_user_access_token(u))});"
+              f"localStorage.setItem('username',{js(user)});location.replace({js(next)});</script>")
+        return HTMLResponse(page,headers={'Cache-Control':'no-store'})
     @app.get('/api/me')
     def me(user=Depends(get_current_user)):
         return {'id':user.id,'username':user.username,'email':user.email,'first_name':user.first_name,'last_name':user.last_name,'account_role':user.account_role}

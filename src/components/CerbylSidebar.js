@@ -1,7 +1,7 @@
 import SidebarBrandLink from './SidebarBrandLink';
 import { useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
-import { ChevronLeft, ChevronRight, Pencil, Plus, User } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Pencil, User } from 'lucide-react';
 import '../pages/DashboardCerbyl.css';
 import './CerbylSidebar.css';
 
@@ -22,7 +22,7 @@ export default function CerbylSidebar({
   initial, profileSubtitle, profileTo, onProfile, profileLabel,
   onEditProfile, editProfileLabel = 'Edit profile picture', editProfileText = 'Edit PFP',
   quickLinks = [], workspaceLinks = [], links, navigationLabel = 'Dashboard navigation',
-  quickIcon = <Plus size={12} strokeWidth={2.4} />,
+  quickIcon = <ChevronRight size={14} strokeWidth={2.2} />,
 }) {
   const flat = Array.isArray(links);
   const collapseRef = useRef(null), expandRef = useRef(null), previousOpen = useRef(open);

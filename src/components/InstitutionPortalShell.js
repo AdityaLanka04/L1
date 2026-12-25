@@ -13,8 +13,9 @@ import useCerbylCardMotion, { INSTITUTION_CARDS } from '../hooks/useCerbylCardMo
 import '../pages/DashboardCerbyl.css';
 import '../pages/InstitutionalDashboard.css';
 import '../pages/B2BPortal.css';
+import '../styles/InstitutionSurface.css';
 
-export default function InstitutionPortalShell({ role = 'educator', title, subtitle, children, company = 'Company learning', active, className = '', actions, user }) {
+export default function InstitutionPortalShell({ role = 'educator', title, subtitle, children, company = 'Company learning', active, className = '', actions, user, dashboardTo }) {
   const [sidebarOpen, setSidebarOpen] = useInstitutionSidebar();
   const cardMotion = useCerbylCardMotion(INSTITUTION_CARDS);
   const navigate = useNavigate();
@@ -26,7 +27,7 @@ export default function InstitutionPortalShell({ role = 'educator', title, subti
     : [['/educator', 'Teaching day'], ['/educator/learning', 'Learning studio'], ['/educator/classes', 'Classes & materials'], ['/educator/assignments', 'Assignments'], ['/educator/gradebook', 'Gradebook'], ['/educator/messages', 'Messages'], ['/educator/notifications', 'Updates'], ['/company', 'Company workspace']];
   return <div className={`cbd-root ci-root b2b-root ${className}`} {...cardMotion}>
     <div className="ci-bg" aria-hidden="true"><div className="ci-bg-wash"/><div className="ci-bg-dots"/><div className="ci-bg-grain"/><div className="ci-bg-vignette"/></div>
-    <header className="ci-topbar"><div className="ci-tagline"><span>LEARNING,</span> UNIFIED</div><div className="ci-context-meter"><span>{role === 'company' ? 'Company workspace' : `${base} workspace`}</span><strong>{company}</strong></div><Link className="ci-action" to={`/${base}`}><ChevronLeft size={14}/> My dashboard</Link></header>
+    <header className="ci-topbar"><div className="ci-tagline"><span>LEARNING,</span> UNIFIED</div><div className="ci-context-meter"><span>{role === 'company' ? 'Company workspace' : `${base} workspace`}</span><strong>{company}</strong></div><Link className="ci-action" to={dashboardTo || `/${base}`}><ChevronLeft size={14}/> My dashboard</Link></header>
     <div className={`ci-shell ci-shell--standard-sidebar ${sidebarOpen ? '' : 'ci-shell--collapsed'}`}>
       <CerbylSidebar
         open={sidebarOpen} onOpenChange={setSidebarOpen} brandKicker={role}
