@@ -38,32 +38,63 @@
   box-shadow: var(--cb-neo-hover);
 }
 
-/* Use B2C's 280px sidebar / 64px rail in the institution shell as well. */
-.ci-root .ci-shell.ci-shell--standard-sidebar {
+/* Reserve the same space above the sidebar as the dashboard's usage bar. */
+@media (min-width: 1025px) {
+  .ci-root .ci-topbar { min-height: 73px; }
+}
+/* Match the dashboard's 14-row rhythm even when a role has fewer destinations. */
+.institution-shell .cb-side-flat-nav {
   display: grid;
-  grid-template-columns: 280px minmax(0, 1fr);
-  min-height: 0;
-  overflow: hidden;
-  transition: grid-template-columns 180ms cubic-bezier(.23, 1, .32, 1);
+  grid-template-rows: repeat(14, minmax(36px, 1fr));
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--accent) 28%, transparent) transparent;
 }
-.ci-root .ci-shell.ci-shell--standard-sidebar.ci-shell--collapsed { grid-template-columns: 64px minmax(0, 1fr); }
-.ci-root .ci-shell--standard-sidebar .ci-main { min-height: 0; overflow-y: auto; }
-
-@media (max-width: 1024px) {
-  .ci-root .ci-shell.ci-shell--standard-sidebar.ci-shell--collapsed { grid-template-columns: 52px minmax(0, 1fr); gap: 14px; }
+.institution-shell .cb-side-flat-link { position: relative; }
+.institution-shell .cb-side-flat-link[aria-current="page"] {
+  box-shadow: var(--cb-neo-raised);
+  background: var(--cb-neo-surface);
+  border-color: color-mix(in srgb, var(--accent) 9%, transparent);
 }
+.institution-shell .cb-side-flat-link[aria-current="page"]:hover {
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+  border-color: color-mix(in srgb, var(--accent) 28%, transparent);
+  box-shadow: var(--cb-neo-hover);
+}
+.ci-root .institution-shell .ci-main { min-height: 0; overflow-y: auto; }
+.ci-root .institution-shell:has(.ci-modal-backdrop) { z-index: 20; }
+.ci-root .institution-menu-toggle, .institution-menu-backdrop { display: none; }
 @media (max-width: 720px) {
-  /* Keep the institution's navigation reachable where B2C uses its bottom bar. */
-  .ci-root .ci-shell.ci-shell--standard-sidebar { grid-template-columns: 52px minmax(0, 1fr); gap: 14px; }
-  .ci-root .ci-shell--standard-sidebar .cb-side-slot { display: block !important; width: 52px; z-index: 10; }
-  .ci-root .ci-shell--standard-sidebar .cb-side:not(.cb-side--collapsed) {
+  .cbd-root.ci-root { position: fixed; min-height: 0; overflow: hidden; }
+  .ci-root .institution-shell { padding: 0 14px 18px !important; }
+  .ci-root .institution-shell .cb-side-slot:not(.cb-side-slot--collapsed) {
     position: absolute;
-    width: min(280px, calc(100vw - 28px));
-    height: 100%;
+    display: block !important;
+    inset: 0 auto 18px 14px;
+    width: min(280px, calc(100% - 28px));
+    height: auto;
+    z-index: 11;
   }
+  .institution-shell .cb-side { width: 100%; }
+  .institution-shell .cb-side-flat-nav { grid-template-rows: repeat(14, minmax(40px, 1fr)); }
+  .ci-root .institution-menu-toggle { display: inline-flex; align-items: center; justify-content: center; }
+  .institution-menu-backdrop {
+    display: block;
+    position: absolute;
+    inset: 0;
+    background: #0008;
+    border: 0;
+    z-index: 10;
+  }
+  .ci-root .ci-topbar { grid-template-columns: auto minmax(0, 1fr) auto; }
+  .ci-root .ci-topbar .ci-tagline { display: none; }
+  .ci-root .ci-topbar .ci-context-meter { min-width: 0; }
+  .ci-root .ci-topbar .ci-context-meter strong { max-width: 100%; }
+  .ci-root .ci-topbar .ci-topbar-right { gap: 8px; }
+  .ci-root .ci-topbar .ci-date { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .ci-root .ci-shell.ci-shell--standard-sidebar,
+  .ci-root .institution-shell,
   .cb-side :is(.cb-side-section, .cb-side-link, .cb-user-chip, .cb-side-strip-btn, .cb-side-flat-link) { transition: none; }
   .cb-side :is(.cb-side-section, .cb-side-link, .cb-user-chip, .cb-side-strip-btn, .cb-side-flat-link):is(:hover, :active) { transform: none; }
 }

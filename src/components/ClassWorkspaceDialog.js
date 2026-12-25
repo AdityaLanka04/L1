@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom';
 import { institutionDate } from '../utils/institutionDate';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -205,7 +206,7 @@ function ClassWorkspaceDialog({
         <header>
           <div>
             <span>{role === 'educator' ? 'TEACHING WORKSPACE' : 'CLASS WORKSPACE'}</span>
-            <h2 id="class-workspace-title">{data ? `${data.course_code} · ${data.course_title}` : 'Opening class…'}</h2>
+            <h2 id="class-workspace-title">{data ? [data.name, data.course_title !== data.name && data.course_title].filter(Boolean).join(' · ') : 'Opening class…'}</h2>
             {sections.length > 1 && onSectionChange && (
               <label className="ci-workspace-class-picker">Class
                 <select value={sectionId} onChange={(event) => onSectionChange(Number(event.target.value), activeTab)}>
@@ -252,13 +253,13 @@ function ClassWorkspaceDialog({
                     <div>
                       <span>NEXT COURSE ACTION</span>
                       <h3>{data.assignments[0]?.title || 'Everything is currently clear.'}</h3>
-                      <p>{data.assignments[0]?.description || 'Your teacher has not published a new assignment yet.'}</p>
+                      <p>{data.assignments[0]?.description || 'No published assignments yet.'}</p>
                     </div>
                     {data.assignments[0] && (
                       <button className="ci-action ci-action--primary" type="button" onClick={() => (
                         role === 'educator'
-                          ? onReviewOpen?.({ ...data.assignments[0], assignment_id: data.assignments[0].id, course_code: data.course_code })
-                          : onAssignmentOpen?.({ ...data.assignments[0], course_code: data.course_code })
+                          ? onReviewOpen?.({ ...data.assignments[0], assignment_id: data.assignments[0].id, course_code: data.course_code, section_name: data.name })
+                          : onAssignmentOpen?.({ ...data.assignments[0], course_code: data.course_code, section_name: data.name })
                       )}>
                         {role === 'educator' ? 'Review class work' : 'Open assignment'} <ArrowUpRight size={15} />
                       </button>
@@ -305,12 +306,12 @@ function ClassWorkspaceDialog({
                   {data.assignments.map((assignment) => (
                     <button type="button" key={assignment.id} onClick={() => (
                       role === 'educator'
-                        ? onReviewOpen?.({ ...assignment, assignment_id: assignment.id, course_code: data.course_code })
-                        : onAssignmentOpen?.({ ...assignment, course_code: data.course_code })
+                        ? onReviewOpen?.({ ...assignment, assignment_id: assignment.id, course_code: data.course_code, section_name: data.name })
+                        : onAssignmentOpen?.({ ...assignment, course_code: data.course_code, section_name: data.name })
                     )}>
                       <span className="ci-list-icon"><BookOpenCheck size={13} /></span>
                       <span><strong>{assignment.title}</strong><small>{assignment.assignment_type.replaceAll('_', ' ')} · {assignment.estimated_minutes} min</small></span>
-                      <span className={`ci-status ci-status--${assignment.status}`}>{assignment.status.replaceAll('_', ' ')}</span>
+                      <span className={`ci-status ci-status--${assignment.status}`}>{role === 'educator' ? `${assignment.submitted_count} submitted` : assignment.status.replaceAll('_', ' ')}</span>
                       <em>{assignment.due_at ? `Due ${formatDate(assignment.due_at)}` : 'Open'}</em>
                     </button>
                   ))}
@@ -335,6 +336,9 @@ function ClassWorkspaceDialog({
                       </button>
                     </form>
                   )}
+                  <Link className="ci-action" to={`/${role}/learning?section=${sectionId}&view=Study${role === 'student' ? '&tutor=1' : ''}`}>
+                    {role === 'student' ? 'Ask Course Tutor' : 'Create a study assignment'} <ArrowUpRight size={15}/>
+                  </Link>
                   <div className="ci-workspace-list">
                     {data.materials.map((material) => (
                       <button type="button" onClick={() => openMaterial(material)} disabled={!material.source_url} key={material.id}>

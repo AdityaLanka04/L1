@@ -1,0 +1,520 @@
+{
+  "dev-routing": {
+    "http://localhost:3000/study": {
+      "status": 200
+    },
+    "http://localhost:8000/api/study/bootstrap": {
+      "status": 401
+    },
+    "http://127.0.0.1:4191/api/study/bootstrap": {
+      "status": 401
+    }
+  },
+  "first-open": {
+    "before": {
+      "headings": [
+        "Choose your syllabus"
+      ],
+      "links": [
+        "Manage syllabuses",
+        "Create a custom syllabus"
+      ],
+      "blanks": []
+    },
+    "after": {
+      "headings": [
+        "Study workspace",
+        "Your subjects",
+        "Start with one chapter",
+        "Where to focus next",
+        "Recent uploads"
+      ],
+      "links": [
+        "Manage syllabuses",
+        "Add your exam date",
+        "Mathematics14 chapters",
+        "Science13 chapters",
+        "Social Science22 chapters",
+        "English Language and Literature32 chapters",
+        "Add material"
+      ],
+      "blanks": [
+        "No material yet. Add a school paper or your chapter notes."
+      ]
+    }
+  },
+  "starter-questions": {
+    "headings": [
+      "Probability"
+    ],
+    "links": [
+      "Manage syllabuses",
+      "CBSE Class 10",
+      "Mathematics",
+      "Manage sources in ContextHub"
+    ],
+    "blanks": [
+      "No reviewed questions in this chapter yet. Upload a paper and confirm its tags to add questions."
+    ]
+  },
+  "paper-builder": {
+    "exact": "Not enough questions to reach the exact total. Add more reviewed questions or enable AI gap filling.",
+    "afterMode": "20",
+    "unitDefault": "This subject does not have an 80-mark unit-weighted practice format",
+    "fill": "Not enough reviewed questions for Number systems (6 marks). Upload more or use a chapter test."
+  },
+  "populated-home": {
+    "headings": [
+      "Study workspace",
+      "Your subjects",
+      "Probability",
+      "Where to focus next",
+      "Recent uploads"
+    ],
+    "links": [
+      "Manage syllabuses",
+      "Add your exam date",
+      "Mathematics14 chapters",
+      "Science13 chapters",
+      "Social Science22 chapters",
+      "English Language and Literature32 chapters",
+      "Real Numbers33%",
+      "Add material"
+    ],
+    "blanks": []
+  },
+  "populated-chapter": {
+    "links": [
+      "Knowledge Map: Probability",
+      "Quiz: Probability",
+      "Study cards · Probability",
+      "Study notes · Probability",
+      "Probability",
+      "Probability",
+      "Probability"
+    ],
+    "material": {
+      "headings": [
+        "Probability",
+        "Sources"
+      ],
+      "links": [
+        "Manage syllabuses",
+        "CBSE Class 10",
+        "Mathematics",
+        "Manage sources in ContextHub",
+        "Manage in ContextHub",
+        "NCERT-Class-10-Probability.pdf",
+        "CBSE-Class-10-Mathematics-Syllabus-2025-26.pdf"
+      ],
+      "blanks": []
+    }
+  },
+  "generated-quiz-visibility": {
+    "count": 3,
+    "hasGeneratedQuiz": false
+  },
+  "populated-papers-and-practice": {
+    "papers": {
+      "headings": [
+        "Paper library",
+        "Uploads & processing"
+      ],
+      "links": [
+        "Manage syllabuses",
+        "Official sample papers & marking schemes",
+        "2026 CBSE Board set 30/1/1 — scanned page 3",
+        "CBSE sample 2025–26 — 5 verified questions"
+      ],
+      "blanks": []
+    },
+    "practice": {
+      "headings": [
+        "Build your next paper.",
+        "Recent attempts"
+      ],
+      "links": [
+        "Manage syllabuses",
+        "2026 CBSE Board set 30/1/1 — scanned page 32/4 graded marks",
+        "CBSE sample 2025–26 — 5 verified questions8/9 graded marks"
+      ],
+      "blanks": []
+    }
+  },
+  "results": {
+    "score": "8 / 9\ngraded marks of 9 total",
+    "heading": "Know what to do next. CBSE sample 2025–26 — 5 verified questions Includes AI-estimated marks. 8 / 9 graded marks of 9 total"
+  },
+  "suppressing-work-by-syllabus": {
+    "headings": [
+      "Study workspace",
+      "Your subjects",
+      "Start with one chapter",
+      "Where to focus next",
+      "Recent uploads"
+    ],
+    "links": [
+      "Manage syllabuses",
+      "Add your exam date",
+      "Physics14 chapters",
+      "Chemistry9 chapters",
+      "Biology19 chapters",
+      "Mathematics14 chapters",
+      "English Core4 chapters",
+      "Accountancy7 chapters",
+      "Business Studies10 chapters",
+      "Economics7 chapters",
+      "Political Science7 chapters",
+      "Add material"
+    ],
+    "blanks": [
+      "No material yet. Add a school paper or your chapter notes."
+    ]
+  },
+  "mobile-layout": [
+    {
+      "width": 390,
+      "route": "/study/home",
+      "overflow": 0,
+      "documentOverflow": 0,
+      "tiny": [
+        {
+          "label": "Manage syllabuses",
+          "height": 34
+        },
+        {
+          "label": "Add your exam date",
+          "height": 19
+        },
+        {
+          "label": "Ask AI tutor",
+          "height": 42
+        },
+        {
+          "label": "ContextHub",
+          "height": 42
+        },
+        {
+          "label": "Upload a paper",
+          "height": 42
+        },
+        {
+          "label": "Weak Areas",
+          "height": 42
+        }
+      ]
+    },
+    {
+      "width": 390,
+      "route": "/study/subjects/mathematics/probability",
+      "overflow": 0,
+      "documentOverflow": 0,
+      "tiny": [
+        {
+          "label": "Manage syllabuses",
+          "height": 34
+        },
+        {
+          "label": "CBSE Class 10",
+          "height": 19
+        },
+        {
+          "label": "Mathematics",
+          "height": 19
+        },
+        {
+          "label": "Ask AI tutor",
+          "height": 42
+        },
+        {
+          "label": "Generate notes",
+          "height": 42
+        },
+        {
+          "label": "Generate flashcards",
+          "height": 42
+        }
+      ]
+    },
+    {
+      "width": 390,
+      "route": "/study/papers",
+      "overflow": 0,
+      "documentOverflow": 0,
+      "tiny": [
+        {
+          "label": "Manage syllabuses",
+          "height": 34
+        },
+        {
+          "label": "Upload a paper",
+          "height": 42
+        },
+        {
+          "label": "Official sample papers & marking schemes",
+          "height": 36
+        },
+        {
+          "label": "Build a practice paper",
+          "height": 42
+        },
+        {
+          "label": "2026 CBSE Board set 30/1/1 — scanned page 3",
+          "height": 42
+        },
+        {
+          "label": "Attempt",
+          "height": 42
+        }
+      ]
+    },
+    {
+      "width": 390,
+      "route": "/study/practice",
+      "overflow": 0,
+      "documentOverflow": 0,
+      "tiny": [
+        {
+          "label": "Manage syllabuses",
+          "height": 34
+        },
+        {
+          "label": "Build paper",
+          "height": 42
+        }
+      ]
+    },
+    {
+      "width": 390,
+      "route": "/study/me",
+      "overflow": 0,
+      "documentOverflow": 0,
+      "tiny": [
+        {
+          "label": "Save preferences",
+          "height": 42
+        },
+        {
+          "label": "Add subject",
+          "height": 42
+        },
+        {
+          "label": "Create custom syllabus",
+          "height": 42
+        }
+      ]
+    },
+    {
+      "width": 390,
+      "route": "/study/upload",
+      "overflow": 0,
+      "documentOverflow": 0,
+      "tiny": [
+        {
+          "label": "Upload for review",
+          "height": 42
+        }
+      ]
+    },
+    {
+      "width": 390,
+      "route": "/study/attempt/1",
+      "overflow": 0,
+      "documentOverflow": 0,
+      "tiny": [
+        {
+          "label": "Ask AI tutor",
+          "height": 42
+        },
+        {
+          "label": "Create learning path",
+          "height": 42
+        },
+        {
+          "label": "Mistakes to flashcards",
+          "height": 42
+        },
+        {
+          "label": "Ask AI tutor",
+          "height": 42
+        },
+        {
+          "label": "Create learning path",
+          "height": 42
+        }
+      ]
+    },
+    {
+      "width": 320,
+      "route": "/study/home",
+      "overflow": 0,
+      "documentOverflow": 0,
+      "tiny": [
+        {
+          "label": "Manage syllabuses",
+          "height": 34
+        },
+        {
+          "label": "Add your exam date",
+          "height": 19
+        },
+        {
+          "label": "Ask AI tutor",
+          "height": 42
+        },
+        {
+          "label": "ContextHub",
+          "height": 42
+        },
+        {
+          "label": "Upload a paper",
+          "height": 42
+        },
+        {
+          "label": "Weak Areas",
+          "height": 42
+        }
+      ]
+    },
+    {
+      "width": 320,
+      "route": "/study/subjects/mathematics/probability",
+      "overflow": 0,
+      "documentOverflow": 0,
+      "tiny": [
+        {
+          "label": "Manage syllabuses",
+          "height": 34
+        },
+        {
+          "label": "CBSE Class 10",
+          "height": 19
+        },
+        {
+          "label": "Mathematics",
+          "height": 19
+        },
+        {
+          "label": "Ask AI tutor",
+          "height": 42
+        },
+        {
+          "label": "Generate notes",
+          "height": 42
+        },
+        {
+          "label": "Generate flashcards",
+          "height": 42
+        }
+      ]
+    },
+    {
+      "width": 320,
+      "route": "/study/papers",
+      "overflow": 0,
+      "documentOverflow": 0,
+      "tiny": [
+        {
+          "label": "Manage syllabuses",
+          "height": 34
+        },
+        {
+          "label": "Upload a paper",
+          "height": 42
+        },
+        {
+          "label": "Build a practice paper",
+          "height": 42
+        },
+        {
+          "label": "2026 CBSE Board set 30/1/1 — scanned page 3",
+          "height": 42
+        },
+        {
+          "label": "Attempt",
+          "height": 42
+        },
+        {
+          "label": "CBSE sample 2025–26 — 5 verified questions",
+          "height": 42
+        }
+      ]
+    },
+    {
+      "width": 320,
+      "route": "/study/practice",
+      "overflow": 0,
+      "documentOverflow": 0,
+      "tiny": [
+        {
+          "label": "Manage syllabuses",
+          "height": 34
+        },
+        {
+          "label": "Build paper",
+          "height": 42
+        }
+      ]
+    },
+    {
+      "width": 320,
+      "route": "/study/me",
+      "overflow": 0,
+      "documentOverflow": 0,
+      "tiny": [
+        {
+          "label": "Save preferences",
+          "height": 42
+        },
+        {
+          "label": "Add subject",
+          "height": 42
+        },
+        {
+          "label": "Create custom syllabus",
+          "height": 42
+        }
+      ]
+    },
+    {
+      "width": 320,
+      "route": "/study/upload",
+      "overflow": 0,
+      "documentOverflow": 0,
+      "tiny": [
+        {
+          "label": "Upload for review",
+          "height": 42
+        }
+      ]
+    },
+    {
+      "width": 320,
+      "route": "/study/attempt/1",
+      "overflow": 0,
+      "documentOverflow": 0,
+      "tiny": [
+        {
+          "label": "Ask AI tutor",
+          "height": 42
+        },
+        {
+          "label": "Create learning path",
+          "height": 42
+        },
+        {
+          "label": "Mistakes to flashcards",
+          "height": 42
+        },
+        {
+          "label": "Ask AI tutor",
+          "height": 42
+        },
+        {
+          "label": "Create learning path",
+          "height": 42
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,10 @@
+
+Running 2 tests using 1 worker
+
+
+(node:14401) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+[1/2] [chromium] › e2e/study-workflow.spec.js:11:5 › syllabus → upload → review → practice → flashcards, tutor and path
+[2/2] [chromium] › e2e/study-workflow.spec.js:207:5 › pasted chapter notes remain visible and a fast device clock does not end an attempt
+  2 passed (24.6s)

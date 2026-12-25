@@ -76,6 +76,10 @@ def _max_retry_delay_seconds() -> int:
 
 
 def _retry_delay_seconds(attempts: int, error: Exception) -> int:
+    from services.ai_result import AIProviderBusyError
+
+    if isinstance(error, AIProviderBusyError):
+        return max(15, error.retry_after + 2)
     message = str(error).lower()
     base = _base_retry_delay_seconds()
     if any(token in message for token in ("429", "rate limit", "quota", "too many requests")):
@@ -84,6 +88,10 @@ def _retry_delay_seconds(attempts: int, error: Exception) -> int:
 
 
 def _is_retryable_error(error: Exception) -> bool:
+    from services.ai_result import AIProviderBusyError
+
+    if isinstance(error, AIProviderBusyError):
+        return True
     if isinstance(error, HTTPException) and error.status_code in {429, 502, 503, 504}:
         return True
     message = str(error).lower()
@@ -380,6 +388,9 @@ def process_job(job_id: int) -> bool:
                 result = _process_chat_completion(job, payload, db)
                 if result.get("cached"):
                     _persist_chat_message(db, job, payload, result)
+            elif job.job_type == "study_workflow":
+                from services.study import process_study_job
+                result = process_study_job(db, job)
             elif job.job_type == "legacy_route":
                 job.progress_percent = 35
                 job.progress_message = "Executing queued AI route"
@@ -406,7 +417,11 @@ def process_job(job_id: int) -> bool:
             "progress_percent": 100, "progress_message": "Completed",
             "retry_after": None, "completed_at": _now(), "updated_at": _now(),
         }, synchronize_session=False)
-        db.commit()
+        if job.job_type == "study_workflow" and not updated:
+            # All study mutations share this transaction with fenced completion.
+            db.rollback()
+        else:
+            db.commit()
         logger.info("AI job %s completed (owned=%s)", job_id, bool(updated))
         return True
 

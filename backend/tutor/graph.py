@@ -89,6 +89,7 @@ class TutorGraph:
         tutor_session_state: dict | None = None,
         attachment_context: str = "",
         web_link_context: str = "",
+        study_context: str = "",
     ) -> dict:
         selected_doc_ids = context_doc_ids or []
         initial_state: TutorState = {
@@ -96,6 +97,7 @@ class TutorGraph:
             "user_input": user_input,
             "attachment_context": attachment_context,
             "web_link_context": web_link_context,
+            "study_context": study_context,
             "chat_id": chat_id,
             "chat_history": chat_history or [],
             "use_hs_context": use_hs_context,

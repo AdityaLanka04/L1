@@ -1,3 +1,4 @@
+import StudyContextBanner from "../components/StudyContextBanner";
 import AnswerFeedback from '../components/AnswerFeedback';
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
@@ -2266,6 +2267,7 @@ const Flashcards = () => {
         ]}
       >
         <main className="fc-main fc-qb-main fc-focus-main">
+          <StudyContextBanner kind="flashcards" targetId={currentSetInfo?.setId || location.pathname.match(/^\/flashcards\/set\/(\d+)/)?.[1]} />
           {content}
         </main>
       </SocialHubChrome>

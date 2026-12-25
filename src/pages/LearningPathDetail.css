@@ -5800,10 +5800,6 @@ body.lpd-is-resizing * {
 
 /* Anchor the shared tile material to the full content height, not the
    scrollport: the texture must reach the last activity on every tab. */
-.lpd-shell.with-social-chrome .shc-main > .cb-tile-texture {
-  display: none;
-}
-
 .lpd-shell.with-social-chrome .lpd-main-wrap {
   isolation: isolate;
 }

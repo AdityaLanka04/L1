@@ -1,0 +1,997 @@
+{
+  "schema": "openai.presentation.layout/v5",
+  "unit": "px",
+  "slide": {
+    "id": "sl/hwbqtkby",
+    "index": 1,
+    "layout": {
+      "id": "ly/bqdgbyxk",
+      "name": "School overview"
+    },
+    "masterLayoutId": "ly/ob2pw7at",
+    "masterLayoutName": "Cerbyl corners",
+    "backgroundColor": "rgba(0,0,0,1)",
+    "position": {
+      "left": 0,
+      "top": 0,
+      "width": 960,
+      "height": 540
+    }
+  },
+  "inheritedLayers": [
+    {
+      "scope": "layout",
+      "id": "ly/bqdgbyxk",
+      "name": "School overview",
+      "parentLayoutId": "ly/ob2pw7at",
+      "elements": [
+        {
+          "order": 1,
+          "kind": "textbox",
+          "scope": "layout",
+          "id": "sh/hc7a183a",
+          "editable": false,
+          "name": "Title",
+          "position": {
+            "left": 38,
+            "top": 32,
+            "width": 884,
+            "height": 61
+          },
+          "geometry": "rect",
+          "text": "Title",
+          "style": {
+            "anchor": 1,
+            "fontSize": 45.33,
+            "typeface": "Josefin Sans",
+            "color": "#E9C78C",
+            "bold": true,
+            "alignment": "center",
+            "verticalAlignment": "top",
+            "wrap": "none",
+            "autoFit": "none",
+            "insets": {
+              "top": 0,
+              "right": 0,
+              "bottom": 0,
+              "left": 0
+            }
+          },
+          "paragraphs": [
+            {
+              "index": 1,
+              "text": "Title",
+              "style": {
+                "fontSize": 45.33,
+                "typeface": "Josefin Sans",
+                "color": "#E9C78C",
+                "bold": true,
+                "alignment": "center"
+              },
+              "runs": [
+                {
+                  "index": 1,
+                  "text": "Title",
+                  "anchor": 1,
+                  "fontSize": 45.33,
+                  "typeface": "Josefin Sans",
+                  "color": "#E9C78C",
+                  "bold": true,
+                  "alignment": "center",
+                  "verticalAlignment": "top",
+                  "wrap": "none",
+                  "autoFit": "none",
+                  "insets": {
+                    "top": 0,
+                    "right": 0,
+                    "bottom": 0,
+                    "left": 0
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "scope": "master",
+      "id": "ly/ob2pw7at",
+      "name": "Cerbyl corners",
+      "type": "master",
+      "backgroundColor": "#000000",
+      "elements": [
+        {
+          "order": 1,
+          "kind": "image",
+          "scope": "master",
+          "id": "im/5wn69ore",
+          "editable": false,
+          "position": {
+            "left": 0,
+            "top": 0,
+            "width": 960,
+            "height": 540
+          },
+          "alt": "Original Cerbyl presentation artwork",
+          "contentType": "image/png",
+          "asset": {
+            "contentType": "image/png",
+            "byteLength": 31704
+          },
+          "fillImage": {
+            "contentType": "image/png",
+            "byteLength": 31704
+          }
+        }
+      ]
+    }
+  ],
+  "elements": [
+    {
+      "order": 1,
+      "kind": "shape",
+      "scope": "slide",
+      "id": "sh/cnupgny5",
+      "editable": true,
+      "position": {
+        "left": 696,
+        "top": 358,
+        "width": 0,
+        "height": 33
+      },
+      "geometry": "straightConnector1",
+      "lineColor": "#E9C78C",
+      "lineWidth": 1.55
+    },
+    {
+      "order": 2,
+      "kind": "shape",
+      "scope": "slide",
+      "id": "sh/bip8jmho",
+      "editable": true,
+      "position": {
+        "left": 696,
+        "top": 292,
+        "width": 0,
+        "height": 31
+      },
+      "geometry": "straightConnector1",
+      "lineColor": "#E9C78C",
+      "lineWidth": 1.55
+    },
+    {
+      "order": 3,
+      "kind": "shape",
+      "scope": "slide",
+      "id": "sh/ahwrqhgj",
+      "editable": true,
+      "position": {
+        "left": 696,
+        "top": 223,
+        "width": 0,
+        "height": 34
+      },
+      "geometry": "straightConnector1",
+      "lineColor": "#E9C78C",
+      "lineWidth": 1.55
+    },
+    {
+      "order": 4,
+      "kind": "shape",
+      "scope": "slide",
+      "id": "sh/xk7qlczu",
+      "editable": true,
+      "position": {
+        "left": 480,
+        "top": 141,
+        "width": 216,
+        "height": 48
+      },
+      "geometry": "bentConnector4",
+      "lineColor": "#E9C78C",
+      "lineWidth": 1.55
+    },
+    {
+      "order": 5,
+      "kind": "shape",
+      "scope": "slide",
+      "id": "sh/ove9o7yd",
+      "editable": true,
+      "position": {
+        "left": 264,
+        "top": 358,
+        "width": 0,
+        "height": 33
+      },
+      "geometry": "straightConnector1",
+      "lineColor": "#E9C78C",
+      "lineWidth": 1.55
+    },
+    {
+      "order": 6,
+      "kind": "shape",
+      "scope": "slide",
+      "id": "sh/q5wjelsz",
+      "editable": true,
+      "position": {
+        "left": 264,
+        "top": 292,
+        "width": 0,
+        "height": 31
+      },
+      "geometry": "straightConnector1",
+      "lineColor": "#E9C78C",
+      "lineWidth": 1.55
+    },
+    {
+      "order": 7,
+      "kind": "shape",
+      "scope": "slide",
+      "id": "sh/r65knqtk",
+      "editable": true,
+      "position": {
+        "left": 264,
+        "top": 223,
+        "width": 0,
+        "height": 34
+      },
+      "geometry": "straightConnector1",
+      "lineColor": "#E9C78C",
+      "lineWidth": 1.55
+    },
+    {
+      "order": 8,
+      "kind": "shape",
+      "scope": "slide",
+      "id": "sh/w3i1sfa9",
+      "editable": true,
+      "position": {
+        "left": 264,
+        "top": 141,
+        "width": 216,
+        "height": 48
+      },
+      "horizontalFlip": true,
+      "geometry": "bentConnector4",
+      "lineColor": "#E9C78C",
+      "lineWidth": 1.55
+    },
+    {
+      "order": 9,
+      "kind": "textbox",
+      "scope": "slide",
+      "id": "sh/t8byxkn2",
+      "editable": true,
+      "name": "Title",
+      "position": {
+        "left": 38,
+        "top": 32,
+        "width": 884,
+        "height": 61
+      },
+      "text": "Proposed school hierarchy",
+      "style": {
+        "anchor": 1,
+        "fontSize": 45.33,
+        "typeface": "Josefin Sans",
+        "color": "#E9C78C",
+        "bold": true,
+        "italic": false,
+        "alignment": "center",
+        "verticalAlignment": "top",
+        "wrap": "none",
+        "autoFit": "none",
+        "insets": {
+          "top": 0,
+          "right": 0,
+          "bottom": 0,
+          "left": 0
+        }
+      },
+      "paragraphs": [
+        {
+          "index": 1,
+          "text": "Proposed school hierarchy",
+          "runs": [
+            {
+              "index": 1,
+              "text": "Proposed school hierarchy"
+            }
+          ],
+          "bulletCharacter": ""
+        }
+      ]
+    },
+    {
+      "order": 10,
+      "kind": "textbox",
+      "scope": "slide",
+      "id": "sh/9072xkry",
+      "editable": true,
+      "name": "Platform owner",
+      "position": {
+        "left": 345,
+        "top": 103,
+        "width": 270,
+        "height": 38
+      },
+      "geometry": "rect",
+      "lineWidth": 0,
+      "text": "Super Admin",
+      "style": {
+        "anchor": 2,
+        "fontSize": 25.33,
+        "typeface": "Inter",
+        "color": "#E9C78C",
+        "bold": true,
+        "italic": false,
+        "alignment": "center",
+        "verticalAlignment": "middle",
+        "wrap": "square",
+        "autoFit": "none",
+        "insets": {
+          "top": 0,
+          "right": 0,
+          "bottom": 0,
+          "left": 0
+        }
+      },
+      "paragraphs": [
+        {
+          "index": 1,
+          "text": "Super Admin",
+          "style": {
+            "fontSize": 25.33,
+            "typeface": "Inter",
+            "color": "#E9C78C",
+            "bold": true,
+            "alignment": "center"
+          },
+          "runs": [
+            {
+              "index": 1,
+              "text": "Super Admin",
+              "anchor": 2,
+              "fontSize": 25.33,
+              "typeface": "Inter",
+              "color": "#E9C78C",
+              "bold": true,
+              "alignment": "center",
+              "verticalAlignment": "middle",
+              "wrap": "square",
+              "autoFit": "none",
+              "insets": {
+                "top": 0,
+                "right": 0,
+                "bottom": 0,
+                "left": 0
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "order": 11,
+      "kind": "textbox",
+      "scope": "slide",
+      "id": "sh/ozy1ofad",
+      "editable": true,
+      "name": "School administrator",
+      "position": {
+        "left": 91,
+        "top": 189,
+        "width": 346,
+        "height": 34
+      },
+      "geometry": "rect",
+      "lineWidth": 0,
+      "text": "School A Admin",
+      "style": {
+        "anchor": 2,
+        "fontSize": 22.67,
+        "typeface": "Inter",
+        "color": "#E9C78C",
+        "bold": true,
+        "italic": false,
+        "alignment": "center",
+        "verticalAlignment": "middle",
+        "wrap": "square",
+        "autoFit": "none",
+        "insets": {
+          "top": 0,
+          "right": 0,
+          "bottom": 0,
+          "left": 0
+        }
+      },
+      "paragraphs": [
+        {
+          "index": 1,
+          "text": "School A Admin",
+          "style": {
+            "fontSize": 22.67,
+            "typeface": "Inter",
+            "color": "#E9C78C",
+            "bold": true,
+            "alignment": "center"
+          },
+          "runs": [
+            {
+              "index": 1,
+              "text": "School A Admin",
+              "anchor": 2,
+              "fontSize": 22.67,
+              "typeface": "Inter",
+              "color": "#E9C78C",
+              "bold": true,
+              "alignment": "center",
+              "verticalAlignment": "middle",
+              "wrap": "square",
+              "autoFit": "none",
+              "insets": {
+                "top": 0,
+                "right": 0,
+                "bottom": 0,
+                "left": 0
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "order": 12,
+      "kind": "textbox",
+      "scope": "slide",
+      "id": "sh/b29kza94",
+      "editable": true,
+      "name": "Group",
+      "position": {
+        "left": 96,
+        "top": 257,
+        "width": 336,
+        "height": 35
+      },
+      "geometry": "rect",
+      "lineWidth": 0,
+      "text": "Class 10 group",
+      "style": {
+        "anchor": 2,
+        "fontSize": 20,
+        "typeface": "Inter",
+        "color": "#FFFFFF",
+        "bold": false,
+        "italic": false,
+        "alignment": "center",
+        "verticalAlignment": "middle",
+        "wrap": "square",
+        "autoFit": "none",
+        "insets": {
+          "top": 0,
+          "right": 0,
+          "bottom": 0,
+          "left": 0
+        }
+      },
+      "paragraphs": [
+        {
+          "index": 1,
+          "text": "Class 10 group",
+          "style": {
+            "fontSize": 20,
+            "typeface": "Inter",
+            "color": "#FFFFFF",
+            "bold": false,
+            "alignment": "center"
+          },
+          "runs": [
+            {
+              "index": 1,
+              "text": "Class 10 group",
+              "anchor": 2,
+              "fontSize": 20,
+              "typeface": "Inter",
+              "color": "#FFFFFF",
+              "bold": false,
+              "alignment": "center",
+              "verticalAlignment": "middle",
+              "wrap": "square",
+              "autoFit": "none",
+              "insets": {
+                "top": 0,
+                "right": 0,
+                "bottom": 0,
+                "left": 0
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "order": 13,
+      "kind": "textbox",
+      "scope": "slide",
+      "id": "sh/a10jqpsj",
+      "editable": true,
+      "name": "Class",
+      "position": {
+        "left": 96,
+        "top": 323,
+        "width": 336,
+        "height": 35
+      },
+      "geometry": "rect",
+      "lineWidth": 0,
+      "text": "Maths class",
+      "style": {
+        "anchor": 2,
+        "fontSize": 20,
+        "typeface": "Inter",
+        "color": "#FFFFFF",
+        "bold": false,
+        "italic": false,
+        "alignment": "center",
+        "verticalAlignment": "middle",
+        "wrap": "square",
+        "autoFit": "none",
+        "insets": {
+          "top": 0,
+          "right": 0,
+          "bottom": 0,
+          "left": 0
+        }
+      },
+      "paragraphs": [
+        {
+          "index": 1,
+          "text": "Maths class",
+          "style": {
+            "fontSize": 20,
+            "typeface": "Inter",
+            "color": "#FFFFFF",
+            "bold": false,
+            "alignment": "center"
+          },
+          "runs": [
+            {
+              "index": 1,
+              "text": "Maths class",
+              "anchor": 2,
+              "fontSize": 20,
+              "typeface": "Inter",
+              "color": "#FFFFFF",
+              "bold": false,
+              "alignment": "center",
+              "verticalAlignment": "middle",
+              "wrap": "square",
+              "autoFit": "none",
+              "insets": {
+                "top": 0,
+                "right": 0,
+                "bottom": 0,
+                "left": 0
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "order": 14,
+      "kind": "textbox",
+      "scope": "slide",
+      "id": "sh/x4r21kru",
+      "editable": true,
+      "name": "Class membership",
+      "position": {
+        "left": 66,
+        "top": 391,
+        "width": 396,
+        "height": 34
+      },
+      "geometry": "rect",
+      "lineWidth": 0,
+      "text": "Teacher and Maths students",
+      "style": {
+        "anchor": 2,
+        "fontSize": 18.67,
+        "typeface": "Inter",
+        "color": "#E9C78C",
+        "bold": true,
+        "italic": false,
+        "alignment": "center",
+        "verticalAlignment": "middle",
+        "wrap": "square",
+        "autoFit": "none",
+        "insets": {
+          "top": 0,
+          "right": 0,
+          "bottom": 0,
+          "left": 0
+        }
+      },
+      "paragraphs": [
+        {
+          "index": 1,
+          "text": "Teacher and Maths students",
+          "style": {
+            "fontSize": 18.67,
+            "typeface": "Inter",
+            "color": "#E9C78C",
+            "bold": true,
+            "alignment": "center"
+          },
+          "runs": [
+            {
+              "index": 1,
+              "text": "Teacher and Maths students",
+              "anchor": 2,
+              "fontSize": 18.67,
+              "typeface": "Inter",
+              "color": "#E9C78C",
+              "bold": true,
+              "alignment": "center",
+              "verticalAlignment": "middle",
+              "wrap": "square",
+              "autoFit": "none",
+              "insets": {
+                "top": 0,
+                "right": 0,
+                "bottom": 0,
+                "left": 0
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "order": 15,
+      "kind": "textbox",
+      "scope": "slide",
+      "id": "sh/9wnqhczy",
+      "editable": true,
+      "name": "School administrator",
+      "position": {
+        "left": 523,
+        "top": 189,
+        "width": 346,
+        "height": 34
+      },
+      "geometry": "rect",
+      "lineWidth": 0,
+      "text": "School B Admin",
+      "style": {
+        "anchor": 2,
+        "fontSize": 22.67,
+        "typeface": "Inter",
+        "color": "#E9C78C",
+        "bold": true,
+        "italic": false,
+        "alignment": "center",
+        "verticalAlignment": "middle",
+        "wrap": "square",
+        "autoFit": "none",
+        "insets": {
+          "top": 0,
+          "right": 0,
+          "bottom": 0,
+          "left": 0
+        }
+      },
+      "paragraphs": [
+        {
+          "index": 1,
+          "text": "School B Admin",
+          "style": {
+            "fontSize": 22.67,
+            "typeface": "Inter",
+            "color": "#E9C78C",
+            "bold": true,
+            "alignment": "center"
+          },
+          "runs": [
+            {
+              "index": 1,
+              "text": "School B Admin",
+              "anchor": 2,
+              "fontSize": 22.67,
+              "typeface": "Inter",
+              "color": "#E9C78C",
+              "bold": true,
+              "alignment": "center",
+              "verticalAlignment": "middle",
+              "wrap": "square",
+              "autoFit": "none",
+              "insets": {
+                "top": 0,
+                "right": 0,
+                "bottom": 0,
+                "left": 0
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "order": 16,
+      "kind": "textbox",
+      "scope": "slide",
+      "id": "sh/mtwrmxg7",
+      "editable": true,
+      "name": "Group",
+      "position": {
+        "left": 528,
+        "top": 257,
+        "width": 336,
+        "height": 35
+      },
+      "geometry": "rect",
+      "lineWidth": 0,
+      "text": "Class 12 group",
+      "style": {
+        "anchor": 2,
+        "fontSize": 20,
+        "typeface": "Inter",
+        "color": "#FFFFFF",
+        "bold": false,
+        "italic": false,
+        "alignment": "center",
+        "verticalAlignment": "middle",
+        "wrap": "square",
+        "autoFit": "none",
+        "insets": {
+          "top": 0,
+          "right": 0,
+          "bottom": 0,
+          "left": 0
+        }
+      },
+      "paragraphs": [
+        {
+          "index": 1,
+          "text": "Class 12 group",
+          "style": {
+            "fontSize": 20,
+            "typeface": "Inter",
+            "color": "#FFFFFF",
+            "bold": false,
+            "alignment": "center"
+          },
+          "runs": [
+            {
+              "index": 1,
+              "text": "Class 12 group",
+              "anchor": 2,
+              "fontSize": 20,
+              "typeface": "Inter",
+              "color": "#FFFFFF",
+              "bold": false,
+              "alignment": "center",
+              "verticalAlignment": "middle",
+              "wrap": "square",
+              "autoFit": "none",
+              "insets": {
+                "top": 0,
+                "right": 0,
+                "bottom": 0,
+                "left": 0
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "order": 17,
+      "kind": "textbox",
+      "scope": "slide",
+      "id": "sh/nu58f2hs",
+      "editable": true,
+      "name": "Class",
+      "position": {
+        "left": 528,
+        "top": 323,
+        "width": 336,
+        "height": 35
+      },
+      "geometry": "rect",
+      "lineWidth": 0,
+      "text": "Physics class",
+      "style": {
+        "anchor": 2,
+        "fontSize": 20,
+        "typeface": "Inter",
+        "color": "#FFFFFF",
+        "bold": false,
+        "italic": false,
+        "alignment": "center",
+        "verticalAlignment": "middle",
+        "wrap": "square",
+        "autoFit": "none",
+        "insets": {
+          "top": 0,
+          "right": 0,
+          "bottom": 0,
+          "left": 0
+        }
+      },
+      "paragraphs": [
+        {
+          "index": 1,
+          "text": "Physics class",
+          "style": {
+            "fontSize": 20,
+            "typeface": "Inter",
+            "color": "#FFFFFF",
+            "bold": false,
+            "alignment": "center"
+          },
+          "runs": [
+            {
+              "index": 1,
+              "text": "Physics class",
+              "anchor": 2,
+              "fontSize": 20,
+              "typeface": "Inter",
+              "color": "#FFFFFF",
+              "bold": false,
+              "alignment": "center",
+              "verticalAlignment": "middle",
+              "wrap": "square",
+              "autoFit": "none",
+              "insets": {
+                "top": 0,
+                "right": 0,
+                "bottom": 0,
+                "left": 0
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "order": 18,
+      "kind": "textbox",
+      "scope": "slide",
+      "id": "sh/wjy9sry9",
+      "editable": true,
+      "name": "Class membership",
+      "position": {
+        "left": 498,
+        "top": 391,
+        "width": 396,
+        "height": 34
+      },
+      "geometry": "rect",
+      "lineWidth": 0,
+      "text": "Teacher and Physics students",
+      "style": {
+        "anchor": 2,
+        "fontSize": 18.67,
+        "typeface": "Inter",
+        "color": "#E9C78C",
+        "bold": true,
+        "italic": false,
+        "alignment": "center",
+        "verticalAlignment": "middle",
+        "wrap": "square",
+        "autoFit": "none",
+        "insets": {
+          "top": 0,
+          "right": 0,
+          "bottom": 0,
+          "left": 0
+        }
+      },
+      "paragraphs": [
+        {
+          "index": 1,
+          "text": "Teacher and Physics students",
+          "style": {
+            "fontSize": 18.67,
+            "typeface": "Inter",
+            "color": "#E9C78C",
+            "bold": true,
+            "alignment": "center"
+          },
+          "runs": [
+            {
+              "index": 1,
+              "text": "Teacher and Physics students",
+              "anchor": 2,
+              "fontSize": 18.67,
+              "typeface": "Inter",
+              "color": "#E9C78C",
+              "bold": true,
+              "alignment": "center",
+              "verticalAlignment": "middle",
+              "wrap": "square",
+              "autoFit": "none",
+              "insets": {
+                "top": 0,
+                "right": 0,
+                "bottom": 0,
+                "left": 0
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "order": 19,
+      "kind": "textbox",
+      "scope": "slide",
+      "id": "sh/do3q9szq",
+      "editable": true,
+      "name": "Scope",
+      "position": {
+        "left": 88,
+        "top": 464,
+        "width": 784,
+        "height": 58
+      },
+      "geometry": "rect",
+      "lineWidth": 0,
+      "text": "School admins would assign teachers and students to groups and classes.",
+      "style": {
+        "anchor": 1,
+        "fontSize": 18,
+        "typeface": "Inter",
+        "color": "#FFFFFF",
+        "bold": false,
+        "italic": false,
+        "alignment": "center",
+        "verticalAlignment": "top",
+        "wrap": "square",
+        "autoFit": "none",
+        "insets": {
+          "top": 0,
+          "right": 0,
+          "bottom": 0,
+          "left": 0
+        }
+      },
+      "paragraphs": [
+        {
+          "index": 1,
+          "text": "School admins would assign teachers and students to groups and classes.",
+          "style": {
+            "fontSize": 18,
+            "typeface": "Inter",
+            "color": "#FFFFFF",
+            "bold": false,
+            "alignment": "center"
+          },
+          "runs": [
+            {
+              "index": 1,
+              "text": "School admins would assign teachers and students to groups and classes.",
+              "anchor": 1,
+              "fontSize": 18,
+              "typeface": "Inter",
+              "color": "#FFFFFF",
+              "bold": false,
+              "alignment": "center",
+              "verticalAlignment": "top",
+              "wrap": "square",
+              "autoFit": "none",
+              "insets": {
+                "top": 0,
+                "right": 0,
+                "bottom": 0,
+                "left": 0
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

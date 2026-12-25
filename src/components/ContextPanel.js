@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { X, BookOpen, FileText, Trash2, ExternalLink, Sparkles, Lock, Users, CheckSquare, Square, Filter } from 'lucide-react';
+import { apiRequest } from '../config/api';
 import contextService from '../services/contextService';
 import './ContextPanel.css';
 
@@ -31,6 +32,42 @@ const ContextPanel = ({
   const [loading, setLoading]   = useState(false);
   const [deleting, setDeleting] = useState(null);
   const [selectedIds, setSelectedIds] = useState(() => loadSelected(selectionKey));
+
+  const [study, setStudy] = useState(null);
+  const [studySubject, setStudySubject] = useState('');
+  const [studyMessage, setStudyMessage] = useState('');
+  const [loadingStudy, setLoadingStudy] = useState(false);
+  useEffect(() => {
+    if (!isOpen || !localStorage.getItem('token')) return;
+    const controller = new AbortController();
+    apiRequest('study/active-context', { signal: controller.signal })
+      .then(setStudy).catch(() => {});
+    return () => controller.abort();
+  }, [isOpen]);
+
+  const selectStudySources = async () => {
+    setLoadingStudy(true);
+    setStudyMessage('');
+    try {
+      const query = new URLSearchParams({ syllabus_id: study.id, subject_id: studySubject });
+      const sources = await apiRequest(`study/sources?${query}`);
+      const ready = sources.documents.filter((doc) => doc.status === 'ready');
+      if (!ready.length) {
+        setStudyMessage('No linked sources are ready. Add material in ContextHub.');
+        return;
+      }
+      const next = new Set(ready.map((doc) => String(doc.doc_id)));
+      ready.forEach((doc) => contextService.setDocName(doc.doc_id, doc.title));
+      setSelectedIds(next);
+      saveSelected(next, selectionKey);
+      onSelectionChange?.([...next]);
+      setStudyMessage(`${next.size} study sources selected.`);
+    } catch (error) {
+      setStudyMessage(error.message || 'Study sources could not load.');
+    } finally {
+      setLoadingStudy(false);
+    }
+  };
 
   const activeContext = (() => {
     try { return JSON.parse(localStorage.getItem('active_context') || 'null'); } catch { return null; }
@@ -152,6 +189,25 @@ const ContextPanel = ({
           </div>
 
           {}
+          {study && (
+            <section className="cp-section cp-study-sources">
+              <label htmlFor="cp-study-subject">Study workspace sources</label>
+              <select id="cp-study-subject" value={studySubject} onChange={(event) => {
+                setStudySubject(event.target.value);
+                setStudyMessage('');
+              }}>
+                <option value="">Choose a subject</option>
+                {study.subjects.map((subject) => (
+                  <option key={subject.id} value={subject.id}>{subject.title}</option>
+                ))}
+              </select>
+              <button type="button" disabled={!studySubject || loadingStudy} onClick={selectStudySources}>
+                {loadingStudy ? 'Loading…' : 'Use subject sources'}
+              </button>
+              {studyMessage && <p className="cp-empty-msg" role="status">{studyMessage}</p>}
+            </section>
+          )}
+
           {selCount > 0 && (
             <div className="cp-filter-banner">
               <Filter size={13} />

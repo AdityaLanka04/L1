@@ -1,3 +1,4 @@
+import StudyContextBanner from "../components/StudyContextBanner";
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { useNavigate, useParams, useLocation } from 'react-router-dom';
 import ReactFlow, {
@@ -463,9 +464,10 @@ const createRoadmapFromChat = async () => {
     const autoCreateFromContext = Boolean(location.state?.autoCreateFromContext);
     const contextDocIds = location.state?.contextDocIds;
     const sourceSummary = location.state?.sourceSummary;
+    const studyScope = location.state?.studyScope;
     if (!autoCreateFromContext) return;
     if (contextRoadmapTriggeredRef.current) return;
-    if (!Array.isArray(contextDocIds) || contextDocIds.length === 0) return;
+    if (!studyScope && (!Array.isArray(contextDocIds) || contextDocIds.length === 0)) return;
     if (!userId || !token) return;
 
     contextRoadmapTriggeredRef.current = true;
@@ -483,6 +485,7 @@ const createRoadmapFromChat = async () => {
           body: JSON.stringify({
             user_id: userId,
             context_doc_ids: contextDocIds,
+            study_scope: studyScope,
             title: sourceSummary ? `Knowledge Map: ${sourceSummary}` : undefined,
           }),
         });
@@ -2092,6 +2095,7 @@ ${answeringComprehensionCheck ? `- The student is answering this previous compre
         ]}
         footerItems={[{ icon: LayoutGrid, label: 'Dashboard', path: '/dashboard-cerbyl' }]}
       >
+        <StudyContextBanner kind="map" targetId={currentRoadmap?.id} />
       <div className={`kr-content ${currentRoadmap ? 'kr-content--viewer' : 'kr-content--library'}`}>
         {!currentRoadmap ? (
           <>

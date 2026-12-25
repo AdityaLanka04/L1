@@ -1320,7 +1320,9 @@ async def _ensure_node_lesson(node, path, difficulty, db):
         "endpoint": f"/api/learning-paths/{path.id}/nodes/{node.id}/difficulty-view", "method": "POST",
     })
     try:
-        lesson = await asyncio.to_thread(generate_lesson, unified_ai, node, path, difficulty)
+        from services.study import linked_reference
+        _, reference = linked_reference(db, path.user_id, "path", path.id, node.title)
+        lesson = await asyncio.to_thread(generate_lesson, unified_ai, node, path, difficulty, reference)
     except Exception:
         logger.exception("Could not prepare learning node lesson")
         raise HTTPException(status_code=503, detail="Could not prepare this lesson. Please retry.")

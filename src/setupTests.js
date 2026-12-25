@@ -1,6 +1,9 @@
 
 import '@testing-library/jest-dom';
 
+// Jest 27 does not resolve KaTeX's package exports. Load its actual CommonJS renderer.
+jest.mock('katex/contrib/auto-render', () => require('katex/dist/contrib/auto-render.js'), { virtual: true });
+
 jest.mock('./firebase/config', () => ({
   __esModule: true,
   default: {},

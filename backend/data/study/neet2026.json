@@ -1,0 +1,534 @@
+{
+  "slug": "neet-ug-2026",
+  "title": "NEET (UG)",
+  "board": "NEET",
+  "grade": "Entrance exam",
+  "academic_year": "2026",
+  "source_url": "https://neet.nta.nic.in/document/syllabus-for-neet-ug-2026-examination/",
+  "subjects": [
+    {
+      "id": "physics",
+      "title": "Physics",
+      "source_url": "https://neet.nta.nic.in/document/syllabus-for-neet-ug-2026-examination/",
+      "sample_url": null,
+      "chapters": [
+        {
+          "id": "physics-and-measurement",
+          "title": "Physics and Measurement",
+          "unit": "Syllabus units",
+          "unit_marks": null,
+          "topics": [
+            "Physics and Measurement"
+          ],
+          "assessment_note": "See the official syllabus for the detailed scope."
+        },
+        {
+          "id": "kinematics",
+          "title": "Kinematics",
+          "unit": "Syllabus units",
+          "unit_marks": null,
+          "topics": [
+            "Kinematics"
+          ],
+          "assessment_note": "See the official syllabus for the detailed scope."
+        },
+        {
+          "id": "laws-of-motion",
+          "title": "Laws of Motion",
+          "unit": "Syllabus units",
+          "unit_marks": null,
+          "topics": [
+            "Laws of Motion"
+          ],
+          "assessment_note": "See the official syllabus for the detailed scope."
+        },
+        {
+          "id": "work-energy-and-power",
+          "title": "Work, Energy and Power",
+          "unit": "Syllabus units",
+          "unit_marks": null,
+          "topics": [
+            "Work, Energy and Power"
+          ],
+          "assessment_note": "See the official syllabus for the detailed scope."
+        },
+        {
+          "id": "rotational-motion",
+          "title": "Rotational Motion",
+          "unit": "Syllabus units",
+          "unit_marks": null,
+          "topics": [
+            "Rotational Motion"
+          ],
+          "assessment_note": "See the official syllabus for the detailed scope."
+        },
+        {
+          "id": "gravitation",
+          "title": "Gravitation",
+          "unit": "Syllabus units",
+          "unit_marks": null,
+          "topics": [
+            "Gravitation"
+          ],
+          "assessment_note": "See the official syllabus for the detailed scope."
+        },
+        {
+          "id": "properties-of-solids-and-liquids",
+          "title": "Properties of Solids and Liquids",
+          "unit": "Syllabus units",
+          "unit_marks": null,
+          "topics": [
+            "Properties of Solids and Liquids"
+          ],
+          "assessment_note": "See the official syllabus for the detailed scope."
+        },
+        {
+          "id": "thermodynamics",
+          "title": "Thermodynamics",
+          "unit": "Syllabus units",
+          "unit_marks": null,
+          "topics": [
+            "Thermodynamics"
+          ],
+          "assessment_note": "See the official syllabus for the detailed scope."
+        },
+        {
+          "id": "kinetic-theory-of-gases",
+          "title": "Kinetic Theory of Gases",
+          "unit": "Syllabus units",
+          "unit_marks": null,
+          "topics": [
+            "Kinetic Theory of Gases"
+          ],
+          "assessment_note": "See the official syllabus for the detailed scope."
+        },
+        {
+          "id": "oscillations-and-waves",
+          "title": "Oscillations and Waves",
+          "unit": "Syllabus units",
+          "unit_marks": null,
+          "topics": [
+            "Oscillations and Waves"
+          ],
+          "assessment_note": "See the official syllabus for the detailed scope."
+        },
+        {
+          "id": "electrostatics",
+          "title": "Electrostatics",
+          "unit": "Syllabus units",
+          "unit_marks": null,
+          "topics": [
+            "Electrostatics"
+          ],
+          "assessment_note": "See the official syllabus for the detailed scope."
+        },
+        {
+          "id": "current-electricity",
+          "title": "Current Electricity",
+          "unit": "Syllabus units",
+          "unit_marks": null,
+          "topics": [
+            "Current Electricity"
+          ],
+          "assessment_note": "See the official syllabus for the detailed scope."
+        },
+        {
+          "id": "magnetic-effects-of-current-and-magnetism",
+          "title": "Magnetic Effects of Current and Magnetism",
+          "unit": "Syllabus units",
+          "unit_marks": null,
+          "topics": [
+            "Magnetic Effects of Current and Magnetism"
+          ],
+          "assessment_note": "See the official syllabus for the detailed scope."
+        },
+        {
+          "id": "electromagnetic-induction-and-alternating-currents",
+          "title": "Electromagnetic Induction and Alternating Currents",
+          "unit": "Syllabus units",
+          "unit_marks": null,
+          "topics": [
+            "Electromagnetic Induction and Alternating Currents"
+          ],
+          "assessment_note": "See the official syllabus for the detailed scope."
+        },
+        {
+          "id": "electromagnetic-waves",
+          "title": "Electromagnetic Waves",
+          "unit": "Syllabus units",
+          "unit_marks": null,
+          "topics": [
+            "Electromagnetic Waves"
+          ],
+          "assessment_note": "See the official syllabus for the detailed scope."
+        },
+        {
+          "id": "optics",
+          "title": "Optics",
+          "unit": "Syllabus units",
+          "unit_marks": null,
+          "topics": [
+            "Optics"
+          ],
+          "assessment_note": "See the official syllabus for the detailed scope."
+        },
+        {
+          "id": "dual-nature-of-matter-and-radiation",
+          "title": "Dual Nature of Matter and Radiation",
+          "unit": "Syllabus units",
+          "unit_marks": null,
+          "topics": [
+            "Dual Nature of Matter and Radiation"
+          ],
+          "assessment_note": "See the official syllabus for the detailed scope."
+        },
+        {
+          "id": "atoms-and-nuclei",
+          "title": "Atoms and Nuclei",
+          "unit": "Syllabus units",
+          "unit_marks": null,
+          "topics": [
+            "Atoms and Nuclei"
+          ],
+          "assessment_note": "See the official syllabus for the detailed scope."
+        },
+        {
+          "id": "electronic-devices",
+          "title": "Electronic Devices",
+          "unit": "Syllabus units",
+          "unit_marks": null,
+          "topics": [
+            "Electronic Devices"
+          ],
+          "assessment_note": "See the official syllabus for the detailed scope."
+        },
+        {
+          "id": "experimental-skills",
+          "title": "Experimental Skills",
+          "unit": "Syllabus units",
+          "unit_marks": null,
+          "topics": [
+            "Experimental Skills"
+          ],
+          "assessment_note": "See the official syllabus for the detailed scope."
+        }
+      ]
+    },
+    {
+      "id": "chemistry",
+      "title": "Chemistry",
+      "source_url": "https://neet.nta.nic.in/document/syllabus-for-neet-ug-2026-examination/",
+      "sample_url": null,
+      "chapters": [
+        {
+          "id": "some-basic-concepts-in-chemistry",
+          "title": "Some Basic Concepts in Chemistry",
+          "unit": "Syllabus units",
+          "unit_marks": null,
+          "topics": [
+            "Some Basic Concepts in Chemistry"
+          ],
+          "assessment_note": "See the official syllabus for the detailed scope."
+        },
+        {
+          "id": "atomic-structure",
+          "title": "Atomic Structure",
+          "unit": "Syllabus units",
+          "unit_marks": null,
+          "topics": [
+            "Atomic Structure"
+          ],
+          "assessment_note": "See the official syllabus for the detailed scope."
+        },
+        {
+          "id": "chemical-bonding-and-molecular-structure",
+          "title": "Chemical Bonding and Molecular Structure",
+          "unit": "Syllabus units",
+          "unit_marks": null,
+          "topics": [
+            "Chemical Bonding and Molecular Structure"
+          ],
+          "assessment_note": "See the official syllabus for the detailed scope."
+        },
+        {
+          "id": "chemical-thermodynamics",
+          "title": "Chemical Thermodynamics",
+          "unit": "Syllabus units",
+          "unit_marks": null,
+          "topics": [
+            "Chemical Thermodynamics"
+          ],
+          "assessment_note": "See the official syllabus for the detailed scope."
+        },
+        {
+          "id": "solutions",
+          "title": "Solutions",
+          "unit": "Syllabus units",
+          "unit_marks": null,
+          "topics": [
+            "Solutions"
+          ],
+          "assessment_note": "See the official syllabus for the detailed scope."
+        },
+        {
+          "id": "equilibrium",
+          "title": "Equilibrium",
+          "unit": "Syllabus units",
+          "unit_marks": null,
+          "topics": [
+            "Equilibrium"
+          ],
+          "assessment_note": "See the official syllabus for the detailed scope."
+        },
+        {
+          "id": "redox-reactions-and-electrochemistry",
+          "title": "Redox Reactions and Electrochemistry",
+          "unit": "Syllabus units",
+          "unit_marks": null,
+          "topics": [
+            "Redox Reactions and Electrochemistry"
+          ],
+          "assessment_note": "See the official syllabus for the detailed scope."
+        },
+        {
+          "id": "chemical-kinetics",
+          "title": "Chemical Kinetics",
+          "unit": "Syllabus units",
+          "unit_marks": null,
+          "topics": [
+            "Chemical Kinetics"
+          ],
+          "assessment_note": "See the official syllabus for the detailed scope."
+        },
+        {
+          "id": "classification-of-elements-and-periodicity",
+          "title": "Classification of Elements and Periodicity",
+          "unit": "Syllabus units",
+          "unit_marks": null,
+          "topics": [
+            "Classification of Elements and Periodicity"
+          ],
+          "assessment_note": "See the official syllabus for the detailed scope."
+        },
+        {
+          "id": "p-block-elements",
+          "title": "p-Block Elements",
+          "unit": "Syllabus units",
+          "unit_marks": null,
+          "topics": [
+            "p-Block Elements"
+          ],
+          "assessment_note": "See the official syllabus for the detailed scope."
+        },
+        {
+          "id": "d-and-f-block-elements",
+          "title": "d- and f-Block Elements",
+          "unit": "Syllabus units",
+          "unit_marks": null,
+          "topics": [
+            "d- and f-Block Elements"
+          ],
+          "assessment_note": "See the official syllabus for the detailed scope."
+        },
+        {
+          "id": "coordination-compounds",
+          "title": "Coordination Compounds",
+          "unit": "Syllabus units",
+          "unit_marks": null,
+          "topics": [
+            "Coordination Compounds"
+          ],
+          "assessment_note": "See the official syllabus for the detailed scope."
+        },
+        {
+          "id": "purification-and-characterisation-of-organic-compounds",
+          "title": "Purification and Characterisation of Organic Compounds",
+          "unit": "Syllabus units",
+          "unit_marks": null,
+          "topics": [
+            "Purification and Characterisation of Organic Compounds"
+          ],
+          "assessment_note": "See the official syllabus for the detailed scope."
+        },
+        {
+          "id": "basic-principles-of-organic-chemistry",
+          "title": "Basic Principles of Organic Chemistry",
+          "unit": "Syllabus units",
+          "unit_marks": null,
+          "topics": [
+            "Basic Principles of Organic Chemistry"
+          ],
+          "assessment_note": "See the official syllabus for the detailed scope."
+        },
+        {
+          "id": "hydrocarbons",
+          "title": "Hydrocarbons",
+          "unit": "Syllabus units",
+          "unit_marks": null,
+          "topics": [
+            "Hydrocarbons"
+          ],
+          "assessment_note": "See the official syllabus for the detailed scope."
+        },
+        {
+          "id": "organic-compounds-containing-halogens",
+          "title": "Organic Compounds Containing Halogens",
+          "unit": "Syllabus units",
+          "unit_marks": null,
+          "topics": [
+            "Organic Compounds Containing Halogens"
+          ],
+          "assessment_note": "See the official syllabus for the detailed scope."
+        },
+        {
+          "id": "organic-compounds-containing-oxygen",
+          "title": "Organic Compounds Containing Oxygen",
+          "unit": "Syllabus units",
+          "unit_marks": null,
+          "topics": [
+            "Organic Compounds Containing Oxygen"
+          ],
+          "assessment_note": "See the official syllabus for the detailed scope."
+        },
+        {
+          "id": "organic-compounds-containing-nitrogen",
+          "title": "Organic Compounds Containing Nitrogen",
+          "unit": "Syllabus units",
+          "unit_marks": null,
+          "topics": [
+            "Organic Compounds Containing Nitrogen"
+          ],
+          "assessment_note": "See the official syllabus for the detailed scope."
+        },
+        {
+          "id": "biomolecules",
+          "title": "Biomolecules",
+          "unit": "Syllabus units",
+          "unit_marks": null,
+          "topics": [
+            "Biomolecules"
+          ],
+          "assessment_note": "See the official syllabus for the detailed scope."
+        },
+        {
+          "id": "practical-chemistry",
+          "title": "Practical Chemistry",
+          "unit": "Syllabus units",
+          "unit_marks": null,
+          "topics": [
+            "Practical Chemistry"
+          ],
+          "assessment_note": "See the official syllabus for the detailed scope."
+        }
+      ]
+    },
+    {
+      "id": "biology",
+      "title": "Biology",
+      "source_url": "https://neet.nta.nic.in/document/syllabus-for-neet-ug-2026-examination/",
+      "sample_url": null,
+      "chapters": [
+        {
+          "id": "diversity-in-living-world",
+          "title": "Diversity in Living World",
+          "unit": "Syllabus units",
+          "unit_marks": null,
+          "topics": [
+            "Diversity in Living World"
+          ],
+          "assessment_note": "See the official syllabus for the detailed scope."
+        },
+        {
+          "id": "structural-organisation-in-animals-and-plants",
+          "title": "Structural Organisation in Animals and Plants",
+          "unit": "Syllabus units",
+          "unit_marks": null,
+          "topics": [
+            "Structural Organisation in Animals and Plants"
+          ],
+          "assessment_note": "See the official syllabus for the detailed scope."
+        },
+        {
+          "id": "cell-structure-and-function",
+          "title": "Cell Structure and Function",
+          "unit": "Syllabus units",
+          "unit_marks": null,
+          "topics": [
+            "Cell Structure and Function"
+          ],
+          "assessment_note": "See the official syllabus for the detailed scope."
+        },
+        {
+          "id": "plant-physiology",
+          "title": "Plant Physiology",
+          "unit": "Syllabus units",
+          "unit_marks": null,
+          "topics": [
+            "Plant Physiology"
+          ],
+          "assessment_note": "See the official syllabus for the detailed scope."
+        },
+        {
+          "id": "human-physiology",
+          "title": "Human Physiology",
+          "unit": "Syllabus units",
+          "unit_marks": null,
+          "topics": [
+            "Human Physiology"
+          ],
+          "assessment_note": "See the official syllabus for the detailed scope."
+        },
+        {
+          "id": "reproduction",
+          "title": "Reproduction",
+          "unit": "Syllabus units",
+          "unit_marks": null,
+          "topics": [
+            "Reproduction"
+          ],
+          "assessment_note": "See the official syllabus for the detailed scope."
+        },
+        {
+          "id": "genetics-and-evolution",
+          "title": "Genetics and Evolution",
+          "unit": "Syllabus units",
+          "unit_marks": null,
+          "topics": [
+            "Genetics and Evolution"
+          ],
+          "assessment_note": "See the official syllabus for the detailed scope."
+        },
+        {
+          "id": "biology-and-human-welfare",
+          "title": "Biology and Human Welfare",
+          "unit": "Syllabus units",
+          "unit_marks": null,
+          "topics": [
+            "Biology and Human Welfare"
+          ],
+          "assessment_note": "See the official syllabus for the detailed scope."
+        },
+        {
+          "id": "biotechnology-and-its-applications",
+          "title": "Biotechnology and Its Applications",
+          "unit": "Syllabus units",
+          "unit_marks": null,
+          "topics": [
+            "Biotechnology and Its Applications"
+          ],
+          "assessment_note": "See the official syllabus for the detailed scope."
+        },
+        {
+          "id": "ecology-and-environment",
+          "title": "Ecology and Environment",
+          "unit": "Syllabus units",
+          "unit_marks": null,
+          "topics": [
+            "Ecology and Environment"
+          ],
+          "assessment_note": "See the official syllabus for the detailed scope."
+        }
+      ]
+    }
+  ]
+}

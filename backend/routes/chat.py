@@ -1240,6 +1240,8 @@ async def ask_ai(
         ml_output, ml_addendum = await _run_chat_ml_pipeline(
             db, user, question, chat_id_int, len(chat_history_for_tutor), tutor_mode,
         )
+        from services.study import chat_context
+        chapter_reference = await run_in_threadpool(chat_context, db, user.id, chat_id_int, question) if chat_id_int else ""
         web_links = await prepare_chat_links(
             _strip_internal_graph_guidance(question), chat_history_for_tutor,
             context_only=bool(selected_doc_ids),
@@ -1259,6 +1261,7 @@ async def ask_ai(
                 context_only=bool(selected_doc_ids),
                 ml_addendum=ml_addendum,
                 web_link_context=web_links.prompt(),
+                study_context=chapter_reference,
                 tutor_mode=bool(tutor_mode),
                 tutor_reply_style=tutor_reply_style,
                 tutor_choice=tutor_choice,
@@ -1292,7 +1295,7 @@ async def ask_ai(
                 pass
         else:
             result = {}
-            response_text = _context_only_fallback_answer(str(user.id), question + "\n\n" + web_links.prompt(), selected_doc_ids, use_hs_context)
+            response_text = _context_only_fallback_answer(str(user.id), chapter_reference + question + "\n\n" + web_links.prompt(), selected_doc_ids, use_hs_context)
             tutor_options = []
             tutor_state = _normalize_tutor_state({}, tutor_reply_style, tutor_choice) if tutor_mode else None
 
@@ -1441,6 +1444,10 @@ async def ask_simple(
         effective_tutor_input = tutor_user_question if tutor_mode else model_question
 
         chat_id_int = _resolve_chat_session_id(db, chat_id, current_user.id)
+        chapter_reference = ""
+        if chat_id_int:
+            from services.study import chat_context
+            chapter_reference = await run_in_threadpool(chat_context, db, user.id, chat_id_int, user_question or question)
         if _load_test_fallback_enabled(user):
             response_text = _load_test_answer(effective_tutor_input)
             return {
@@ -1494,6 +1501,7 @@ async def ask_simple(
                 user_id=str(user.id),
                 user_input=effective_tutor_input,
                 web_link_context=web_links.prompt(),
+                study_context=chapter_reference,
                 chat_id=chat_id_int,
                 chat_history=chat_history,
                 use_hs_context=bool(use_hs_context),
@@ -1532,7 +1540,7 @@ async def ask_simple(
             except Exception:
                 pass
         else:
-            response_text = _context_only_fallback_answer(str(user.id), effective_tutor_input + "\n\n" + web_links.prompt(), selected_doc_ids, use_hs_context)
+            response_text = _context_only_fallback_answer(str(user.id), chapter_reference + effective_tutor_input + "\n\n" + web_links.prompt(), selected_doc_ids, use_hs_context)
             tutor_options = []
             tutor_state = _normalize_tutor_state({}, tutor_reply_style, tutor_choice) if tutor_mode else None
             result = None
@@ -1649,6 +1657,10 @@ async def ask_with_files(
         tutor_user_question = _strip_internal_graph_guidance(user_question or model_question)
 
         chat_id_int = _resolve_chat_session_id(db, chat_id, current_user.id)
+        chapter_reference = ""
+        if chat_id_int:
+            from services.study import chat_context
+            chapter_reference = await run_in_threadpool(chat_context, db, user.id, chat_id_int, user_question or question)
         if chat_id_int:
             chat_session = db.query(models.ChatSession).filter(
                 models.ChatSession.id == chat_id_int,
@@ -1773,7 +1785,7 @@ async def ask_with_files(
                 detail=f"The attachment could not be processed: {detail}. Please reattach a supported file.",
             )
 
-        enriched_question = model_question.strip() or "Please analyze the attached content."
+        enriched_question = chapter_reference + (model_question.strip() or "Please analyze the attached content.")
         if tutor_mode:
             enriched_question = _tutor_mode_prompt_prefix(tutor_reply_style) + enriched_question
         if text_extracts:
@@ -1875,6 +1887,7 @@ async def ask_with_files(
                         user_input=tutor_input,
                         attachment_context=attachment_context,
                         web_link_context=web_links.prompt(),
+                        study_context=chapter_reference,
                         chat_id=chat_id_int,
                         chat_history=chat_history,
                         use_hs_context=bool(use_hs_context),
@@ -1887,11 +1900,11 @@ async def ask_with_files(
                     )
                     response_text = require_ai_success(result, answer_key="response")["response"]
                 else:
-                    response_text = _context_only_fallback_answer(str(user.id), tutor_input + "\n\n" + web_links.prompt(), selected_doc_ids, use_hs_context)
+                    response_text = _context_only_fallback_answer(str(user.id), chapter_reference + tutor_input + "\n\n" + web_links.prompt(), selected_doc_ids, use_hs_context)
             except Exception as e:
                 _raise_if_usage_limit_error(e)
                 logger.error(f"Tutor graph failed in ask_with_files: {e}")
-                response_text = _context_only_fallback_answer(str(user.id), tutor_input + "\n\n" + web_links.prompt(), selected_doc_ids, use_hs_context)
+                response_text = _context_only_fallback_answer(str(user.id), chapter_reference + tutor_input + "\n\n" + web_links.prompt(), selected_doc_ids, use_hs_context)
 
         require_ai_success({"answer": response_text}, answer_key="answer")
 

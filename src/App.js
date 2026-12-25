@@ -77,7 +77,9 @@ const StudentDashboard = lazyRoute(() => import('./pages/StudentDashboard'));
 const EducatorDashboard = lazyRoute(() => import('./pages/EducatorDashboard'));
 const InstitutionClassroomPage = lazyRoute(() => import('./pages/InstitutionClassroomPage'));
 const CompanyWorkspace = lazyRoute(() => import('./pages/CompanyWorkspace'));
+const InstitutionTools = lazyRoute(() => import('./pages/InstitutionTools'));
 const InstitutionLearning = lazyRoute(() => import('./pages/InstitutionLearning'));
+const InstitutionBatchSetup = lazyRoute(() => import('./pages/InstitutionBatchSetup'));
 const JoinCompany = lazyRoute(() => import('./pages/JoinCompany'));
 const Profile = lazyRoute(() => import('./pages/ProfileNew'));
 const InstitutionProfile = lazyRoute(() => import('./pages/InstitutionProfile'));
@@ -99,6 +101,7 @@ const Games = lazyRoute(() => import('./pages/Games'));
 const PlaylistDetailPage = lazyRoute(() => import('./pages/PlaylistDetailPage'));
 const PlaylistsPage = lazyRoute(() => import('./pages/PlaylistsPage'));
 const XPRoadmap = lazyRoute(() => import('./pages/XPRoadmap'));
+const StudyHub = lazyRoute(() => import('./pages/StudyHub'));
 const LearningPaths = lazyRoute(() => import('./pages/LearningPaths'));
 const LearningPathDetail = lazyRoute(() => import('./pages/LearningPathDetail'));
 const AdminAnalytics = lazyRoute(() => import('./pages/AdminAnalytics'));
@@ -324,9 +327,11 @@ function App() {
                   <Route path="/sample-course" element={<SampleCourse />} />
                   <Route path="/practice-next" element={<ProtectedRoute><PracticeNext /></ProtectedRoute>} />
                   <Route path="/answer-reports" element={<ProtectedRoute><AnswerReports /></ProtectedRoute>} />
-                  <Route path="/company" element={<ProtectedRoute><CompanyWorkspace /></ProtectedRoute>} />
+                  {['student', 'educator'].map(role => <Route key={role} path={`/${role}/tools`} element={<ProtectedRoute><RoleProtectedRoute role={role}><InstitutionTools role={role}/></RoleProtectedRoute></ProtectedRoute>} />)}
+                  <Route path="/company"  element={<ProtectedRoute><CompanyWorkspace /></ProtectedRoute>} />
                   <Route path="/join-company" element={<JoinCompany />} />
                   <Route path="/educator/learning" element={<ProtectedRoute><RoleProtectedRoute role="educator"><InstitutionLearning role="educator" /></RoleProtectedRoute></ProtectedRoute>} />
+                  <Route path="/educator/batch-setup" element={<ProtectedRoute><RoleProtectedRoute role="educator"><InstitutionBatchSetup /></RoleProtectedRoute></ProtectedRoute>} />
                   <Route path="/student/learning" element={<ProtectedRoute><RoleProtectedRoute role="student"><InstitutionLearning role="student" /></RoleProtectedRoute></ProtectedRoute>} />
                   <Route path="/workspace" element={<ProtectedRoute><WorkspaceSelect /></ProtectedRoute>} />
                   <Route path="/student" element={<ProtectedRoute><RoleProtectedRoute role="student"><StudentDashboard /></RoleProtectedRoute></ProtectedRoute>} />
@@ -387,6 +392,7 @@ function App() {
                   <Route path="/knowledge-roadmap" element={<ProtectedRoute><KnowledgeMap /></ProtectedRoute>} />
                   <Route path="/knowledge-roadmap/:roadmapId" element={<ProtectedRoute><KnowledgeMap /></ProtectedRoute>} />
                   <Route path="/concept-web" element={<ProtectedRoute><ConceptWeb /></ProtectedRoute>} />
+                  <Route path="/study/*" element={<ProtectedRoute><StudyHub /></ProtectedRoute>} />
                   <Route path="/learning-paths" element={<ProtectedRoute><LearningPaths /></ProtectedRoute>} />
                   <Route path="/learning-paths/:pathId" element={<ProtectedRoute><LearningPathDetail /></ProtectedRoute>} />
                   <Route path="/question-bank" element={<ProtectedRoute><QuestionBank /></ProtectedRoute>} />

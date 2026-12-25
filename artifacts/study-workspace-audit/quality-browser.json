@@ -1,0 +1,7 @@
+{
+  "generatedKey": "QUESTION 10 2 marks A die is rolled once. What is the probability of obtaining a number that is either a multiple of 2 or a multiple of 3? View marking key · AI estimate 5/6 Multiples of 2: {2,4,6}; multiples of 3: {3,6}. Union = {2,3,4,6} → 4 outcomes. Probability = 4/6 = 2/3. Wait correction: also number 0 not present. Actually multiples of 2 or 3 within 1‑6 are 2,3,4,6 → 4/6 = 2/3. So answer should be 2/3. Revised answer: \"2/3\".",
+  "grading": {
+    "attempt": "http://127.0.0.1:4191/study/attempt/3",
+    "row": "QUESTION 10 2 / 2 · estimated A die is rolled once. What is the probability of obtaining a number that is either a multiple of 2 or a multiple of 3? Your answer: 2/3. The union is {2,3,4,6} out of six equally likely faces; count 6 only once. Marking key: 5/6 Correct answer. The probability is 2/3 as explained. Full marks awarded."
+  }
+}

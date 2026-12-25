@@ -1316,3 +1316,24 @@
   background: color-mix(in srgb, var(--text-primary) 3%, transparent) !important;
   box-shadow: none !important;
 }
+
+.wa-syllabus-queue { margin-block: 20px; }
+.wa-syllabus-queue h2 { font-size: 1rem; margin-block: 0 8px; }
+.wa-syllabus-queue a {
+  color: var(--text-primary, #fff);
+  text-decoration: none;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding-block: 10px;
+  border-top: 1px solid var(--border, #444);
+}
+.wa-syllabus-queue a:hover { color: var(--accent); }
+.wa-syllabus-queue a small { display: block; color: var(--text-secondary); }
+.wa-syllabus-queue a > span:first-child { min-width: 0; overflow-wrap: anywhere; }
+.wa-syllabus-queue a > span:last-child { display: flex; align-items: center; gap: 5px; flex-shrink: 0; color: var(--accent); }
+.wa-syllabus-queue a > span:last-child svg { flex-shrink: 0; }
+@media (max-width: 540px) {
+  .wa-syllabus-queue a { flex-wrap: wrap; }
+}

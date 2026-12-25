@@ -62,6 +62,7 @@
   .my-notes-standard .view-title { font-size: 28px; }
   .my-notes-standard .view-sub { font-size: 13px; }
   .my-notes-standard .nt-library-command { flex-wrap: wrap; gap: 14px; padding-bottom: 18px; }
+  .my-notes-standard .nt-library-title { flex: 1 1 9rem; overflow-wrap: anywhere; }
 
   .my-notes-standard .nt-content-controls { gap: 8px; }
   .my-notes-standard .nt-notes-grid { grid-template-columns: minmax(0, 1fr); }

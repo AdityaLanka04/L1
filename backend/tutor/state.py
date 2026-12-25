@@ -88,6 +88,7 @@ class TutorState(TypedDict, total=False):
     evaluation: EvalResult
     chroma_writes: list[dict]
     error: Optional[str]
+    study_context: Optional[str]
     intelligence_context: Optional[str]
     _ai_client: Any
     _hs_ai_client: Any

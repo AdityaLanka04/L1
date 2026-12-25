@@ -1,0 +1,22 @@
+..............                                                           [100%]
+=============================== warnings summary ===============================
+backend/database.py:146
+  /Users/adityalanka/BrainwaveAI/backend/database.py:146: MovedIn20Warning: The ``declarative_base()`` function is now available as sqlalchemy.orm.declarative_base(). (deprecated since: 2.0) (Background on SQLAlchemy 2.0 at: https://sqlalche.me/e/b8d9)
+    Base = declarative_base()
+
+backend/models/schemas.py:37
+  /Users/adityalanka/BrainwaveAI/backend/models/schemas.py:37: PydanticDeprecatedSince20: Support for class-based `config` is deprecated, use ConfigDict instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.13/migration/
+    class ComprehensiveProfileUpdate(BaseModel):
+
+backend/tests/test_daily_token_reset.py::test_http_request_unblocks_after_midnight
+  /Users/adityalanka/BrainwaveAI/.local/support-classifier-venv/lib/python3.12/site-packages/starlette/testclient.py:53: DeprecationWarning: The anyio.abc.BlockingPortal alias is deprecated, use anyio.from_thread.BlockingPortal instead.
+    _PortalFactoryType = Callable[[], AbstractContextManager[anyio.abc.BlockingPortal]]
+
+backend/tests/test_token_limit_usage.py::test_token_limit_counts_exact_model_usage_not_estimates
+backend/tests/test_token_limit_usage.py::test_token_limit_counts_exact_model_usage_not_estimates
+backend/tests/test_token_limit_usage.py::test_token_limit_counts_exact_model_usage_not_estimates
+  /Users/adityalanka/BrainwaveAI/.local/support-classifier-venv/lib/python3.12/site-packages/sqlalchemy/engine/default.py:1192: DeprecationWarning: The default datetime adapter is deprecated as of Python 3.12; see the sqlite3 documentation for suggested replacement recipes
+    cursor.execute(statement, parameters)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+14 passed, 6 warnings in 0.57s

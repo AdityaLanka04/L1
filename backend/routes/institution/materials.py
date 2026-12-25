@@ -1,7 +1,10 @@
 import uuid
 
-from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile, status
+from io import BytesIO
+from fastapi import APIRouter, BackgroundTasks, Depends, File, Form, HTTPException, Request, UploadFile, status
+from starlette.concurrency import run_in_threadpool
 from fastapi.responses import RedirectResponse, Response
+from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 import models
@@ -10,7 +13,7 @@ from deps import get_current_user
 from services.access_control import require_account_role
 from services.storage_service import StorageService
 
-from .helpers import _accessible_section, _notify_section_students, _record_activity, _safe_filename
+from .helpers import _accessible_section, _file_section, _notify_section_students, _record_activity, _safe_filename
 from .schemas import CourseMaterialCreate
 
 router = APIRouter()
@@ -108,6 +111,46 @@ async def upload_course_material(
     return {"id": material.id, "title": material.title, "source_url": material.source_url, "file_size": material.file_size}
 
 
+@router.post("/sections/{section_id}/materials/{material_id}/context")
+async def copy_to_context(
+    section_id: int, material_id: int, background_tasks: BackgroundTasks,
+    user: models.User = Depends(require_account_role("student")), db: Session = Depends(get_db),
+):
+    from routes.context import upload_document
+    from .learning import section_sources
+
+    section = _accessible_section(db, section_id, user)
+    material = section_sources(db, section).filter_by(id=material_id).first()
+    if not material or not material.storage_path:
+        raise HTTPException(404, "This class file is unavailable.")
+    source = f"/api/institution/files/sections/{section_id}/materials/{material_id}"
+    existing = db.query(models.ContextDocument).filter_by(
+        user_id=user.id, source_url=source, status="ready", scope="private"
+    ).first()
+    if existing:
+        return {"doc_id": existing.doc_id}
+    storage = StorageService.get_storage()
+    raw = await run_in_threadpool(storage.download_bytes, material.storage_path)
+    # A student may already have uploaded the same handout manually. Match
+    # the bytes before reusing it, since a teacher can reuse a filename.
+    prior = db.query(models.ContextDocument).filter(
+        models.ContextDocument.user_id == user.id,
+        models.ContextDocument.scope == "private",
+        models.ContextDocument.status == "ready",
+        func.lower(models.ContextDocument.filename) == material.original_filename.lower(),
+    ).first()
+    if prior and prior.storage_path:
+        original = await run_in_threadpool(storage.download_bytes, prior.storage_path)
+        if original == raw:
+            return {"doc_id": prior.doc_id}
+    file = UploadFile(filename=material.original_filename, file=BytesIO(raw))
+    return await upload_document(
+        background_tasks=background_tasks, file=file, subject="", grade_level="", scope="private",
+        folder_id=None, source_url=source, source_name=material.title, license="",
+        db=db, current_user=user,
+    )
+
+
 @router.get("/files/sections/{section_id}/materials/{material_id}", name="download_course_material")
 def download_course_material(
     section_id: int,
@@ -115,9 +158,10 @@ def download_course_material(
     current_user: models.User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    section = _accessible_section(db, section_id, current_user)
+    section = _file_section(db, section_id, current_user)
     material = db.query(models.CourseMaterial).filter(
         models.CourseMaterial.id == material_id,
+        models.CourseMaterial.status == "published",
         models.CourseMaterial.course_id == section.course_id,
         (models.CourseMaterial.section_id.is_(None))
         | (models.CourseMaterial.section_id == section.id),

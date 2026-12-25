@@ -1,0 +1,2745 @@
+{
+  "schema": "openai.presentation.layout/v5",
+  "unit": "px",
+  "slide": {
+    "id": "sl/hwbqtkby",
+    "index": 1,
+    "layout": {
+      "id": "ly/bqdgbyxk",
+      "name": "School overview"
+    },
+    "masterLayoutId": "ly/ob2pw7at",
+    "masterLayoutName": "Cerbyl corners",
+    "backgroundColor": "rgba(0,0,0,1)",
+    "position": {
+      "left": 0,
+      "top": 0,
+      "width": 960,
+      "height": 540
+    }
+  },
+  "inheritedLayers": [
+    {
+      "scope": "layout",
+      "id": "ly/bqdgbyxk",
+      "name": "School overview",
+      "parentLayoutId": "ly/ob2pw7at",
+      "elements": [
+        {
+          "order": 1,
+          "kind": "textbox",
+          "scope": "layout",
+          "id": "sh/hc7a183a",
+          "editable": false,
+          "name": "Title",
+          "position": {
+            "left": 38,
+            "top": 32,
+            "width": 884,
+            "height": 61
+          },
+          "geometry": "rect",
+          "text": "Title",
+          "style": {
+            "anchor": 1,
+            "fontSize": 45.33,
+            "typeface": "Josefin Sans",
+            "color": "#E9C78C",
+            "bold": true,
+            "alignment": "center",
+            "verticalAlignment": "top",
+            "wrap": "none",
+            "autoFit": "none",
+            "insets": {
+              "top": 0,
+              "right": 0,
+              "bottom": 0,
+              "left": 0
+            }
+          },
+          "paragraphs": [
+            {
+              "index": 1,
+              "text": "Title",
+              "style": {
+                "fontSize": 45.33,
+                "typeface": "Josefin Sans",
+                "color": "#E9C78C",
+                "bold": true,
+                "alignment": "center"
+              },
+              "runs": [
+                {
+                  "index": 1,
+                  "text": "Title",
+                  "anchor": 1,
+                  "fontSize": 45.33,
+                  "typeface": "Josefin Sans",
+                  "color": "#E9C78C",
+                  "bold": true,
+                  "alignment": "center",
+                  "verticalAlignment": "top",
+                  "wrap": "none",
+                  "autoFit": "none",
+                  "insets": {
+                    "top": 0,
+                    "right": 0,
+                    "bottom": 0,
+                    "left": 0
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "scope": "master",
+      "id": "ly/ob2pw7at",
+      "name": "Cerbyl corners",
+      "type": "master",
+      "backgroundColor": "#000000",
+      "elements": [
+        {
+          "order": 1,
+          "kind": "image",
+          "scope": "master",
+          "id": "im/5wn69ore",
+          "editable": false,
+          "position": {
+            "left": 0,
+            "top": 0,
+            "width": 960,
+            "height": 540
+          },
+          "alt": "Original Cerbyl presentation artwork",
+          "contentType": "image/png",
+          "asset": {
+            "contentType": "image/png",
+            "byteLength": 31704
+          },
+          "fillImage": {
+            "contentType": "image/png",
+            "byteLength": 31704
+          }
+        }
+      ]
+    }
+  ],
+  "elements": [
+    {
+      "order": 1,
+      "kind": "shape",
+      "scope": "slide",
+      "id": "sh/0j2xkje5",
+      "editable": true,
+      "position": {
+        "left": 879,
+        "top": 342,
+        "width": 0,
+        "height": 28
+      },
+      "geometry": "straightConnector1",
+      "lineColor": "#E9C78C",
+      "lineWidth": 1.36
+    },
+    {
+      "order": 2,
+      "kind": "shape",
+      "scope": "slide",
+      "id": "sh/yxkfi9wz",
+      "editable": true,
+      "position": {
+        "left": 825,
+        "top": 277,
+        "width": 54,
+        "height": 37
+      },
+      "geometry": "bentConnector4",
+      "lineColor": "#E9C78C",
+      "lineWidth": 1.36
+    },
+    {
+      "order": 3,
+      "kind": "shape",
+      "scope": "slide",
+      "id": "sh/ad4zadg7",
+      "editable": true,
+      "position": {
+        "left": 771,
+        "top": 342,
+        "width": 0,
+        "height": 28
+      },
+      "geometry": "straightConnector1",
+      "lineColor": "#E9C78C",
+      "lineWidth": 1.36
+    },
+    {
+      "order": 4,
+      "kind": "shape",
+      "scope": "slide",
+      "id": "sh/wf6hcnyd",
+      "editable": true,
+      "position": {
+        "left": 771,
+        "top": 277,
+        "width": 54,
+        "height": 37
+      },
+      "horizontalFlip": true,
+      "geometry": "bentConnector4",
+      "lineColor": "#E9C78C",
+      "lineWidth": 1.36
+    },
+    {
+      "order": 5,
+      "kind": "shape",
+      "scope": "slide",
+      "id": "sh/ihozedgj",
+      "editable": true,
+      "position": {
+        "left": 711,
+        "top": 206,
+        "width": 114,
+        "height": 39
+      },
+      "geometry": "bentConnector4",
+      "lineColor": "#E9C78C",
+      "lineWidth": 1.5
+    },
+    {
+      "order": 6,
+      "kind": "shape",
+      "scope": "slide",
+      "id": "sh/5kfipszu",
+      "editable": true,
+      "position": {
+        "left": 651,
+        "top": 342,
+        "width": 0,
+        "height": 28
+      },
+      "geometry": "straightConnector1",
+      "lineColor": "#E9C78C",
+      "lineWidth": 1.36
+    },
+    {
+      "order": 7,
+      "kind": "shape",
+      "scope": "slide",
+      "id": "sh/w3a1wn65",
+      "editable": true,
+      "position": {
+        "left": 597,
+        "top": 277,
+        "width": 54,
+        "height": 37
+      },
+      "geometry": "bentConnector4",
+      "lineColor": "#E9C78C",
+      "lineWidth": 1.36
+    },
+    {
+      "order": 8,
+      "kind": "shape",
+      "scope": "slide",
+      "id": "sh/d8zit87m",
+      "editable": true,
+      "position": {
+        "left": 543,
+        "top": 342,
+        "width": 0,
+        "height": 28
+      },
+      "geometry": "straightConnector1",
+      "lineColor": "#E9C78C",
+      "lineWidth": 1.36
+    },
+    {
+      "order": 9,
+      "kind": "shape",
+      "scope": "slide",
+      "id": "sh/zuh0vypc",
+      "editable": true,
+      "position": {
+        "left": 543,
+        "top": 277,
+        "width": 54,
+        "height": 37
+      },
+      "horizontalFlip": true,
+      "geometry": "bentConnector4",
+      "lineColor": "#E9C78C",
+      "lineWidth": 1.36
+    },
+    {
+      "order": 10,
+      "kind": "shape",
+      "scope": "slide",
+      "id": "sh/1wzix87i",
+      "editable": true,
+      "position": {
+        "left": 597,
+        "top": 206,
+        "width": 114,
+        "height": 39
+      },
+      "horizontalFlip": true,
+      "geometry": "bentConnector4",
+      "lineColor": "#E9C78C",
+      "lineWidth": 1.5
+    },
+    {
+      "order": 11,
+      "kind": "shape",
+      "scope": "slide",
+      "id": "sh/a1cba1wb",
+      "editable": true,
+      "position": {
+        "left": 480,
+        "top": 135,
+        "width": 231,
+        "height": 37
+      },
+      "geometry": "bentConnector4",
+      "lineColor": "#E9C78C",
+      "lineWidth": 1.64
+    },
+    {
+      "order": 12,
+      "kind": "shape",
+      "scope": "slide",
+      "id": "sh/107uh0v6",
+      "editable": true,
+      "position": {
+        "left": 417,
+        "top": 342,
+        "width": 0,
+        "height": 28
+      },
+      "geometry": "straightConnector1",
+      "lineColor": "#E9C78C",
+      "lineWidth": 1.36
+    },
+    {
+      "order": 13,
+      "kind": "shape",
+      "scope": "slide",
+      "id": "sh/fypcfqdg",
+      "editable": true,
+      "position": {
+        "left": 363,
+        "top": 277,
+        "width": 54,
+        "height": 37
+      },
+      "geometry": "bentConnector4",
+      "lineColor": "#E9C78C",
+      "lineWidth": 1.36
+    },
+    {
+      "order": 14,
+      "kind": "shape",
+      "scope": "slide",
+      "id": "sh/69wbilcj",
+      "editable": true,
+      "position": {
+        "left": 309,
+        "top": 342,
+        "width": 0,
+        "height": 28
+      },
+      "geometry": "straightConnector1",
+      "lineColor": "#E9C78C",
+      "lineWidth": 1.36
+    },
+    {
+      "order": 15,
+      "kind": "shape",
+      "scope": "slide",
+      "id": "sh/je9crql0",
+      "editable": true,
+      "position": {
+        "left": 309,
+        "top": 277,
+        "width": 54,
+        "height": 37
+      },
+      "horizontalFlip": true,
+      "geometry": "bentConnector4",
+      "lineColor": "#E9C78C",
+      "lineWidth": 1.36
+    },
+    {
+      "order": 16,
+      "kind": "shape",
+      "scope": "slide",
+      "id": "sh/xcrupg3u",
+      "editable": true,
+      "position": {
+        "left": 249,
+        "top": 206,
+        "width": 114,
+        "height": 39
+      },
+      "geometry": "bentConnector4",
+      "lineColor": "#E9C78C",
+      "lineWidth": 1.5
+    },
+    {
+      "order": 17,
+      "kind": "shape",
+      "scope": "slide",
+      "id": "sh/a9gvulkj",
+      "editable": true,
+      "position": {
+        "left": 189,
+        "top": 342,
+        "width": 0,
+        "height": 28
+      },
+      "geometry": "straightConnector1",
+      "lineColor": "#E9C78C",
+      "lineWidth": 1.36
+    },
+    {
+      "order": 18,
+      "kind": "shape",
+      "scope": "slide",
+      "id": "sh/onydsbmd",
+      "editable": true,
+      "position": {
+        "left": 135,
+        "top": 277,
+        "width": 54,
+        "height": 37
+      },
+      "geometry": "bentConnector4",
+      "lineColor": "#E9C78C",
+      "lineWidth": 1.36
+    },
+    {
+      "order": 19,
+      "kind": "shape",
+      "scope": "slide",
+      "id": "sh/4zmxwzmp",
+      "editable": true,
+      "position": {
+        "left": 81,
+        "top": 342,
+        "width": 0,
+        "height": 28
+      },
+      "geometry": "straightConnector1",
+      "lineColor": "#E9C78C",
+      "lineWidth": 1.36
+    },
+    {
+      "order": 20,
+      "kind": "shape",
+      "scope": "slide",
+      "id": "sh/u94fqp4n",
+      "editable": true,
+      "position": {
+        "left": 81,
+        "top": 277,
+        "width": 54,
+        "height": 37
+      },
+      "horizontalFlip": true,
+      "geometry": "bentConnector4",
+      "lineColor": "#E9C78C",
+      "lineWidth": 1.36
+    },
+    {
+      "order": 21,
+      "kind": "shape",
+      "scope": "slide",
+      "id": "sh/gbmxszmt",
+      "editable": true,
+      "position": {
+        "left": 135,
+        "top": 206,
+        "width": 114,
+        "height": 39
+      },
+      "horizontalFlip": true,
+      "geometry": "bentConnector4",
+      "lineColor": "#E9C78C",
+      "lineWidth": 1.5
+    },
+    {
+      "order": 22,
+      "kind": "shape",
+      "scope": "slide",
+      "id": "sh/65kfmpor",
+      "editable": true,
+      "position": {
+        "left": 249,
+        "top": 135,
+        "width": 231,
+        "height": 37
+      },
+      "horizontalFlip": true,
+      "geometry": "bentConnector4",
+      "lineColor": "#E9C78C",
+      "lineWidth": 1.64
+    },
+    {
+      "order": 23,
+      "kind": "textbox",
+      "scope": "slide",
+      "id": "sh/t8byxkn2",
+      "editable": true,
+      "name": "Title",
+      "position": {
+        "left": 38,
+        "top": 32,
+        "width": 884,
+        "height": 61
+      },
+      "text": "Proposed school hierarchy",
+      "style": {
+        "anchor": 1,
+        "fontSize": 45.33,
+        "typeface": "Josefin Sans",
+        "color": "#E9C78C",
+        "bold": true,
+        "italic": false,
+        "alignment": "center",
+        "verticalAlignment": "top",
+        "wrap": "none",
+        "autoFit": "none",
+        "insets": {
+          "top": 0,
+          "right": 0,
+          "bottom": 0,
+          "left": 0
+        }
+      },
+      "paragraphs": [
+        {
+          "index": 1,
+          "text": "Proposed school hierarchy",
+          "runs": [
+            {
+              "index": 1,
+              "text": "Proposed school hierarchy"
+            }
+          ],
+          "bulletCharacter": ""
+        }
+      ]
+    },
+    {
+      "order": 24,
+      "kind": "textbox",
+      "scope": "slide",
+      "id": "sh/s72xofmh",
+      "editable": true,
+      "name": "Cerbyl owner",
+      "position": {
+        "left": 350,
+        "top": 97,
+        "width": 260,
+        "height": 38
+      },
+      "geometry": "rect",
+      "lineWidth": 0,
+      "text": "Super Admin",
+      "style": {
+        "anchor": 2,
+        "fontSize": 25.33,
+        "typeface": "Inter",
+        "color": "#E9C78C",
+        "bold": true,
+        "italic": false,
+        "alignment": "center",
+        "verticalAlignment": "middle",
+        "wrap": "none",
+        "autoFit": "none",
+        "insets": {
+          "top": 0,
+          "right": 0,
+          "bottom": 0,
+          "left": 0
+        }
+      },
+      "paragraphs": [
+        {
+          "index": 1,
+          "text": "Super Admin",
+          "style": {
+            "fontSize": 25.33,
+            "typeface": "Inter",
+            "color": "#E9C78C",
+            "bold": true,
+            "alignment": "center"
+          },
+          "runs": [
+            {
+              "index": 1,
+              "text": "Super Admin",
+              "anchor": 2,
+              "fontSize": 25.33,
+              "typeface": "Inter",
+              "color": "#E9C78C",
+              "bold": true,
+              "alignment": "center",
+              "verticalAlignment": "middle",
+              "wrap": "none",
+              "autoFit": "none",
+              "insets": {
+                "top": 0,
+                "right": 0,
+                "bottom": 0,
+                "left": 0
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "order": 25,
+      "kind": "textbox",
+      "scope": "slide",
+      "id": "sh/76twva5c",
+      "editable": true,
+      "name": "School A Admin",
+      "position": {
+        "left": 84,
+        "top": 172,
+        "width": 330,
+        "height": 34
+      },
+      "geometry": "rect",
+      "lineWidth": 0,
+      "text": "School A Admin",
+      "style": {
+        "anchor": 2,
+        "fontSize": 22.67,
+        "typeface": "Inter",
+        "color": "#E9C78C",
+        "bold": true,
+        "italic": false,
+        "alignment": "center",
+        "verticalAlignment": "middle",
+        "wrap": "none",
+        "autoFit": "none",
+        "insets": {
+          "top": 0,
+          "right": 0,
+          "bottom": 0,
+          "left": 0
+        }
+      },
+      "paragraphs": [
+        {
+          "index": 1,
+          "text": "School A Admin",
+          "style": {
+            "fontSize": 22.67,
+            "typeface": "Inter",
+            "color": "#E9C78C",
+            "bold": true,
+            "alignment": "center"
+          },
+          "runs": [
+            {
+              "index": 1,
+              "text": "School A Admin",
+              "anchor": 2,
+              "fontSize": 22.67,
+              "typeface": "Inter",
+              "color": "#E9C78C",
+              "bold": true,
+              "alignment": "center",
+              "verticalAlignment": "middle",
+              "wrap": "none",
+              "autoFit": "none",
+              "insets": {
+                "top": 0,
+                "right": 0,
+                "bottom": 0,
+                "left": 0
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "order": 26,
+      "kind": "textbox",
+      "scope": "slide",
+      "id": "sh/hcvy14ne",
+      "editable": true,
+      "name": "School A Admin Class 11 group",
+      "position": {
+        "left": 29.5,
+        "top": 245,
+        "width": 211,
+        "height": 32
+      },
+      "geometry": "rect",
+      "lineWidth": 0,
+      "text": "Class 11 group",
+      "style": {
+        "anchor": 2,
+        "fontSize": 20,
+        "typeface": "Inter",
+        "color": "#FFFFFF",
+        "bold": true,
+        "italic": false,
+        "alignment": "center",
+        "verticalAlignment": "middle",
+        "wrap": "none",
+        "autoFit": "none",
+        "insets": {
+          "top": 0,
+          "right": 0,
+          "bottom": 0,
+          "left": 0
+        }
+      },
+      "paragraphs": [
+        {
+          "index": 1,
+          "text": "Class 11 group",
+          "style": {
+            "fontSize": 20,
+            "typeface": "Inter",
+            "color": "#FFFFFF",
+            "bold": true,
+            "alignment": "center"
+          },
+          "runs": [
+            {
+              "index": 1,
+              "text": "Class 11 group",
+              "anchor": 2,
+              "fontSize": 20,
+              "typeface": "Inter",
+              "color": "#FFFFFF",
+              "bold": true,
+              "alignment": "center",
+              "verticalAlignment": "middle",
+              "wrap": "none",
+              "autoFit": "none",
+              "insets": {
+                "top": 0,
+                "right": 0,
+                "bottom": 0,
+                "left": 0
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "order": 27,
+      "kind": "textbox",
+      "scope": "slide",
+      "id": "sh/fadgzu58",
+      "editable": true,
+      "name": "Class 11 group Maths",
+      "position": {
+        "left": 28,
+        "top": 314,
+        "width": 106,
+        "height": 28
+      },
+      "geometry": "rect",
+      "lineWidth": 0,
+      "text": "Maths",
+      "style": {
+        "anchor": 2,
+        "fontSize": 18,
+        "typeface": "Inter",
+        "color": "#FFFFFF",
+        "bold": false,
+        "italic": false,
+        "alignment": "center",
+        "verticalAlignment": "middle",
+        "wrap": "none",
+        "autoFit": "none",
+        "insets": {
+          "top": 0,
+          "right": 0,
+          "bottom": 0,
+          "left": 0
+        }
+      },
+      "paragraphs": [
+        {
+          "index": 1,
+          "text": "Maths",
+          "style": {
+            "fontSize": 18,
+            "typeface": "Inter",
+            "color": "#FFFFFF",
+            "bold": false,
+            "alignment": "center"
+          },
+          "runs": [
+            {
+              "index": 1,
+              "text": "Maths",
+              "anchor": 2,
+              "fontSize": 18,
+              "typeface": "Inter",
+              "color": "#FFFFFF",
+              "bold": false,
+              "alignment": "center",
+              "verticalAlignment": "middle",
+              "wrap": "none",
+              "autoFit": "none",
+              "insets": {
+                "top": 0,
+                "right": 0,
+                "bottom": 0,
+                "left": 0
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "order": 28,
+      "kind": "textbox",
+      "scope": "slide",
+      "id": "sh/p0vy54na",
+      "editable": true,
+      "name": "Teacher A assignment",
+      "position": {
+        "left": 28,
+        "top": 370,
+        "width": 106,
+        "height": 28
+      },
+      "geometry": "rect",
+      "lineWidth": 0,
+      "text": "Teacher A",
+      "style": {
+        "anchor": 2,
+        "fontSize": 17.33,
+        "typeface": "Inter",
+        "color": "#E9C78C",
+        "bold": true,
+        "italic": false,
+        "alignment": "center",
+        "verticalAlignment": "middle",
+        "wrap": "none",
+        "autoFit": "none",
+        "insets": {
+          "top": 0,
+          "right": 0,
+          "bottom": 0,
+          "left": 0
+        }
+      },
+      "paragraphs": [
+        {
+          "index": 1,
+          "text": "Teacher A",
+          "style": {
+            "fontSize": 17.33,
+            "typeface": "Inter",
+            "color": "#E9C78C",
+            "bold": true,
+            "alignment": "center"
+          },
+          "runs": [
+            {
+              "index": 1,
+              "text": "Teacher A",
+              "anchor": 2,
+              "fontSize": 17.33,
+              "typeface": "Inter",
+              "color": "#E9C78C",
+              "bold": true,
+              "alignment": "center",
+              "verticalAlignment": "middle",
+              "wrap": "none",
+              "autoFit": "none",
+              "insets": {
+                "top": 0,
+                "right": 0,
+                "bottom": 0,
+                "left": 0
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "order": 29,
+      "kind": "textbox",
+      "scope": "slide",
+      "id": "sh/mlgvq147",
+      "editable": true,
+      "name": "Teacher A enrolment",
+      "position": {
+        "left": 28,
+        "top": 399,
+        "width": 106,
+        "height": 28
+      },
+      "geometry": "rect",
+      "lineWidth": 0,
+      "text": "3 students",
+      "style": {
+        "anchor": 2,
+        "fontSize": 16,
+        "typeface": "Inter",
+        "color": "#FFFFFF",
+        "bold": false,
+        "italic": false,
+        "alignment": "center",
+        "verticalAlignment": "middle",
+        "wrap": "none",
+        "autoFit": "none",
+        "insets": {
+          "top": 0,
+          "right": 0,
+          "bottom": 0,
+          "left": 0
+        }
+      },
+      "paragraphs": [
+        {
+          "index": 1,
+          "text": "3 students",
+          "style": {
+            "fontSize": 16,
+            "typeface": "Inter",
+            "color": "#FFFFFF",
+            "bold": false,
+            "alignment": "center"
+          },
+          "runs": [
+            {
+              "index": 1,
+              "text": "3 students",
+              "anchor": 2,
+              "fontSize": 16,
+              "typeface": "Inter",
+              "color": "#FFFFFF",
+              "bold": false,
+              "alignment": "center",
+              "verticalAlignment": "middle",
+              "wrap": "none",
+              "autoFit": "none",
+              "insets": {
+                "top": 0,
+                "right": 0,
+                "bottom": 0,
+                "left": 0
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "order": 30,
+      "kind": "textbox",
+      "scope": "slide",
+      "id": "sh/nmpcj6ls",
+      "editable": true,
+      "name": "Class 11 group Physics",
+      "position": {
+        "left": 136,
+        "top": 314,
+        "width": 106,
+        "height": 28
+      },
+      "geometry": "rect",
+      "lineWidth": 0,
+      "text": "Physics",
+      "style": {
+        "anchor": 2,
+        "fontSize": 18,
+        "typeface": "Inter",
+        "color": "#FFFFFF",
+        "bold": false,
+        "italic": false,
+        "alignment": "center",
+        "verticalAlignment": "middle",
+        "wrap": "none",
+        "autoFit": "none",
+        "insets": {
+          "top": 0,
+          "right": 0,
+          "bottom": 0,
+          "left": 0
+        }
+      },
+      "paragraphs": [
+        {
+          "index": 1,
+          "text": "Physics",
+          "style": {
+            "fontSize": 18,
+            "typeface": "Inter",
+            "color": "#FFFFFF",
+            "bold": false,
+            "alignment": "center"
+          },
+          "runs": [
+            {
+              "index": 1,
+              "text": "Physics",
+              "anchor": 2,
+              "fontSize": 18,
+              "typeface": "Inter",
+              "color": "#FFFFFF",
+              "bold": false,
+              "alignment": "center",
+              "verticalAlignment": "middle",
+              "wrap": "none",
+              "autoFit": "none",
+              "insets": {
+                "top": 0,
+                "right": 0,
+                "bottom": 0,
+                "left": 0
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "order": 31,
+      "kind": "textbox",
+      "scope": "slide",
+      "id": "sh/9o7ulg3y",
+      "editable": true,
+      "name": "Teacher B assignment",
+      "position": {
+        "left": 136,
+        "top": 370,
+        "width": 106,
+        "height": 28
+      },
+      "geometry": "rect",
+      "lineWidth": 0,
+      "text": "Teacher B",
+      "style": {
+        "anchor": 2,
+        "fontSize": 17.33,
+        "typeface": "Inter",
+        "color": "#E9C78C",
+        "bold": true,
+        "italic": false,
+        "alignment": "center",
+        "verticalAlignment": "middle",
+        "wrap": "none",
+        "autoFit": "none",
+        "insets": {
+          "top": 0,
+          "right": 0,
+          "bottom": 0,
+          "left": 0
+        }
+      },
+      "paragraphs": [
+        {
+          "index": 1,
+          "text": "Teacher B",
+          "style": {
+            "fontSize": 17.33,
+            "typeface": "Inter",
+            "color": "#E9C78C",
+            "bold": true,
+            "alignment": "center"
+          },
+          "runs": [
+            {
+              "index": 1,
+              "text": "Teacher B",
+              "anchor": 2,
+              "fontSize": 17.33,
+              "typeface": "Inter",
+              "color": "#E9C78C",
+              "bold": true,
+              "alignment": "center",
+              "verticalAlignment": "middle",
+              "wrap": "none",
+              "autoFit": "none",
+              "insets": {
+                "top": 0,
+                "right": 0,
+                "bottom": 0,
+                "left": 0
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "order": 32,
+      "kind": "textbox",
+      "scope": "slide",
+      "id": "sh/ba9cn6l4",
+      "editable": true,
+      "name": "Teacher B enrolment",
+      "position": {
+        "left": 136,
+        "top": 399,
+        "width": 106,
+        "height": 28
+      },
+      "geometry": "rect",
+      "lineWidth": 0,
+      "text": "2 students",
+      "style": {
+        "anchor": 2,
+        "fontSize": 16,
+        "typeface": "Inter",
+        "color": "#FFFFFF",
+        "bold": false,
+        "italic": false,
+        "alignment": "center",
+        "verticalAlignment": "middle",
+        "wrap": "none",
+        "autoFit": "none",
+        "insets": {
+          "top": 0,
+          "right": 0,
+          "bottom": 0,
+          "left": 0
+        }
+      },
+      "paragraphs": [
+        {
+          "index": 1,
+          "text": "2 students",
+          "style": {
+            "fontSize": 16,
+            "typeface": "Inter",
+            "color": "#FFFFFF",
+            "bold": false,
+            "alignment": "center"
+          },
+          "runs": [
+            {
+              "index": 1,
+              "text": "2 students",
+              "anchor": 2,
+              "fontSize": 16,
+              "typeface": "Inter",
+              "color": "#FFFFFF",
+              "bold": false,
+              "alignment": "center",
+              "verticalAlignment": "middle",
+              "wrap": "none",
+              "autoFit": "none",
+              "insets": {
+                "top": 0,
+                "right": 0,
+                "bottom": 0,
+                "left": 0
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "order": 33,
+      "kind": "textbox",
+      "scope": "slide",
+      "id": "sh/wbidwb29",
+      "editable": true,
+      "name": "School A Admin Class 10 group",
+      "position": {
+        "left": 257.5,
+        "top": 245,
+        "width": 211,
+        "height": 32
+      },
+      "geometry": "rect",
+      "lineWidth": 0,
+      "text": "Class 10 group",
+      "style": {
+        "anchor": 2,
+        "fontSize": 20,
+        "typeface": "Inter",
+        "color": "#FFFFFF",
+        "bold": true,
+        "italic": false,
+        "alignment": "center",
+        "verticalAlignment": "middle",
+        "wrap": "none",
+        "autoFit": "none",
+        "insets": {
+          "top": 0,
+          "right": 0,
+          "bottom": 0,
+          "left": 0
+        }
+      },
+      "paragraphs": [
+        {
+          "index": 1,
+          "text": "Class 10 group",
+          "style": {
+            "fontSize": 20,
+            "typeface": "Inter",
+            "color": "#FFFFFF",
+            "bold": true,
+            "alignment": "center"
+          },
+          "runs": [
+            {
+              "index": 1,
+              "text": "Class 10 group",
+              "anchor": 2,
+              "fontSize": 20,
+              "typeface": "Inter",
+              "color": "#FFFFFF",
+              "bold": true,
+              "alignment": "center",
+              "verticalAlignment": "middle",
+              "wrap": "none",
+              "autoFit": "none",
+              "insets": {
+                "top": 0,
+                "right": 0,
+                "bottom": 0,
+                "left": 0
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "order": 34,
+      "kind": "textbox",
+      "scope": "slide",
+      "id": "sh/id0vylkf",
+      "editable": true,
+      "name": "Class 10 group Science",
+      "position": {
+        "left": 256,
+        "top": 314,
+        "width": 106,
+        "height": 28
+      },
+      "geometry": "rect",
+      "lineWidth": 0,
+      "text": "Science",
+      "style": {
+        "anchor": 2,
+        "fontSize": 18,
+        "typeface": "Inter",
+        "color": "#FFFFFF",
+        "bold": false,
+        "italic": false,
+        "alignment": "center",
+        "verticalAlignment": "middle",
+        "wrap": "none",
+        "autoFit": "none",
+        "insets": {
+          "top": 0,
+          "right": 0,
+          "bottom": 0,
+          "left": 0
+        }
+      },
+      "paragraphs": [
+        {
+          "index": 1,
+          "text": "Science",
+          "style": {
+            "fontSize": 18,
+            "typeface": "Inter",
+            "color": "#FFFFFF",
+            "bold": false,
+            "alignment": "center"
+          },
+          "runs": [
+            {
+              "index": 1,
+              "text": "Science",
+              "anchor": 2,
+              "fontSize": 18,
+              "typeface": "Inter",
+              "color": "#FFFFFF",
+              "bold": false,
+              "alignment": "center",
+              "verticalAlignment": "middle",
+              "wrap": "none",
+              "autoFit": "none",
+              "insets": {
+                "top": 0,
+                "right": 0,
+                "bottom": 0,
+                "left": 0
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "order": 35,
+      "kind": "textbox",
+      "scope": "slide",
+      "id": "sh/ru5cbqd4",
+      "editable": true,
+      "name": "Teacher C assignment",
+      "position": {
+        "left": 256,
+        "top": 370,
+        "width": 106,
+        "height": 28
+      },
+      "geometry": "rect",
+      "lineWidth": 0,
+      "text": "Teacher C",
+      "style": {
+        "anchor": 2,
+        "fontSize": 17.33,
+        "typeface": "Inter",
+        "color": "#E9C78C",
+        "bold": true,
+        "italic": false,
+        "alignment": "center",
+        "verticalAlignment": "middle",
+        "wrap": "none",
+        "autoFit": "none",
+        "insets": {
+          "top": 0,
+          "right": 0,
+          "bottom": 0,
+          "left": 0
+        }
+      },
+      "paragraphs": [
+        {
+          "index": 1,
+          "text": "Teacher C",
+          "style": {
+            "fontSize": 17.33,
+            "typeface": "Inter",
+            "color": "#E9C78C",
+            "bold": true,
+            "alignment": "center"
+          },
+          "runs": [
+            {
+              "index": 1,
+              "text": "Teacher C",
+              "anchor": 2,
+              "fontSize": 17.33,
+              "typeface": "Inter",
+              "color": "#E9C78C",
+              "bold": true,
+              "alignment": "center",
+              "verticalAlignment": "middle",
+              "wrap": "none",
+              "autoFit": "none",
+              "insets": {
+                "top": 0,
+                "right": 0,
+                "bottom": 0,
+                "left": 0
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "order": 36,
+      "kind": "textbox",
+      "scope": "slide",
+      "id": "sh/tw7ud0va",
+      "editable": true,
+      "name": "Teacher C enrolment",
+      "position": {
+        "left": 256,
+        "top": 399,
+        "width": 106,
+        "height": 28
+      },
+      "geometry": "rect",
+      "lineWidth": 0,
+      "text": "6 students",
+      "style": {
+        "anchor": 2,
+        "fontSize": 16,
+        "typeface": "Inter",
+        "color": "#FFFFFF",
+        "bold": false,
+        "italic": false,
+        "alignment": "center",
+        "verticalAlignment": "middle",
+        "wrap": "none",
+        "autoFit": "none",
+        "insets": {
+          "top": 0,
+          "right": 0,
+          "bottom": 0,
+          "left": 0
+        }
+      },
+      "paragraphs": [
+        {
+          "index": 1,
+          "text": "6 students",
+          "style": {
+            "fontSize": 16,
+            "typeface": "Inter",
+            "color": "#FFFFFF",
+            "bold": false,
+            "alignment": "center"
+          },
+          "runs": [
+            {
+              "index": 1,
+              "text": "6 students",
+              "anchor": 2,
+              "fontSize": 16,
+              "typeface": "Inter",
+              "color": "#FFFFFF",
+              "bold": false,
+              "alignment": "center",
+              "verticalAlignment": "middle",
+              "wrap": "none",
+              "autoFit": "none",
+              "insets": {
+                "top": 0,
+                "right": 0,
+                "bottom": 0,
+                "left": 0
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "order": 37,
+      "kind": "textbox",
+      "scope": "slide",
+      "id": "sh/svedkvup",
+      "editable": true,
+      "name": "Class 10 group English",
+      "position": {
+        "left": 364,
+        "top": 314,
+        "width": 106,
+        "height": 28
+      },
+      "geometry": "rect",
+      "lineWidth": 0,
+      "text": "English",
+      "style": {
+        "anchor": 2,
+        "fontSize": 18,
+        "typeface": "Inter",
+        "color": "#FFFFFF",
+        "bold": false,
+        "italic": false,
+        "alignment": "center",
+        "verticalAlignment": "middle",
+        "wrap": "none",
+        "autoFit": "none",
+        "insets": {
+          "top": 0,
+          "right": 0,
+          "bottom": 0,
+          "left": 0
+        }
+      },
+      "paragraphs": [
+        {
+          "index": 1,
+          "text": "English",
+          "style": {
+            "fontSize": 18,
+            "typeface": "Inter",
+            "color": "#FFFFFF",
+            "bold": false,
+            "alignment": "center"
+          },
+          "runs": [
+            {
+              "index": 1,
+              "text": "English",
+              "anchor": 2,
+              "fontSize": 18,
+              "typeface": "Inter",
+              "color": "#FFFFFF",
+              "bold": false,
+              "alignment": "center",
+              "verticalAlignment": "middle",
+              "wrap": "none",
+              "autoFit": "none",
+              "insets": {
+                "top": 0,
+                "right": 0,
+                "bottom": 0,
+                "left": 0
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "order": 38,
+      "kind": "textbox",
+      "scope": "slide",
+      "id": "sh/exgvmlcv",
+      "editable": true,
+      "name": "Teacher D assignment",
+      "position": {
+        "left": 364,
+        "top": 370,
+        "width": 106,
+        "height": 28
+      },
+      "geometry": "rect",
+      "lineWidth": 0,
+      "text": "Teacher D",
+      "style": {
+        "anchor": 2,
+        "fontSize": 17.33,
+        "typeface": "Inter",
+        "color": "#E9C78C",
+        "bold": true,
+        "italic": false,
+        "alignment": "center",
+        "verticalAlignment": "middle",
+        "wrap": "none",
+        "autoFit": "none",
+        "insets": {
+          "top": 0,
+          "right": 0,
+          "bottom": 0,
+          "left": 0
+        }
+      },
+      "paragraphs": [
+        {
+          "index": 1,
+          "text": "Teacher D",
+          "style": {
+            "fontSize": 17.33,
+            "typeface": "Inter",
+            "color": "#E9C78C",
+            "bold": true,
+            "alignment": "center"
+          },
+          "runs": [
+            {
+              "index": 1,
+              "text": "Teacher D",
+              "anchor": 2,
+              "fontSize": 17.33,
+              "typeface": "Inter",
+              "color": "#E9C78C",
+              "bold": true,
+              "alignment": "center",
+              "verticalAlignment": "middle",
+              "wrap": "none",
+              "autoFit": "none",
+              "insets": {
+                "top": 0,
+                "right": 0,
+                "bottom": 0,
+                "left": 0
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "order": 39,
+      "kind": "textbox",
+      "scope": "slide",
+      "id": "sh/gzydovul",
+      "editable": true,
+      "name": "Teacher D enrolment",
+      "position": {
+        "left": 364,
+        "top": 399,
+        "width": 106,
+        "height": 28
+      },
+      "geometry": "rect",
+      "lineWidth": 0,
+      "text": "5 students",
+      "style": {
+        "anchor": 2,
+        "fontSize": 16,
+        "typeface": "Inter",
+        "color": "#FFFFFF",
+        "bold": false,
+        "italic": false,
+        "alignment": "center",
+        "verticalAlignment": "middle",
+        "wrap": "none",
+        "autoFit": "none",
+        "insets": {
+          "top": 0,
+          "right": 0,
+          "bottom": 0,
+          "left": 0
+        }
+      },
+      "paragraphs": [
+        {
+          "index": 1,
+          "text": "5 students",
+          "style": {
+            "fontSize": 16,
+            "typeface": "Inter",
+            "color": "#FFFFFF",
+            "bold": false,
+            "alignment": "center"
+          },
+          "runs": [
+            {
+              "index": 1,
+              "text": "5 students",
+              "anchor": 2,
+              "fontSize": 16,
+              "typeface": "Inter",
+              "color": "#FFFFFF",
+              "bold": false,
+              "alignment": "center",
+              "verticalAlignment": "middle",
+              "wrap": "none",
+              "autoFit": "none",
+              "insets": {
+                "top": 0,
+                "right": 0,
+                "bottom": 0,
+                "left": 0
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "order": 40,
+      "kind": "textbox",
+      "scope": "slide",
+      "id": "sh/v2lc36dw",
+      "editable": true,
+      "name": "School B Admin",
+      "position": {
+        "left": 546,
+        "top": 172,
+        "width": 330,
+        "height": 34
+      },
+      "geometry": "rect",
+      "lineWidth": 0,
+      "text": "School B Admin",
+      "style": {
+        "anchor": 2,
+        "fontSize": 22.67,
+        "typeface": "Inter",
+        "color": "#E9C78C",
+        "bold": true,
+        "italic": false,
+        "alignment": "center",
+        "verticalAlignment": "middle",
+        "wrap": "none",
+        "autoFit": "none",
+        "insets": {
+          "top": 0,
+          "right": 0,
+          "bottom": 0,
+          "left": 0
+        }
+      },
+      "paragraphs": [
+        {
+          "index": 1,
+          "text": "School B Admin",
+          "style": {
+            "fontSize": 22.67,
+            "typeface": "Inter",
+            "color": "#E9C78C",
+            "bold": true,
+            "alignment": "center"
+          },
+          "runs": [
+            {
+              "index": 1,
+              "text": "School B Admin",
+              "anchor": 2,
+              "fontSize": 22.67,
+              "typeface": "Inter",
+              "color": "#E9C78C",
+              "bold": true,
+              "alignment": "center",
+              "verticalAlignment": "middle",
+              "wrap": "none",
+              "autoFit": "none",
+              "insets": {
+                "top": 0,
+                "right": 0,
+                "bottom": 0,
+                "left": 0
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "order": 41,
+      "kind": "textbox",
+      "scope": "slide",
+      "id": "sh/0vq1o36x",
+      "editable": true,
+      "name": "School B Admin Class 12 group",
+      "position": {
+        "left": 491.5,
+        "top": 245,
+        "width": 211,
+        "height": 32
+      },
+      "geometry": "rect",
+      "lineWidth": 0,
+      "text": "Class 12 group",
+      "style": {
+        "anchor": 2,
+        "fontSize": 20,
+        "typeface": "Inter",
+        "color": "#FFFFFF",
+        "bold": true,
+        "italic": false,
+        "alignment": "center",
+        "verticalAlignment": "middle",
+        "wrap": "none",
+        "autoFit": "none",
+        "insets": {
+          "top": 0,
+          "right": 0,
+          "bottom": 0,
+          "left": 0
+        }
+      },
+      "paragraphs": [
+        {
+          "index": 1,
+          "text": "Class 12 group",
+          "style": {
+            "fontSize": 20,
+            "typeface": "Inter",
+            "color": "#FFFFFF",
+            "bold": true,
+            "alignment": "center"
+          },
+          "runs": [
+            {
+              "index": 1,
+              "text": "Class 12 group",
+              "anchor": 2,
+              "fontSize": 20,
+              "typeface": "Inter",
+              "color": "#FFFFFF",
+              "bold": true,
+              "alignment": "center",
+              "verticalAlignment": "middle",
+              "wrap": "none",
+              "autoFit": "none",
+              "insets": {
+                "top": 0,
+                "right": 0,
+                "bottom": 0,
+                "left": 0
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "order": 42,
+      "kind": "textbox",
+      "scope": "slide",
+      "id": "sh/et8zmto7",
+      "editable": true,
+      "name": "Class 12 group Physics",
+      "position": {
+        "left": 490,
+        "top": 314,
+        "width": 106,
+        "height": 28
+      },
+      "geometry": "rect",
+      "lineWidth": 0,
+      "text": "Physics",
+      "style": {
+        "anchor": 2,
+        "fontSize": 18,
+        "typeface": "Inter",
+        "color": "#FFFFFF",
+        "bold": false,
+        "italic": false,
+        "alignment": "center",
+        "verticalAlignment": "middle",
+        "wrap": "none",
+        "autoFit": "none",
+        "insets": {
+          "top": 0,
+          "right": 0,
+          "bottom": 0,
+          "left": 0
+        }
+      },
+      "paragraphs": [
+        {
+          "index": 1,
+          "text": "Physics",
+          "style": {
+            "fontSize": 18,
+            "typeface": "Inter",
+            "color": "#FFFFFF",
+            "bold": false,
+            "alignment": "center"
+          },
+          "runs": [
+            {
+              "index": 1,
+              "text": "Physics",
+              "anchor": 2,
+              "fontSize": 18,
+              "typeface": "Inter",
+              "color": "#FFFFFF",
+              "bold": false,
+              "alignment": "center",
+              "verticalAlignment": "middle",
+              "wrap": "none",
+              "autoFit": "none",
+              "insets": {
+                "top": 0,
+                "right": 0,
+                "bottom": 0,
+                "left": 0
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "order": 43,
+      "kind": "textbox",
+      "scope": "slide",
+      "id": "sh/c76hk361",
+      "editable": true,
+      "name": "Teacher E assignment",
+      "position": {
+        "left": 490,
+        "top": 370,
+        "width": 106,
+        "height": 28
+      },
+      "geometry": "rect",
+      "lineWidth": 0,
+      "text": "Teacher E",
+      "style": {
+        "anchor": 2,
+        "fontSize": 17.33,
+        "typeface": "Inter",
+        "color": "#E9C78C",
+        "bold": true,
+        "italic": false,
+        "alignment": "center",
+        "verticalAlignment": "middle",
+        "wrap": "none",
+        "autoFit": "none",
+        "insets": {
+          "top": 0,
+          "right": 0,
+          "bottom": 0,
+          "left": 0
+        }
+      },
+      "paragraphs": [
+        {
+          "index": 1,
+          "text": "Teacher E",
+          "style": {
+            "fontSize": 17.33,
+            "typeface": "Inter",
+            "color": "#E9C78C",
+            "bold": true,
+            "alignment": "center"
+          },
+          "runs": [
+            {
+              "index": 1,
+              "text": "Teacher E",
+              "anchor": 2,
+              "fontSize": 17.33,
+              "typeface": "Inter",
+              "color": "#E9C78C",
+              "bold": true,
+              "alignment": "center",
+              "verticalAlignment": "middle",
+              "wrap": "none",
+              "autoFit": "none",
+              "insets": {
+                "top": 0,
+                "right": 0,
+                "bottom": 0,
+                "left": 0
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "order": 44,
+      "kind": "textbox",
+      "scope": "slide",
+      "id": "sh/q5ozitov",
+      "editable": true,
+      "name": "Teacher E enrolment",
+      "position": {
+        "left": 490,
+        "top": 399,
+        "width": 106,
+        "height": 28
+      },
+      "geometry": "rect",
+      "lineWidth": 0,
+      "text": "8 students",
+      "style": {
+        "anchor": 2,
+        "fontSize": 16,
+        "typeface": "Inter",
+        "color": "#FFFFFF",
+        "bold": false,
+        "italic": false,
+        "alignment": "center",
+        "verticalAlignment": "middle",
+        "wrap": "none",
+        "autoFit": "none",
+        "insets": {
+          "top": 0,
+          "right": 0,
+          "bottom": 0,
+          "left": 0
+        }
+      },
+      "paragraphs": [
+        {
+          "index": 1,
+          "text": "8 students",
+          "style": {
+            "fontSize": 16,
+            "typeface": "Inter",
+            "color": "#FFFFFF",
+            "bold": false,
+            "alignment": "center"
+          },
+          "runs": [
+            {
+              "index": 1,
+              "text": "8 students",
+              "anchor": 2,
+              "fontSize": 16,
+              "typeface": "Inter",
+              "color": "#FFFFFF",
+              "bold": false,
+              "alignment": "center",
+              "verticalAlignment": "middle",
+              "wrap": "none",
+              "autoFit": "none",
+              "insets": {
+                "top": 0,
+                "right": 0,
+                "bottom": 0,
+                "left": 0
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "order": 45,
+      "kind": "textbox",
+      "scope": "slide",
+      "id": "sh/r6x0rypg",
+      "editable": true,
+      "name": "Class 12 group Chemistry",
+      "position": {
+        "left": 598,
+        "top": 314,
+        "width": 106,
+        "height": 28
+      },
+      "geometry": "rect",
+      "lineWidth": 0,
+      "text": "Chemistry",
+      "style": {
+        "anchor": 2,
+        "fontSize": 18,
+        "typeface": "Inter",
+        "color": "#FFFFFF",
+        "bold": false,
+        "italic": false,
+        "alignment": "center",
+        "verticalAlignment": "middle",
+        "wrap": "none",
+        "autoFit": "none",
+        "insets": {
+          "top": 0,
+          "right": 0,
+          "bottom": 0,
+          "left": 0
+        }
+      },
+      "paragraphs": [
+        {
+          "index": 1,
+          "text": "Chemistry",
+          "style": {
+            "fontSize": 18,
+            "typeface": "Inter",
+            "color": "#FFFFFF",
+            "bold": false,
+            "alignment": "center"
+          },
+          "runs": [
+            {
+              "index": 1,
+              "text": "Chemistry",
+              "anchor": 2,
+              "fontSize": 18,
+              "typeface": "Inter",
+              "color": "#FFFFFF",
+              "bold": false,
+              "alignment": "center",
+              "verticalAlignment": "middle",
+              "wrap": "none",
+              "autoFit": "none",
+              "insets": {
+                "top": 0,
+                "right": 0,
+                "bottom": 0,
+                "left": 0
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "order": 46,
+      "kind": "textbox",
+      "scope": "slide",
+      "id": "sh/xoji5s7q",
+      "editable": true,
+      "name": "Teacher F assignment",
+      "position": {
+        "left": 598,
+        "top": 370,
+        "width": 106,
+        "height": 28
+      },
+      "geometry": "rect",
+      "lineWidth": 0,
+      "text": "Teacher F",
+      "style": {
+        "anchor": 2,
+        "fontSize": 17.33,
+        "typeface": "Inter",
+        "color": "#E9C78C",
+        "bold": true,
+        "italic": false,
+        "alignment": "center",
+        "verticalAlignment": "middle",
+        "wrap": "none",
+        "autoFit": "none",
+        "insets": {
+          "top": 0,
+          "right": 0,
+          "bottom": 0,
+          "left": 0
+        }
+      },
+      "paragraphs": [
+        {
+          "index": 1,
+          "text": "Teacher F",
+          "style": {
+            "fontSize": 17.33,
+            "typeface": "Inter",
+            "color": "#E9C78C",
+            "bold": true,
+            "alignment": "center"
+          },
+          "runs": [
+            {
+              "index": 1,
+              "text": "Teacher F",
+              "anchor": 2,
+              "fontSize": 17.33,
+              "typeface": "Inter",
+              "color": "#E9C78C",
+              "bold": true,
+              "alignment": "center",
+              "verticalAlignment": "middle",
+              "wrap": "none",
+              "autoFit": "none",
+              "insets": {
+                "top": 0,
+                "right": 0,
+                "bottom": 0,
+                "left": 0
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "order": 47,
+      "kind": "textbox",
+      "scope": "slide",
+      "id": "sh/kj6hgny9",
+      "editable": true,
+      "name": "Teacher F enrolment",
+      "position": {
+        "left": 598,
+        "top": 399,
+        "width": 106,
+        "height": 28
+      },
+      "geometry": "rect",
+      "lineWidth": 0,
+      "text": "7 students",
+      "style": {
+        "anchor": 2,
+        "fontSize": 16,
+        "typeface": "Inter",
+        "color": "#FFFFFF",
+        "bold": false,
+        "italic": false,
+        "alignment": "center",
+        "verticalAlignment": "middle",
+        "wrap": "none",
+        "autoFit": "none",
+        "insets": {
+          "top": 0,
+          "right": 0,
+          "bottom": 0,
+          "left": 0
+        }
+      },
+      "paragraphs": [
+        {
+          "index": 1,
+          "text": "7 students",
+          "style": {
+            "fontSize": 16,
+            "typeface": "Inter",
+            "color": "#FFFFFF",
+            "bold": false,
+            "alignment": "center"
+          },
+          "runs": [
+            {
+              "index": 1,
+              "text": "7 students",
+              "anchor": 2,
+              "fontSize": 16,
+              "typeface": "Inter",
+              "color": "#FFFFFF",
+              "bold": false,
+              "alignment": "center",
+              "verticalAlignment": "middle",
+              "wrap": "none",
+              "autoFit": "none",
+              "insets": {
+                "top": 0,
+                "right": 0,
+                "bottom": 0,
+                "left": 0
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "order": 48,
+      "kind": "textbox",
+      "scope": "slide",
+      "id": "sh/jix0niho",
+      "editable": true,
+      "name": "School B Admin NEET group",
+      "position": {
+        "left": 719.5,
+        "top": 245,
+        "width": 211,
+        "height": 32
+      },
+      "geometry": "rect",
+      "lineWidth": 0,
+      "text": "NEET group",
+      "style": {
+        "anchor": 2,
+        "fontSize": 20,
+        "typeface": "Inter",
+        "color": "#FFFFFF",
+        "bold": true,
+        "italic": false,
+        "alignment": "center",
+        "verticalAlignment": "middle",
+        "wrap": "none",
+        "autoFit": "none",
+        "insets": {
+          "top": 0,
+          "right": 0,
+          "bottom": 0,
+          "left": 0
+        }
+      },
+      "paragraphs": [
+        {
+          "index": 1,
+          "text": "NEET group",
+          "style": {
+            "fontSize": 20,
+            "typeface": "Inter",
+            "color": "#FFFFFF",
+            "bold": true,
+            "alignment": "center"
+          },
+          "runs": [
+            {
+              "index": 1,
+              "text": "NEET group",
+              "anchor": 2,
+              "fontSize": 20,
+              "typeface": "Inter",
+              "color": "#FFFFFF",
+              "bold": true,
+              "alignment": "center",
+              "verticalAlignment": "middle",
+              "wrap": "none",
+              "autoFit": "none",
+              "insets": {
+                "top": 0,
+                "right": 0,
+                "bottom": 0,
+                "left": 0
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "order": 49,
+      "kind": "textbox",
+      "scope": "slide",
+      "id": "sh/xgfil8zy",
+      "editable": true,
+      "name": "NEET group Biology",
+      "position": {
+        "left": 718,
+        "top": 314,
+        "width": 106,
+        "height": 28
+      },
+      "geometry": "rect",
+      "lineWidth": 0,
+      "text": "Biology",
+      "style": {
+        "anchor": 2,
+        "fontSize": 18,
+        "typeface": "Inter",
+        "color": "#FFFFFF",
+        "bold": false,
+        "italic": false,
+        "alignment": "center",
+        "verticalAlignment": "middle",
+        "wrap": "none",
+        "autoFit": "none",
+        "insets": {
+          "top": 0,
+          "right": 0,
+          "bottom": 0,
+          "left": 0
+        }
+      },
+      "paragraphs": [
+        {
+          "index": 1,
+          "text": "Biology",
+          "style": {
+            "fontSize": 18,
+            "typeface": "Inter",
+            "color": "#FFFFFF",
+            "bold": false,
+            "alignment": "center"
+          },
+          "runs": [
+            {
+              "index": 1,
+              "text": "Biology",
+              "anchor": 2,
+              "fontSize": 18,
+              "typeface": "Inter",
+              "color": "#FFFFFF",
+              "bold": false,
+              "alignment": "center",
+              "verticalAlignment": "middle",
+              "wrap": "none",
+              "autoFit": "none",
+              "insets": {
+                "top": 0,
+                "right": 0,
+                "bottom": 0,
+                "left": 0
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "order": 50,
+      "kind": "textbox",
+      "scope": "slide",
+      "id": "sh/ved0jihs",
+      "editable": true,
+      "name": "Teacher G assignment",
+      "position": {
+        "left": 718,
+        "top": 370,
+        "width": 106,
+        "height": 28
+      },
+      "geometry": "rect",
+      "lineWidth": 0,
+      "text": "Teacher G",
+      "style": {
+        "anchor": 2,
+        "fontSize": 17.33,
+        "typeface": "Inter",
+        "color": "#E9C78C",
+        "bold": true,
+        "italic": false,
+        "alignment": "center",
+        "verticalAlignment": "middle",
+        "wrap": "none",
+        "autoFit": "none",
+        "insets": {
+          "top": 0,
+          "right": 0,
+          "bottom": 0,
+          "left": 0
+        }
+      },
+      "paragraphs": [
+        {
+          "index": 1,
+          "text": "Teacher G",
+          "style": {
+            "fontSize": 17.33,
+            "typeface": "Inter",
+            "color": "#E9C78C",
+            "bold": true,
+            "alignment": "center"
+          },
+          "runs": [
+            {
+              "index": 1,
+              "text": "Teacher G",
+              "anchor": 2,
+              "fontSize": 17.33,
+              "typeface": "Inter",
+              "color": "#E9C78C",
+              "bold": true,
+              "alignment": "center",
+              "verticalAlignment": "middle",
+              "wrap": "none",
+              "autoFit": "none",
+              "insets": {
+                "top": 0,
+                "right": 0,
+                "bottom": 0,
+                "left": 0
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "order": 51,
+      "kind": "textbox",
+      "scope": "slide",
+      "id": "sh/9svih8zm",
+      "editable": true,
+      "name": "Teacher G enrolment",
+      "position": {
+        "left": 718,
+        "top": 399,
+        "width": 106,
+        "height": 28
+      },
+      "geometry": "rect",
+      "lineWidth": 0,
+      "text": "6 students",
+      "style": {
+        "anchor": 2,
+        "fontSize": 16,
+        "typeface": "Inter",
+        "color": "#FFFFFF",
+        "bold": false,
+        "italic": false,
+        "alignment": "center",
+        "verticalAlignment": "middle",
+        "wrap": "none",
+        "autoFit": "none",
+        "insets": {
+          "top": 0,
+          "right": 0,
+          "bottom": 0,
+          "left": 0
+        }
+      },
+      "paragraphs": [
+        {
+          "index": 1,
+          "text": "6 students",
+          "style": {
+            "fontSize": 16,
+            "typeface": "Inter",
+            "color": "#FFFFFF",
+            "bold": false,
+            "alignment": "center"
+          },
+          "runs": [
+            {
+              "index": 1,
+              "text": "6 students",
+              "anchor": 2,
+              "fontSize": 16,
+              "typeface": "Inter",
+              "color": "#FFFFFF",
+              "bold": false,
+              "alignment": "center",
+              "verticalAlignment": "middle",
+              "wrap": "none",
+              "autoFit": "none",
+              "insets": {
+                "top": 0,
+                "right": 0,
+                "bottom": 0,
+                "left": 0
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "order": 52,
+      "kind": "textbox",
+      "scope": "slide",
+      "id": "sh/8rmh83y1",
+      "editable": true,
+      "name": "NEET group Chemistry",
+      "position": {
+        "left": 826,
+        "top": 314,
+        "width": 106,
+        "height": 28
+      },
+      "geometry": "rect",
+      "lineWidth": 0,
+      "text": "Chemistry",
+      "style": {
+        "anchor": 2,
+        "fontSize": 18,
+        "typeface": "Inter",
+        "color": "#FFFFFF",
+        "bold": false,
+        "italic": false,
+        "alignment": "center",
+        "verticalAlignment": "middle",
+        "wrap": "none",
+        "autoFit": "none",
+        "insets": {
+          "top": 0,
+          "right": 0,
+          "bottom": 0,
+          "left": 0
+        }
+      },
+      "paragraphs": [
+        {
+          "index": 1,
+          "text": "Chemistry",
+          "style": {
+            "fontSize": 18,
+            "typeface": "Inter",
+            "color": "#FFFFFF",
+            "bold": false,
+            "alignment": "center"
+          },
+          "runs": [
+            {
+              "index": 1,
+              "text": "Chemistry",
+              "anchor": 2,
+              "fontSize": 18,
+              "typeface": "Inter",
+              "color": "#FFFFFF",
+              "bold": false,
+              "alignment": "center",
+              "verticalAlignment": "middle",
+              "wrap": "none",
+              "autoFit": "none",
+              "insets": {
+                "top": 0,
+                "right": 0,
+                "bottom": 0,
+                "left": 0
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "order": 53,
+      "kind": "textbox",
+      "scope": "slide",
+      "id": "sh/zytgbexk",
+      "editable": true,
+      "name": "Teacher H assignment",
+      "position": {
+        "left": 826,
+        "top": 370,
+        "width": 106,
+        "height": 28
+      },
+      "geometry": "rect",
+      "lineWidth": 0,
+      "text": "Teacher H",
+      "style": {
+        "anchor": 2,
+        "fontSize": 17.33,
+        "typeface": "Inter",
+        "color": "#E9C78C",
+        "bold": true,
+        "italic": false,
+        "alignment": "center",
+        "verticalAlignment": "middle",
+        "wrap": "none",
+        "autoFit": "none",
+        "insets": {
+          "top": 0,
+          "right": 0,
+          "bottom": 0,
+          "left": 0
+        }
+      },
+      "paragraphs": [
+        {
+          "index": 1,
+          "text": "Teacher H",
+          "style": {
+            "fontSize": 17.33,
+            "typeface": "Inter",
+            "color": "#E9C78C",
+            "bold": true,
+            "alignment": "center"
+          },
+          "runs": [
+            {
+              "index": 1,
+              "text": "Teacher H",
+              "anchor": 2,
+              "fontSize": 17.33,
+              "typeface": "Inter",
+              "color": "#E9C78C",
+              "bold": true,
+              "alignment": "center",
+              "verticalAlignment": "middle",
+              "wrap": "none",
+              "autoFit": "none",
+              "insets": {
+                "top": 0,
+                "right": 0,
+                "bottom": 0,
+                "left": 0
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "order": 54,
+      "kind": "textbox",
+      "scope": "slide",
+      "id": "sh/lkbyd4fq",
+      "editable": true,
+      "name": "Teacher H enrolment",
+      "position": {
+        "left": 826,
+        "top": 399,
+        "width": 106,
+        "height": 28
+      },
+      "geometry": "rect",
+      "lineWidth": 0,
+      "text": "4 students",
+      "style": {
+        "anchor": 2,
+        "fontSize": 16,
+        "typeface": "Inter",
+        "color": "#FFFFFF",
+        "bold": false,
+        "italic": false,
+        "alignment": "center",
+        "verticalAlignment": "middle",
+        "wrap": "none",
+        "autoFit": "none",
+        "insets": {
+          "top": 0,
+          "right": 0,
+          "bottom": 0,
+          "left": 0
+        }
+      },
+      "paragraphs": [
+        {
+          "index": 1,
+          "text": "4 students",
+          "style": {
+            "fontSize": 16,
+            "typeface": "Inter",
+            "color": "#FFFFFF",
+            "bold": false,
+            "alignment": "center"
+          },
+          "runs": [
+            {
+              "index": 1,
+              "text": "4 students",
+              "anchor": 2,
+              "fontSize": 16,
+              "typeface": "Inter",
+              "color": "#FFFFFF",
+              "bold": false,
+              "alignment": "center",
+              "verticalAlignment": "middle",
+              "wrap": "none",
+              "autoFit": "none",
+              "insets": {
+                "top": 0,
+                "right": 0,
+                "bottom": 0,
+                "left": 0
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "order": 55,
+      "kind": "textbox",
+      "scope": "slide",
+      "id": "sh/qt0fepw3",
+      "editable": true,
+      "name": "Class 11 example",
+      "position": {
+        "left": 68,
+        "top": 460,
+        "width": 824,
+        "height": 43
+      },
+      "geometry": "rect",
+      "lineWidth": 0,
+      "text": "Students X and Y take both Class 11 subjects. Z takes only Maths with Teacher A.",
+      "style": {
+        "anchor": 2,
+        "fontSize": 18,
+        "typeface": "Inter",
+        "color": "#FFFFFF",
+        "bold": false,
+        "italic": false,
+        "alignment": "center",
+        "verticalAlignment": "middle",
+        "wrap": "none",
+        "autoFit": "none",
+        "insets": {
+          "top": 0,
+          "right": 0,
+          "bottom": 0,
+          "left": 0
+        }
+      },
+      "paragraphs": [
+        {
+          "index": 1,
+          "text": "Students X and Y take both Class 11 subjects. Z takes only Maths with Teacher A.",
+          "style": {
+            "fontSize": 18,
+            "typeface": "Inter",
+            "color": "#FFFFFF",
+            "bold": false,
+            "alignment": "center"
+          },
+          "runs": [
+            {
+              "index": 1,
+              "text": "Students X and Y take both Class 11 subjects. Z takes only Maths with Teacher A.",
+              "anchor": 2,
+              "fontSize": 18,
+              "typeface": "Inter",
+              "color": "#FFFFFF",
+              "bold": false,
+              "alignment": "center",
+              "verticalAlignment": "middle",
+              "wrap": "none",
+              "autoFit": "none",
+              "insets": {
+                "top": 0,
+                "right": 0,
+                "bottom": 0,
+                "left": 0
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -124,6 +124,8 @@ def get_flashcards_in_set(set_id: str = Query(...), db: Session = Depends(get_db
         fs.public_token = token
         db.commit()
 
+    from services.study_quality import checked_card_answer
+
     cards = db.query(models.Flashcard).filter(models.Flashcard.set_id == fs.id).all()
     cards = sorted(cards, key=_study_priority_key)
 
@@ -138,7 +140,7 @@ def get_flashcards_in_set(set_id: str = Query(...), db: Session = Depends(get_db
             {
                 "id": c.id,
                 "question": c.question,
-                "answer": c.answer,
+                "answer": checked_card_answer(c.question, c.answer) if fs.source_type == "study_hub" and not c.is_edited else c.answer,
                 "difficulty": c.difficulty or "medium",
                 "times_reviewed": c.times_reviewed or 0,
                 "correct_count": c.correct_count or 0,

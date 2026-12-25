@@ -252,6 +252,20 @@ const SocialHubChrome = ({
   const drawerRef = useModalFocus(drawerOpen, () => setCollapsed(true));
   const activeSurfaceRef = useRef(null);
   const shellRef = useRef(null);
+  const mainRef = useRef(null);
+
+  useLayoutEffect(() => {
+    const main = mainRef.current;
+    const sizeTexture = () => main.style.setProperty('--shc-main-height', `${main.clientHeight}px`);
+    sizeTexture();
+    if (typeof ResizeObserver !== 'undefined') {
+      const observer = new ResizeObserver(sizeTexture);
+      observer.observe(main);
+      return () => observer.disconnect();
+    }
+    window.addEventListener('resize', sizeTexture);
+    return () => window.removeEventListener('resize', sizeTexture);
+  }, []);
 
   useLayoutEffect(() => {
     const root = shellRef.current;
@@ -500,8 +514,10 @@ const SocialHubChrome = ({
         )}
 
         {drawerOpen && <button type="button" className="shc-drawer-backdrop" tabIndex={-1} aria-label="Close navigation" onClick={() => setCollapsed(true)} />}
-        <main className="shc-main" inert={drawerOpen ? "" : undefined}>
-          <div className="cb-tile-texture" aria-hidden />
+        <main ref={mainRef} className="shc-main" inert={drawerOpen ? "" : undefined}>
+          <div className="shc-main-texture" aria-hidden="true">
+            <div className="cb-tile-texture" />
+          </div>
           {children}
         </main>
       </div>

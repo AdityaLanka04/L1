@@ -41,6 +41,8 @@ function InstitutionClassroomPage({ role, view }) {
   const navigate = useNavigate();
   const openedLink = useRef(null);
   const [loadingOlder, setLoadingOlder] = useState(false);
+  const [indexing, setIndexing] = useState(null);
+  const [indexingError, setIndexingError] = useState('');
   const isEducator = role === 'educator';
   const [dashboard, setDashboard] = useState({ status: 'loading', data: null, error: '' });
   const [resourceState, setResource] = useState({ status: 'idle', data: null, error: '', key: null });
@@ -125,7 +127,8 @@ function InstitutionClassroomPage({ role, view }) {
   useEffect(() => { loadDashboard(); }, [role]);
   useEffect(() => { loadResource(); return () => { resourceVersion.current += 1; }; }, [view, selectedSectionId, dashboard.status]);
   useEffect(() => {
-    setMessageForm((current) => ({ ...current, recipient_id: '' }));
+    const recipient = new URLSearchParams(location.search).get('student');
+    setMessageForm(current => ({ ...current, recipient_id: recipient || '' }));
   }, [selectedSectionId]);
   useEffect(() => {
     if (!editOpen) return undefined;
@@ -189,9 +192,10 @@ function InstitutionClassroomPage({ role, view }) {
     const normalized = query.trim().toLowerCase();
     return rows.filter((row) => (
       (!normalized || `${row.title} ${row.course_code} ${row.description || ''}`.toLowerCase().includes(normalized))
+      && (!isEducator || !selectedSectionId || !new URLSearchParams(location.search).has('section') || row.section_id === selectedSectionId)
       && (statusFilter === 'all' || (isEducator ? row.published_status : row.status) === statusFilter)
     ));
-  }, [dashboard.data, resource.data, isEducator, query, statusFilter]);
+  }, [dashboard.data, resource.data, isEducator, query, statusFilter, selectedSectionId, location.search]);
 
   useEffect(() => {
     const params = new URLSearchParams(location.search);
@@ -217,6 +221,19 @@ function InstitutionClassroomPage({ role, view }) {
   const refresh = async () => {
     await loadDashboard();
     await loadResource();
+  };
+
+  const addToContext = async (material) => {
+    setIndexing(material.id);
+    setIndexingError('');
+    try {
+      const doc = await apiRequest(`/institution/sections/${selectedSectionId}/materials/${material.id}/context`, { method: 'POST' });
+      navigate('/contexthub', { state: { classDocument: doc.doc_id } });
+    } catch (error) {
+      setIndexingError(error.message);
+    } finally {
+      setIndexing(null);
+    }
   };
 
   const openMaterial = async (material) => {
@@ -329,12 +346,20 @@ function InstitutionClassroomPage({ role, view }) {
         {view === 'library' && <section className="b2b-panel">
           <div className="ci-tile-texture" aria-hidden="true"/>
           <h2>Class materials</h2>
+          {indexingError && <p role="alert" className="icp-error">{indexingError}</p>}
           {resource.status === 'loading' && <p role="status">Loading class materials…</p>}
           {(resource.data?.materials || []).map(material => <article className="b2b-row b2b-next" key={material.id}>
             <div><h3>{material.title}</h3><small>{material.material_type} · Added {formatDate(material.created_at)}</small></div>
+            <div className="icp-material-actions">
+            {isProtectedClassroomFile(material.source_url) && /\.(txt|md|docx|pdf)$/i.test(material.original_filename || '') &&
+              <button className="ci-action ci-action--primary" disabled={indexing !== null} onClick={() => addToContext(material)}>
+                {indexing === material.id ? 'Indexing file…' : 'Add to ContextHub'}
+              </button>}
+            <button className="ci-action" type="button" onClick={() => navigate(`/student/learning?section=${selectedSectionId}&view=Study&tutor=1&material=${material.id}`)}>Ask Course Tutor</button>
             <button className="ci-action" type="button" disabled={!material.source_url} onClick={() => openMaterial(material)} aria-label={`${isProtectedClassroomFile(material.source_url) ? 'Download' : 'Open'} ${material.title}`}>
               {isProtectedClassroomFile(material.source_url) ? 'Download file' : 'Open material'}
             </button>
+            </div>
           </article>)}
           {resource.status === 'ready' && !resource.data?.materials?.length && <p>{sections.length ? 'Your teacher has not shared any materials for this class yet.' : 'Your class materials will appear here once you join a class.'}</p>}
         </section>}
@@ -365,7 +390,7 @@ function InstitutionClassroomPage({ role, view }) {
             <section className="b2b-panel icp-assignment-list"><div className="ci-tile-texture" aria-hidden="true"/>
               {assignments.map((assignment) => (
                 <article key={assignment.id}>
-                  <div><span>{assignment.course_code} · {formatDate(assignment.due_at)}</span><h2>{assignment.title}</h2><p>{assignment.description || 'No additional instructions.'}</p></div>
+                  <div><span>{assignment.section_name || assignment.course_code} · {formatDate(assignment.due_at)}</span><h2>{assignment.title}</h2><p>{assignment.description || 'No additional instructions.'}</p></div>
                   <div className="icp-assignment-meta">
                     <span>{assignment.points_possible} pts</span><span>{assignment.estimated_minutes} min</span><span>AI {assignment.ai_policy}</span>
                     <strong>{(isEducator ? assignment.published_status : assignment.status).replaceAll('_', ' ')}</strong>

@@ -33,7 +33,8 @@ class NoteAgentService {
           context: params.context || null,
           session_id: params.sessionId || null,
           use_hs_context: params.useHsContext === true,
-          context_doc_ids: params.contextDocIds || null
+          context_doc_ids: params.contextDocIds || null,
+          study_note_id: params.studyNoteId || null
         })
       });
 

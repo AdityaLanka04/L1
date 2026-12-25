@@ -10,7 +10,7 @@
   --lpd-route-line: color-mix(in srgb, var(--accent) 14%, transparent);
   --lpd-route-line-strong: color-mix(in srgb, var(--accent) 30%, transparent);
 }
-.lpd-shell.with-social-chrome .shc-main > .cb-tile-texture { display: none; }
+.lpd-shell.with-social-chrome .shc-main-texture { display: none; }
 .lpd-shell .lpd-hero-title { font-size: clamp(26px, 3vw, 42px); line-height: 1.15; letter-spacing: -.03em; }
 .lpd-shell .lpd-details-info h2 { font-size: clamp(20px, 2vw, 28px); line-height: 1.25; text-transform: none; letter-spacing: -.02em; }
 .lpd-shell .lpd-hero { padding-bottom: 24px; }

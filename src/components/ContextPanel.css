@@ -965,3 +965,16 @@
     padding: 12px 14px calc(12px + env(safe-area-inset-bottom));
   }
 }
+
+.cp-study-sources { display: grid; gap: 8px; }
+.cp-study-sources select,
+.cp-study-sources button {
+  min-height: 40px;
+  border: 1px solid var(--border, #555);
+  border-radius: 6px;
+  background: var(--bg-secondary, #202020);
+  color: var(--text-primary, #eee);
+  font: inherit;
+  padding-inline: 10px;
+}
+.cp-study-sources button:disabled { opacity: 0.6; }

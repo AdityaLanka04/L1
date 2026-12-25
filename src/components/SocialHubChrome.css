@@ -669,6 +669,22 @@
 
 .shc-main > * { min-width: 0; }
 
+/* Keep the original tile anchored to the visible panel while its contents scroll. */
+.shc-main-texture {
+  position: sticky;
+  top: 0;
+  flex: 0 0 0;
+  height: 0;
+  z-index: 0;
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+.shc-main-texture > .cb-tile-texture {
+  bottom: auto;
+  height: var(--shc-main-height, 0px);
+}
+
 .shc-main > .fd-main,
 .shc-main > .sp-main,
 .shc-main > .af-main,

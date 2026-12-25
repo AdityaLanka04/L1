@@ -1,0 +1,61 @@
+{
+  "status": "passed",
+  "extracted_questions": 4,
+  "uploaded_paper_id": 7,
+  "attempt_id": 4,
+  "marking": {
+    "rows": [
+      {
+        "index": 0,
+        "chapter_id": "probability",
+        "marks": 2,
+        "earned": 2,
+        "feedback": "One favourable outcome of six equally likely outcomes.",
+        "method": "answer_key"
+      },
+      {
+        "index": 1,
+        "chapter_id": "probability",
+        "marks": 2,
+        "earned": 2,
+        "feedback": "One favourable outcome of two equally likely outcomes.",
+        "method": "answer_key"
+      },
+      {
+        "index": 2,
+        "chapter_id": "probability",
+        "marks": 2,
+        "earned": 2,
+        "feedback": "Correct explanation: probability is the ratio of favourable outcomes to total outcomes, which ranges from 0 to 1.",
+        "method": "ai_estimate"
+      },
+      {
+        "index": 3,
+        "chapter_id": "probability",
+        "marks": 4,
+        "earned": 4,
+        "feedback": "Correct calculation and reasoning: 1 gold counter out of 4 total gives P(gold)=1/4.",
+        "method": "ai_estimate"
+      }
+    ],
+    "chapters": [
+      {
+        "subject_id": "mathematics",
+        "chapter_id": "probability",
+        "earned": 10,
+        "graded_marks": 10,
+        "total_marks": 10,
+        "estimated": true,
+        "percent": 100
+      }
+    ],
+    "earned": 10,
+    "graded_marks": 10,
+    "total_marks": 10,
+    "estimated": true,
+    "pending_marks": 0
+  },
+  "generated_paper_id": 8,
+  "generated_marks": 20,
+  "ai_questions": 10
+}

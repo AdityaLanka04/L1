@@ -478,7 +478,7 @@ def detect_intent(state: TutorState) -> dict:
 
     # Explicit explanation requests and accepting an offered numerical must
     # not be graded as answers to an old comprehension check.
-    if state.get("tutor_mode") and _requests_tutor_help(state.get("user_input", "")):
+    if state.get("tutor_mode") and chat_history and _requests_tutor_help(state.get("user_input", "")):
         return {"intent": "confusion"}
     if EXPLANATION.search(text) and not re.search(r"\b(?:my answer|i got|i think|is that correct|am i right)\b", text):
         return {"intent": "question"}
@@ -492,9 +492,7 @@ def detect_intent(state: TutorState) -> dict:
     if state.get("tutor_mode") and re.search(r"\b(?:i think|my answer|i got|i calculated|my reasoning)\b", text) and re.search(r"\b(?:correct|check|right|wrong)\b", text):
         return {"intent": "comprehension_answer", "comprehension_check": "Evaluate the answer and reasoning in this self-contained student question: " + state.get("user_input", "")}
 
-    # An explicit request for help is not an attempt to grade, even if the
-    # previous tutor turn ended with a comprehension question.
-    if state.get("tutor_mode") and _requests_tutor_help(state.get("user_input", "")):
+    if state.get("tutor_mode") and not chat_history and _requests_tutor_help(state.get("user_input", "")):
         return {"intent": "confusion"}
 
     if state.get("tutor_choice") and not pending_offer(state):

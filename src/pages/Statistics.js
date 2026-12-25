@@ -38,15 +38,16 @@ const Statistics = () => {
     try {
       setLoading(true);
       setLoadError(false);
-      const response = await fetch(`${API_URL}/get_learning_reviews?time_range=${timeRange}`, {
+      const response = await fetch(`${API_URL}/get_learning_reviews?user_id=${encodeURIComponent(localStorage.getItem('username') || '')}`, {
         headers: { 'Authorization': `Bearer ${token}` }
       });
       if (response.ok) {
         const data = await response.json();
-        setLearningReviews(data.reviews || []);
-        
-        
-        const calculatedStats = calculateStats(data.reviews || []);
+        const days = timeRange === 'week' ? 7 : 30;
+        const reviews = (data.reviews || []).filter(row =>
+          timeRange === 'all' || Date.parse(row.created_at) >= Date.now() - days * 86400000);
+        setLearningReviews(reviews);
+        const calculatedStats = calculateStats(reviews);
         setStats(calculatedStats);
       } else {
         setLoadError(true);

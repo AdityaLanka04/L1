@@ -7,13 +7,14 @@ from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
 import models
-from deps import call_ai, call_ai_async, get_db, get_user_by_email, get_user_by_username
+from deps import call_ai, call_ai_async, enforce_request_user_scope, get_db, get_user_by_email, get_user_by_username
 from services.topic_utils import is_valid_topic as _is_valid_topic
 
 logger = logging.getLogger(__name__)
-router = APIRouter(prefix="/api/agents/searchhub", tags=["searchhub"])
+router = APIRouter(prefix="/api/agents/searchhub", tags=["searchhub"],
+                   dependencies=[Depends(enforce_request_user_scope)])
 
-SESSION_CONTEXT: Dict[str, List[dict]] = {}
+SESSION_CONTEXT: Dict[Tuple[str, str], List[dict]] = {}
 _SESSION_CONTEXT_MAX = 500
 
 class SearchHubRequest(BaseModel):
@@ -396,10 +397,11 @@ async def searchhub_agent(request: SearchHubRequest, db: Session = Depends(get_d
     user = _resolve_user(db, request.user_id)
 
     if request.session_id:
-        if len(SESSION_CONTEXT) >= _SESSION_CONTEXT_MAX and request.session_id not in SESSION_CONTEXT:
+        session_key = (request.user_id, request.session_id)
+        if len(SESSION_CONTEXT) >= _SESSION_CONTEXT_MAX and session_key not in SESSION_CONTEXT:
             oldest = next(iter(SESSION_CONTEXT))
             SESSION_CONTEXT.pop(oldest, None)
-        history = SESSION_CONTEXT.setdefault(request.session_id, [])
+        history = SESSION_CONTEXT.setdefault(session_key, [])
         history.append({"query": query})
         if len(history) > 20:
             history.pop(0)
@@ -485,12 +487,12 @@ async def searchhub_agent(request: SearchHubRequest, db: Session = Depends(get_d
         return {
             "ai_response": (
                 "SearchHub works like a command terminal. Try:\n"
-                "/flashcards <topic> â€” create flashcards\n"
-                "/notes <topic> â€” create notes\n"
-                "/quiz <topic> â€” start a quiz\n"
-                "/path <topic> â€” generate a learning path\n"
-                "/map <topic> â€” create a knowledge map\n"
-                "/progress â€” open study insights\n"
+                "/flashcards <topic> — create flashcards\n"
+                "/notes <topic> — create notes\n"
+                "/quiz <topic> — start a quiz\n"
+                "/path <topic> — generate a learning path\n"
+                "/map <topic> — create a knowledge map\n"
+                "/progress — open study insights\n"
                 "Type /help anytime to see the full command list."
             ),
             "search_results": [],
@@ -940,6 +942,5 @@ async def commands_endpoint():
 
 @router.post("/clear-context")
 async def clear_context_endpoint(request: ClearContextRequest):
-    if request.session_id in SESSION_CONTEXT:
-        SESSION_CONTEXT.pop(request.session_id, None)
+    SESSION_CONTEXT.pop((request.user_id, request.session_id), None)
     return {"success": True, "session_id": request.session_id}

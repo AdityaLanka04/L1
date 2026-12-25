@@ -1,5 +1,6 @@
+import { getClassEvidence } from '../services/institutionService';
 import { useState, useEffect, useMemo, useRef } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import {
   Download, Zap, BookOpen, MessageSquare,
   Trophy, Target, Flame, Clock, Brain, Cpu,
@@ -65,6 +66,12 @@ const formatLearningLabel = (value) => String(value || 'This topic')
 
 const Analytics = () => {
   const navigate = useNavigate();
+  const [classWork, setClassWork] = useState(null);
+  useEffect(() => {
+    let active = true;
+    getClassEvidence().then(data => { if (active) setClassWork(data); }).catch(() => {});
+    return () => { active = false; };
+  }, []);
   const userName = localStorage.getItem('username') || '';
   const profile = useMemo(() => {
     try {
@@ -411,7 +418,11 @@ const Analytics = () => {
             aria-labelledby="analytics-tab-overview"
           >
 
-            {}
+            {classWork && <div className="an-class-work">
+              <strong>Class quizzes · All time</strong>
+              <span>{classWork.answers ? `${classWork.correct} of ${classWork.answers} correct on first attempts · ${classWork.recovered} corrected on retry` : 'No class quizzes completed yet.'}</span>
+              <Link to={classWork.weak.length ? '/weaknesses' : '/student/learning?view=Progress'}>{classWork.weak.length ? 'Review missed questions' : 'Class progress'}</Link>
+            </div>}
             <div className="an-mega">
               <div className="an-mega-stat">
                 <div className="an-mega-num">{streak}<span className="an-mega-unit">d</span></div>

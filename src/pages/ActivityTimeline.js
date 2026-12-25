@@ -1,3 +1,4 @@
+import { getClassEvidence } from '../services/institutionService';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { signOutAppSession } from '../utils/authSession';
@@ -50,6 +51,7 @@ const TYPE_META = {
   flashcard: { label: 'Flashcards', color: '#fbbf24', icon: BookOpen },
   quiz: { label: 'Quizzes', color: '#f472b6', icon: Award },
   chat: { label: 'AI Chats', color: DEFAULT_ACCENT_COLOR, icon: MessageSquare },
+  classroom: { label: 'Class work', color: DEFAULT_ACCENT_COLOR, icon: BookOpen },
   reminder: { label: 'Reminder', color: '#8b5cf6', icon: Bell },
 };
 
@@ -135,7 +137,9 @@ const ActivityTimeline = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
-  const [selectedFilters, setSelectedFilters] = useState([...ACTIVITY_TYPES]);
+  const [selectedFilters, setSelectedFilters] = useState([...ACTIVITY_TYPES, 'classroom']);
+  const types = useMemo(() => activities.some(a => a.type === 'classroom')
+    ? [...ACTIVITY_TYPES, 'classroom'] : ACTIVITY_TYPES, [activities]);
   const [searchQuery, setSearchQuery] = useState('');
   const [dateRange, setDateRange] = useState('all');
 
@@ -249,6 +253,12 @@ const ActivityTimeline = () => {
       console.error('Quizzes load failed', e);
     }
 
+    try {
+      const evidence = await getClassEvidence();
+      evidence?.events.forEach(event => addActivity({
+        ...event, id: 'class-' + event.id, type: 'classroom', timestamp: parseDateSafe(event.timestamp), data: event,
+      }));
+    } catch { setError('Could not load your class activity. Refresh to try again.'); }
     all.sort((a, b) => b.timestamp - a.timestamp);
     setActivities(all);
   }, [userName, authHeaders]);
@@ -503,6 +513,7 @@ const ActivityTimeline = () => {
       flashcard: 0,
       quiz: 0,
       chat: 0,
+      classroom: 0,
     };
 
     filteredActivities.forEach((activity) => {
@@ -545,7 +556,7 @@ const ActivityTimeline = () => {
     setSelectedFilters((prev) => {
       if (prev.includes(type)) {
         const next = prev.filter((item) => item !== type);
-        return next.length ? next : [...ACTIVITY_TYPES];
+        return next.some(t => types.includes(t)) ? next : [...types];
       }
       return [...prev, type];
     });
@@ -744,6 +755,7 @@ const ActivityTimeline = () => {
   };
 
   const openActivity = (activity) => {
+    if (activity.type === 'classroom') return navigate(activity.data.url);
     if (activity.type === 'note' && activity.data?.id) {
       navigate(`/notes/editor/${activity.data.id}`);
       return;
@@ -891,7 +903,7 @@ const ActivityTimeline = () => {
             const count = dayActivities.length + dayReminders.length;
             const isCurrentMonth = day.getMonth() === currentMonth.getMonth();
             const isToday = isSameDay(day, new Date());
-            const activityTypes = ACTIVITY_TYPES.filter((type) => dayActivities.some((activity) => activity.type === type));
+            const activityTypes = types.filter((type) => dayActivities.some((activity) => activity.type === type));
             const hasReminders = dayReminders.length > 0;
             const density = maxCalendarDayCount ? count / maxCalendarDayCount : 0;
             const densityLevel = count === 0 ? 'empty' : count >= maxCalendarDayCount ? 'high' : count >= Math.ceil(maxCalendarDayCount * 0.5) ? 'medium' : 'low';
@@ -1057,7 +1069,7 @@ const ActivityTimeline = () => {
     },
     {
       label: 'Activity filters',
-      items: ACTIVITY_TYPES.map((type) => ({
+      items: types.map((type) => ({
         label: TYPE_META[type].label,
         icon: TYPE_META[type].icon,
         count: stats[type],

@@ -19,11 +19,12 @@ it('keeps checkpoint choices and confidence when changing tabs',async()=>{
 it('preserves answers and exposes a retry when submission fails',async()=>{
  student();fireEvent.click(await screen.findByLabelText('Four'));fireEvent.change(screen.getByLabelText('How sure are you?'),{target:{value:'2'}});
  institution.mockImplementation(path=>path.includes('/submit')?Promise.reject(new Error('Connection interrupted')):Promise.resolve(learning));
- fireEvent.click(screen.getByRole('button',{name:'Submit checkpoint'}));expect(await screen.findByRole('alert')).toHaveTextContent('Connection interrupted');expect(screen.getByLabelText('Four')).toBeChecked();
+ fireEvent.click(screen.getByRole('button',{name:'Submit practice'}));expect(await screen.findByRole('alert')).toHaveTextContent('Connection interrupted');expect(screen.getByLabelText('Four')).toBeChecked();
 });
 it('clears invited recipients when changing companies',async()=>{
  institution.mockImplementation(path=>Promise.resolve(path==='/companies'?[{id:1,name:'First',role:'owner'},{id:2,name:'Second',role:'owner'}]:{id:Number(path.split('/').pop()),name:path.endsWith('1')?'First':'Second',license:{active:1,reserved:0,seat_limit:25},sections:[],members:[],invitations:[],audit:[]}));
- render(<MemoryRouter><CompanyWorkspace/></MemoryRouter>);fireEvent.click(await screen.findByRole('button',{name:'Invitations',exact:true}));fireEvent.change(screen.getByLabelText('Email'),{target:{value:'first-company@example.com'}});fireEvent.change(screen.getByLabelText('Company'),{target:{value:'2'}});
+ render(<MemoryRouter><CompanyWorkspace/></MemoryRouter>);fireEvent.click(await screen.findByRole('button',{name:'Invite teachers or students',exact:true}));fireEvent.change(screen.getByLabelText('Email'),{target:{value:'first-company@example.com'}});fireEvent.change(screen.getByLabelText('Company'),{target:{value:'2'}});
+ fireEvent.click(await screen.findByRole('button',{name:'Invite teachers or students'}));
  await waitFor(()=>expect(screen.getByLabelText('Email')).toHaveValue(''));expect(screen.getByRole('button',{name:'Create invitations for Second'})).toBeInTheDocument();
 });
 it('validates a roster before sending any invitation',()=>{

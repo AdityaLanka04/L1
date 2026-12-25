@@ -52,8 +52,15 @@ async function openTool(name) {
       <Route path="/educator/classes" element={<h1>Classes destination</h1>} />
     </Routes>
   </MemoryRouter>);
-  const tools = await screen.findByRole('region', { name: 'Teaching tools' });
-  await act(async () => { fireEvent.click(within(tools).getByRole('button', { name: new RegExp(name) })); });
+  await screen.findByRole('button', { name: 'Schedule' });
+  const noClasses = screen.queryByText('No classes yet');
+  const fromSidebar = ['Gradebook', 'Messages'].includes(name) || (noClasses && name !== 'Schedule');
+  const target = fromSidebar
+    ? within(screen.getByRole('navigation', { name: 'Classroom navigation' }))
+      .getByRole('link', {name: noClasses ? 'Classes & materials' : name})
+    : name === 'Schedule' ? screen.getByRole('button', {name})
+    : within(screen.getByRole('region', {name:'Evening'})).getByRole('button', {name});
+  await act(async () => { fireEvent.click(target); });
 }
 
 it('opens Students directly at the roster even when nobody needs attention', async () => {
@@ -67,7 +74,7 @@ it('opens Students directly at the roster even when nobody needs attention', asy
 });
 
 it('opens Content directly at materials and preserves that view when changing class', async () => {
-  await openTool('Content');
+  await openTool('Share material');
   expect(await screen.findByRole('textbox', { name: 'Material title' })).toBeInTheDocument();
   expect(screen.getByText('Probability guide')).toBeInTheDocument();
   fireEvent.change(screen.getByRole('combobox', { name: 'Class' }), { target: { value: '5' } });
@@ -81,7 +88,7 @@ it.each(['Gradebook', 'Messages'])('opens the %s page', async (name) => {
 });
 
 it('opens the announcement form and closes without publishing', async () => {
-  await openTool('Announcements');
+  await openTool('Announce');
   const dialog = screen.getByRole('dialog', { name: 'Class announcement.' });
   expect(within(dialog).getByRole('textbox', { name: 'Headline' })).toBeInTheDocument();
   expect(within(dialog).getByRole('button', { name: 'Publish to class' })).toBeEnabled();
@@ -92,17 +99,17 @@ it('opens the announcement form and closes without publishing', async () => {
 
 it('opens all scheduled classes and can open the second class from its schedule', async () => {
   await openTool('Schedule');
-  const dialog = screen.getByRole('dialog', { name: 'Teaching schedule.' });
+  const dialog = screen.getByRole('dialog', { name: 'Teaching schedule' });
   expect(within(dialog).getByText('Monday 18:00')).toBeInTheDocument();
   expect(within(dialog).getByText('Tuesday 09:00')).toBeInTheDocument();
   fireEvent.click(within(dialog).getAllByRole('button', { name: 'Open class' })[1]);
-  expect(await screen.findByRole('dialog', { name: 'STAT102 · Statistics' })).toBeInTheDocument();
+  expect(await screen.findByRole('dialog', { name: 'Morning · Statistics' })).toBeInTheDocument();
   expect(screen.getByRole('button', { name: 'Overview' })).toHaveAttribute('aria-current', 'page');
 });
 
-it.each(['Students', 'Content'])('%s opens the classes page when no classes are assigned', async (name) => {
+it('keeps the classes and materials link available when no classes are assigned', async () => {
   apiRequest.mockResolvedValue({ ...dashboard, class_health: [], agenda: [] });
-  await openTool(name);
+  await openTool('Classes & materials');
   expect(await screen.findByRole('heading', { name: 'Classes destination' })).toBeInTheDocument();
 });
 

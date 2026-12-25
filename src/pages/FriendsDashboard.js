@@ -78,7 +78,7 @@ const FriendsDashboard = () => {
 
   const fetchLeaderboardStats = async () => {
     try {
-      const res = await fetch(`${API_URL}/get_leaderboard?limit=200`, {
+      const res = await fetch(`${API_URL}/get_leaderboard?limit=100`, {
         headers: { 'Authorization': `Bearer ${token}` }
       });
       if (!res.ok) return {};

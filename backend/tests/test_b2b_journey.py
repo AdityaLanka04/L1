@@ -214,3 +214,174 @@ def test_checkpoint_retirement_preserves_results_and_teacher_resolves_report(wor
     assert result['attempt']['score_percent']==100 and result['status']=='archived'
     login(4);assert c.get(f'/api/institution/sections/{sid}/learning').json()['checkpoints']==[]
     assert c.post(f'/api/institution/student/checkpoints/{qid}/submit',json={'answers':[1],'confidence':[3]}).status_code==404
+
+
+def test_pilot_batch_invitation_practice_retry_and_report(world, monkeypatch):
+    from uuid import uuid4
+    from services.classroom_estimates import estimate_written_response
+
+    db, users, client, login, org, existing_section, _ = world
+    api = '/api/institution'
+    login(1)
+    setup = client.get(f'{api}/educator/class-setup').json()
+    created = client.post(f'{api}/companies/{org}/sections', json={
+        'code': 'PILOT', 'title': 'Pilot mathematics', 'name': 'Pilot batch', 'instructor_id': setup['instructor_id'],
+    })
+    assert created.status_code == 201, created.text
+    section = created.json()['id']
+    teacher = f'{api}/educator/sections/{section}'
+    roster = client.post(f'{teacher}/roster', json={'student_ids': [users[2].id], 'emails': [users[3].email]})
+    assert roster.status_code == 201, roster.text
+    original = roster.json()['invitations'][0]['token']
+    invitation, = client.get(f'{teacher}/invitations').json()
+    assert invitation['status'] == 'pending'
+    replacement = client.post(f"{teacher}/invitations/{invitation['id']}/replace").json()['invitations'][0]['token']
+    assert replacement != original
+
+    def publish_source(section_id):
+        resource = client.post(f'{api}/educator/sections/{section_id}/materials', json={
+            'title': 'Probability worked example', 'material_type': 'link', 'source_url': 'https://example.com/probability',
+        })
+        assert resource.status_code == 201, resource.text
+        return resource.json()['id']
+
+    wrong_source = publish_source(existing_section)
+    source = publish_source(section)
+    payload = {'title': 'Count all outcomes', 'concept': 'Probability', 'questions': [QUESTION], 'material_id': wrong_source,
+               'written_prompt': 'Explain how you chose the denominator.', 'written_rubric': 'Count all four possible outcomes.'}
+    launch = f'{teacher}/checkpoints?publish=true&launch_key={uuid4()}'
+    assert client.post(launch, json=payload).status_code == 422
+    payload['material_id'] = source
+    published = client.post(launch, json=payload)
+    assert published.status_code == 201, published.text
+    assert client.post(launch, json=payload).json() == published.json()
+    checkpoint_id = published.json()['id']
+    assert published.json()['status'] == 'published'
+
+    login(4)
+    assert client.get(f'{teacher}/pilot-report').status_code == 403
+    assert client.get(f'{api}/sections/{section}/learning').status_code == 404
+    login(3)
+    assert client.post(f'{api}/invitations/accept', json={'token': original}).status_code == 409
+    accepted = client.post(f'{api}/invitations/accept', json={'token': replacement})
+    assert accepted.status_code == 200, accepted.text
+
+    for index in (2, 3):
+        login(index)
+        learning = client.get(f'{api}/sections/{section}/learning').json()['checkpoints'][0]
+        assert 'written_rubric' not in learning
+        assert 'correct_index' not in learning['questions'][0]
+        assert learning['material']['id'] == source
+        assert any(task['id'] == checkpoint_id and task['type'] == 'checkpoint' for task in client.get(f'{api}/student/plan').json()['tasks'])
+        url = f'{api}/student/checkpoints/{checkpoint_id}'
+        assert client.post(f'{url}/retry', json={'answers': [1]}).status_code == 409
+        result = client.post(f'{url}/submit', json={'answers': [0], 'confidence': [3], 'written_response': 'I counted only the three blue counters.'})
+        assert result.status_code == 200, result.text
+        assert result.json()['score_percent'] == 0
+        assert result.json()['results'][0]['source'] == QUESTION['source']
+        assert any(task['id'] == checkpoint_id and task['type'] == 'retry' for task in client.get(f'{api}/student/plan').json()['tasks'])
+
+    login(3)
+    assert client.post(f'{url}/retry', json={'answers': [99]}).status_code == 422
+    retry = client.post(f'{url}/retry', json={'answers': [1]}).json()
+    assert retry['results'][0]['is_correct']
+    assert client.post(f'{url}/retry', json={'answers': [0]}).json() == retry
+    assert not any(task['id'] == checkpoint_id and task['type'] == 'retry' for task in client.get(f'{api}/student/plan').json()['tasks'])
+
+    monkeypatch.setattr('services.ai_job_queue.enqueue_ai_job', lambda job_id: None)
+    monkeypatch.setattr('services.classroom_estimates.ai_json', lambda *_args, **_kwargs: {
+        'score_percent': 45, 'feedback': 'Include the gold counter in the denominator.',
+    })
+    queued = client.post(f'{url}/estimate')
+    assert queued.status_code == 202, queued.text
+    assert client.post(f'{url}/estimate').status_code == 202
+    job = db.query(models.AIJob).one()
+    job.result_json = estimate_written_response(db, job)
+    job.status = 'completed'
+    db.commit()
+
+    login(2)
+    private = client.get(f'{api}/sections/{section}/learning').json()['checkpoints'][0]['attempt']
+    assert private['retry'] is None and private['written_estimate'] is None
+    login(1)
+    report = client.get(f'{teacher}/pilot-report').json()
+    practice, = report['assignments']
+    assert (practice['completed'], practice['students'], practice['objective_percent']) == (2, 2, 0)
+    assert (practice['retried'], practice['retry_correct']) == (1, 1)
+    assert report['chapters'][0]['reteach'] is True
+    assert report['mistakes'][0]['wrong_choices'] == [{'answer': '1/3', 'count': 2}]
+    assert report['written_estimates'][0]['average_percent'] == 45
+    assert report['written_estimates'][0]['estimated'] == 1
+
+
+def test_owner_class_setup_and_submitted_work(world):
+    db, users, client, login, org, sid, _ = world
+    root = f'/api/institution/companies/{org}'
+    login(0)
+    response = client.post(root + '/classes', json={
+        'name': 'Evening maths', 'instructor_id': users[1].id, 'student_ids': [users[2].id],
+    })
+    assert response.status_code == 201, response.text
+    section = response.json()['id']
+    path = f'{root}/sections/{section}'
+    login(1)
+    assert client.get(path + '/work').status_code == 404
+    assert client.patch(path + '/classroom', json={'instructor_id': users[0].id}).status_code == 404
+    material = client.post(f'/api/institution/educator/sections/{section}/materials', json={
+        'title': 'Practice notes', 'source_url': 'https://example.com/lesson', 'material_type': 'link',
+    })
+    assert material.status_code == 201
+    assignment = models.Assignment(section_id=section, title='Practice', created_by=users[1].id)
+    db.add(assignment)
+    db.flush()
+    submission = models.Submission(assignment_id=assignment.id, student_id=users[2].id,
+                                   status='draft', content_text='Private draft')
+    db.add(submission)
+    db.commit()
+    login(0)
+    work = client.get(path + '/work').json()
+    assert work['resources'][0]['title'] == 'Practice notes'
+    assert work['work'] == []
+    submission.status = 'submitted'
+    submission.content_text = 'Submitted answer'
+    db.commit()
+    assert client.get(path + '/work').json()['work'][0]['text'] == 'Submitted answer'
+    assert client.patch(path + '/classroom', json={
+        'instructor_id': users[0].id, 'student_ids': [users[4].id, users[3].id],
+    }).status_code == 422
+    assert client.patch(path + '/classroom', json={
+        'instructor_id': users[0].id, 'student_ids': [users[4].id],
+    }).status_code == 200
+    updated = next(row for row in client.get(root).json()['sections'] if row['id'] == section)
+    assert set(updated['student_ids']) == {users[2].id, users[4].id}
+    login(1)
+    assert client.get(f'/api/institution/sections/{section}').status_code == 404
+    login(4)
+    assert client.get(f'/api/institution/sections/{section}').status_code == 200
+    assert client.get(path + '/work').status_code == 404
+
+
+def test_teacher_dashboard_scopes_work_to_the_right_class(world):
+    db, users, client, login, org, sid, _ = world
+    login(1)
+    second = client.post(f'/api/institution/companies/{org}/sections', json={
+        'code': 'MATH101', 'title': 'Probability', 'name': 'Weekend',
+        'instructor_id': users[1].id, 'student_ids': [users[2].id],
+    }).json()['id']
+    assignment = client.post('/api/institution/educator/assignments', json={
+        'section_id': second, 'title': 'Weekend exercise', 'due_at': '2020-01-01T00:00:00Z',
+    }).json()['id']
+    login(1)
+    classes = {s['section_id']: s for s in client.get('/api/institution/educator/dashboard').json()['class_health']}
+    assert classes[sid]['late_students'] == []
+    assert classes[second]['late_students'][0]['student_id'] == users[2].id
+    login(2)
+    assert client.post(f'/api/institution/student/assignments/{assignment}/submit',
+                       json={'content_text': 'I counted four possible outcomes.'}).status_code == 200
+    login(1)
+    dashboard = client.get('/api/institution/educator/dashboard').json()
+    classes = {s['section_id']: s for s in dashboard['class_health']}
+    assert classes[sid]['pending_reviews'] == []
+    assert classes[second]['late_students'] == []
+    assert classes[second]['pending_reviews'][0]['assignment_id'] == assignment
+    assert dashboard['summary']['submissions_to_review'] == 1

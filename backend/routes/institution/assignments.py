@@ -15,6 +15,7 @@ from .helpers import (
     _active_section_ids,
     _snapshot_submission,
     _accessible_section,
+    _file_section,
     _assignment_row,
     _display_name,
     _ensure_assignment_available,
@@ -435,6 +436,7 @@ def list_educator_assignments(
             {
                 **_assignment_row(item),
                 "section_id": item.section_id,
+                "section_name": item.section.name,
                 "course_code": item.section.course.code,
                 "course_title": item.section.course.title,
                 "published_status": item.status,
@@ -612,7 +614,7 @@ def download_submission_file(
     ).filter(models.Submission.id == submission_id).first()
     if not submission or not submission.attachment_storage_path:
         raise HTTPException(status_code=404, detail="Submission file not found.")
-    _accessible_section(db, submission.assignment.section_id, current_user)
+    _file_section(db, submission.assignment.section_id, current_user)
     if normalize_account_role(current_user.account_role) == "student" and submission.student_id != current_user.id:
         raise HTTPException(status_code=403, detail="You cannot access another student's file.")
     if current_user.id != submission.student_id and submission.status not in {"submitted", "graded"}:

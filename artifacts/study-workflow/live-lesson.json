@@ -1,0 +1,38 @@
+{
+  "status": "passed",
+  "path_id": "60bf0b91-1a1f-4bcb-b122-73b507a4b7aa",
+  "node_id": "b68972b5-b578-4c18-98b4-f14a76a7fef8",
+  "sections": 3,
+  "lesson": {
+    "core_sections": [
+      {
+        "title": "Understanding Probability and Equally Likely Outcomes",
+        "content": "Probability measures how likely an event is to occur. For a finite set of outcomes that are *equally likely*, each outcome has the same chance of happening. The basic formula is \\[ P(E) = \\frac{\\text{Number of favourable outcomes}}{\\text{Total number of equally likely outcomes}} \\]. An outcome is *favourable* if it makes the event true. For example, when a fair six\u2011sided die is rolled, the outcomes \\{1,2,3,4,5,6\\} are equally likely because the die is unbiased; each face has the same chance of landing up. Understanding this concept is the first step to solving probability problems in class\u201110 mathematics.",
+        "example": "**Worked Example:** A fair die is rolled. Find the probability of obtaining a 4. \\n- **Step 1:** List all equally likely outcomes: \\{1,2,3,4,5,6\\}. \\n- **Step 2:** Identify favourable outcomes for event \"4\": only \\{4\\}. \\n- **Step 3:** Apply the formula: \\[ P(4) = \\frac{1}{6} \\]. \\n**Result:** The probability of rolling a 4 is \\(\\frac{1}{6}\\).",
+        "practice": "A fair coin is tossed once. What is the probability of getting a head?",
+        "solution": "**Solution:** \\n- Total equally likely outcomes: \\{Head, Tail\\} \u2192 2. \\n- Favourable outcomes for \"Head\": \\{Head\\} \u2192 1. \\n- Probability: \\[ P(\\text{Head}) = \\frac{1}{2} \\]. \\nThus, the chance of getting a head is \\(\\frac{1}{2}\\)."
+      },
+      {
+        "title": "Favourable Outcomes and Computing Probability",
+        "content": "Once we know the total number of equally likely outcomes, we count how many of them satisfy the event we are interested in \u2013 these are the *favourable outcomes*. The probability is then the ratio of favourable to total outcomes. Careful counting is essential; we must avoid double\u2011counting or missing cases. For instance, when a number is chosen at random from 1 to 10, each integer is equally likely. If we want the probability of selecting an even number, we count the even integers (2,4,6,8,10) as favourable. This systematic approach works for dice, cards, coins, and many classroom problems.",
+        "example": "**Worked Example:** A number is selected at random from 1 to 10. Find the probability that the number is even. \\n- **Step 1:** Total outcomes = 10 (numbers 1\u201110). \\n- **Step 2:** Favourable outcomes = {2,4,6,8,10} \u2192 5 numbers. \\n- **Step 3:** \\[ P(\\text{even}) = \\frac{5}{10} = \\frac{1}{2} \\]. \\n**Result:** The probability of picking an even number is \\(\\frac{1}{2}\\).",
+        "practice": "A bag contains 3 red, 4 blue, and 5 green marbles. One marble is drawn at random. What is the probability that the marble is blue?",
+        "solution": "**Solution:** \\n- Total marbles = 3 + 4 + 5 = 12 \u2192 total equally likely outcomes. \\n- Favourable outcomes (blue) = 4. \\n- Probability: \\[ P(\\text{blue}) = \\frac{4}{12} = \\frac{1}{3} \\]. \\nHence, the chance of drawing a blue marble is \\(\\frac{1}{3}\\)."
+      },
+      {
+        "title": "Using Complementary Events",
+        "content": "A *complementary event* consists of all outcomes that are not in the original event. The two events together cover the entire sample space, so their probabilities add up to 1. This relationship is useful when the complement is easier to count than the event itself. Mathematically, \\[ P(A^{c}) = 1 - P(A) \\], where \\(A^{c}\\) denotes the complement of \\(A\\). For example, finding the probability of *not* rolling a 6 on a die is simpler because there are five outcomes that are not 6. Complementary counting reduces mistakes and speeds up calculations, especially in class\u201110 probability problems.",
+        "example": "**Worked Example:** A die is rolled. Find the probability of *not* getting a 6. \\n- **Step 1:** Total outcomes = 6. \\n- **Step 2:** Favourable outcomes for \"not 6\" = {1,2,3,4,5} \u2192 5. \\n- **Step 3:** \\[ P(\\text{not 6}) = \\frac{5}{6} \\] (or use complement: \\(1 - \\frac{1}{6} = \\frac{5}{6}\\)). \\n**Result:** The probability of not rolling a 6 is \\(\\frac{5}{6}\\).",
+        "practice": "A digit is chosen at random from 0 to 9. What is the probability that the digit is *not* a multiple of 3?",
+        "solution": "**Solution:** \\n- Total digits = 10 (0\u20119). \\n- Multiples of 3 in this range: 0, 3, 6, 9 \u2192 4 digits. \\n- Probability of a multiple of 3: \\(\\frac{4}{10}=\\frac{2}{5}\\). \\n- Complementary probability: \\[ P(\\text{not multiple of 3}) = 1 - \\frac{2}{5} = \\frac{3}{5} \\]. \\nThus, the chance of selecting a digit that is not a multiple of 3 is \\(\\frac{3}{5}\\)."
+      }
+    ],
+    "summary": [
+      "Probability of an event = favourable outcomes \u00f7 total equally likely outcomes.",
+      "Count favourable outcomes carefully; the ratio gives the event\u2019s probability.",
+      "Use complementary events (P(A\u1d9c) = 1 \u2013 P(A)) when the complement is easier to count."
+    ],
+    "version": 1,
+    "difficulty": "beginner"
+  }
+}

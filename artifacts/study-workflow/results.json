@@ -1,0 +1,20 @@
+{
+  "status": "passed",
+  "paper_id": 19,
+  "attempt_url": "http://127.0.0.1:4177/study/attempt/14",
+  "checks": [
+    "private upload extraction and review",
+    "PDF export",
+    "failed save preserves answers",
+    "saved answers survive reload",
+    "server scoring 12/20",
+    "mobile and desktop results",
+    "native mistake flashcards",
+    "native chapter learning path",
+    "native chapter-bound chat",
+    "exact 20-mark bank build",
+    "custom syllabus",
+    "mobile overflow"
+  ],
+  "runtime_errors": []
+}

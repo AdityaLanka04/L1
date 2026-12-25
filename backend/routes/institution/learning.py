@@ -1,9 +1,11 @@
 """Teacher-approved learning, confidence evidence and closed-loop follow-up."""
 from datetime import datetime, timezone, timedelta
+from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field, AnyHttpUrl, model_validator, ConfigDict, StrictInt
 from sqlalchemy.orm import Session
 from sqlalchemy.exc import IntegrityError
+from sqlalchemy import or_
 import models
 from database import get_db
 from deps import get_current_user
@@ -59,11 +61,28 @@ class CheckpointBody(BaseModel):
     title: str = Field(min_length=3, max_length=180)
     concept: str = Field(min_length=2, max_length=120)
     questions: list[CheckQuestion] = Field(min_length=1, max_length=20)
+    material_id: int | None = None
+    due_at: datetime | None = None
+    written_prompt: str | None = Field(default=None, min_length=10, max_length=2000)
+    written_rubric: str | None = Field(default=None, min_length=10, max_length=3000)
+
+    @model_validator(mode='after')
+    def assignment_fields(self):
+        if bool(self.written_prompt) != bool(self.written_rubric):
+            raise ValueError('Provide both a written prompt and its grading rubric.')
+        if self.due_at and self.due_at.tzinfo:
+            self.due_at = self.due_at.astimezone(timezone.utc).replace(tzinfo=None)
+        return self
 
 
 class CheckpointAnswers(BaseModel):
     answers: list[StrictInt] = Field(min_length=1, max_length=20)
     confidence: list[StrictInt] = Field(min_length=1, max_length=20)
+    written_response: str | None = Field(default=None, max_length=5000)
+
+
+class RetryAnswers(BaseModel):
+    answers: list[StrictInt] = Field(min_length=1, max_length=20)
 
 
 class FollowupBody(BaseModel):
@@ -89,8 +108,28 @@ def lesson_json(row, completion=None):
     return {k: getattr(row, k) for k in ('id','section_id','title','objective','content','source_url','position','minutes','status')} | {'completion': {'confidence': completion.confidence, 'completed_at': completion.completed_at} if completion else None}
 
 
-def attempt_json(row):
-    return {k: getattr(row, k) for k in ('id','checkpoint_id','score_percent','answers','confidence','results','submitted_at')}
+def attempt_json(row, retry=None, job=None):
+    result = {k: getattr(row, k) for k in ('id','checkpoint_id','score_percent','answers','confidence','results','submitted_at','written_response')}
+    result['retry'] = {'results': retry.results, 'submitted_at': retry.submitted_at} if retry else None
+    result['written_estimate'] = {'status': job.status, 'result': job.result_json if job.status == 'completed' else None} if job else None
+    return result
+
+
+def section_sources(db, section):
+    return db.query(models.CourseMaterial).filter(
+        models.CourseMaterial.course_id == section.course_id,
+        models.CourseMaterial.status == 'published',
+        or_(models.CourseMaterial.section_id == section.id, models.CourseMaterial.section_id.is_(None)),
+        or_(models.CourseMaterial.source_url.is_not(None), models.CourseMaterial.storage_path.is_not(None)),
+    )
+
+
+def source_json(material, section_id):
+    return {
+        'id': material.id, 'title': material.title, 'filename': material.original_filename,
+        'path': f'/files/sections/{section_id}/materials/{material.id}' if material.storage_path else None,
+        'url': material.source_url if not material.storage_path else None,
+    }
 
 
 def followup_json(row, db):
@@ -105,18 +144,33 @@ def learning_workspace(section_id: int, user=Depends(get_current_user), db: Sess
     checkpoints = db.query(models.LearningCheckpoint).filter_by(section_id=section_id).order_by(models.LearningCheckpoint.id).all()
     own_done = {r.lesson_id: r for r in db.query(models.LessonCompletion).join(models.LearningLesson).filter(models.LearningLesson.section_id == section_id, models.LessonCompletion.student_id == user.id)}
     own_attempts = {r.checkpoint_id: r for r in db.query(models.CheckpointAttempt).join(models.LearningCheckpoint).filter(models.LearningCheckpoint.section_id == section_id, models.CheckpointAttempt.student_id == user.id)}
+    retries = {r.attempt_id: r for r in db.query(models.CheckpointRetry).filter(models.CheckpointRetry.attempt_id.in_([a.id for a in own_attempts.values()]))}
+    jobs = {j.id: j for j in db.query(models.AIJob).filter(models.AIJob.id.in_([a.estimate_job_id for a in own_attempts.values() if a.estimate_job_id]), models.AIJob.user_id == user.id)}
+    sources = {r.id: source_json(r, section_id) for r in section_sources(db, section).all()}
     check_rows = []
     for c in checkpoints:
         attempt = own_attempts.get(c.id)
         if not teacher and c.status != 'published' and not attempt: continue
         check_rows.append({'id': c.id, 'title': c.title, 'concept': c.concept, 'status': c.status, 'approved_at': c.approved_at,
+            'due_at': c.due_at, 'written_prompt': c.written_prompt,
+            'material': sources.get(c.material_id),
+            **({'material_id': c.material_id, 'written_rubric': c.written_rubric} if teacher else {}),
             'questions': c.questions if teacher else [{'prompt': q['prompt'], 'options': q['options']} for q in c.questions],
-            'attempt': attempt_json(attempt) if attempt else None})
+            'attempt': attempt_json(attempt, retries.get(attempt.id), jobs.get(attempt.estimate_job_id)) if attempt else None})
     followups = db.query(models.LearningIntervention).filter_by(section_id=section_id)
     if not teacher: followups = followups.filter_by(student_id=user.id)
-    return {'section': {'id': section.id, 'title': section.course.title, 'code': section.course.code, 'name': section.name, 'organization_name': section.course.organization.name},
+    studies = []
+    if not teacher:
+        studies = [{'id': row.id, 'title': row.title, 'completed': bool(done)} for row, done in
+                   db.query(models.ClassStudy, models.ClassStudyProgress.completed_at).outerjoin(
+                       models.ClassStudyProgress, (models.ClassStudyProgress.study_id == models.ClassStudy.id)
+                       & (models.ClassStudyProgress.student_id == user.id)).filter(
+                       models.ClassStudy.section_id == section.id, models.ClassStudy.status == 'published',
+                       models.ClassStudy.kind != 'quiz')]
+    return {'studies': studies, 'section': {'id': section.id, 'title': section.course.title, 'code': section.course.code, 'name': section.name, 'organization_id': section.course.organization_id, 'organization_name': section.course.organization.name},
         'lessons': [lesson_json(l, own_done.get(l.id)) for l in lessons if teacher or l.status == 'published'],
         'checkpoints': check_rows,
+        'sources': list(sources.values()) if teacher else [],
         'followups': [followup_json(r, db) for r in followups.order_by(models.LearningIntervention.id.desc()).limit(200)],
         'reports': [{'id': r.id, 'student_name': _display_name(db.get(models.User,r.user_id)), 'reason': r.reason, 'detail': r.detail, 'snapshot': r.snapshot, 'status': r.status, 'resolution': r.resolution} for r in db.query(models.AnswerReport).join(models.CheckpointAttempt, models.AnswerReport.resource_id == models.CheckpointAttempt.id).join(models.LearningCheckpoint).filter(models.AnswerReport.resource_type == 'checkpoint_attempt', models.LearningCheckpoint.section_id == section_id).order_by(models.AnswerReport.id.desc()).limit(200)] if teacher else [],
         'roster': [{'id': e.student_id, 'name': _display_name(e.student)} for e in section.enrollments if e.status == 'active'] if teacher else []}
@@ -152,11 +206,45 @@ def complete_lesson(lesson_id: int, payload: Confidence, user=Depends(require_ac
     return {'status': 'completed', 'confidence': row.confidence, 'basis': 'student_self_report'}
 
 
+def validate_source(db, section, material_id):
+    if material_id is not None and not section_sources(db, section).filter_by(id=material_id).first():
+        raise HTTPException(422, 'Choose a published resource in this batch.')
+
+
+def publish_checkpoint(db, row, section, user):
+    row.status = 'published'
+    row.approved_by = user.id
+    row.approved_at = utc()
+    _notify_section_students(
+        db, section, 'Practice assigned · ' + row.title, f'Your teacher assigned practice for {row.concept}.',
+        'class_checkpoint', action_url=f'/student/learning?section={row.section_id}&view=Checkpoints&item={row.id}', source_id=row.id,
+    )
+
+
 @router.post('/educator/sections/{section_id}/checkpoints', status_code=201)
-def create_checkpoint(section_id: int, payload: CheckpointBody, user=Depends(require_account_role('educator')), db: Session = Depends(get_db)):
-    _accessible_section(db, section_id, user)
-    row = models.LearningCheckpoint(section_id=section_id, created_by=user.id, **payload.model_dump())
-    db.add(row); db.commit(); return {'id': row.id, 'status': row.status}
+def create_checkpoint(section_id: int, payload: CheckpointBody, publish: bool = False, launch_key: UUID | None = None, user=Depends(require_account_role('educator')), db: Session = Depends(get_db)):
+    section = _accessible_section(db, section_id, user)
+    key = str(launch_key) if launch_key else None
+    if key:
+        previous = db.query(models.LearningCheckpoint).filter_by(section_id=section_id, launch_key=key).first()
+        if previous:
+            return {'id': previous.id, 'status': previous.status}
+    validate_source(db, section, payload.material_id)
+    if publish and not payload.material_id:
+        raise HTTPException(422, 'Link a published chapter resource before assigning practice.')
+    row = models.LearningCheckpoint(section_id=section_id, created_by=user.id, launch_key=key, **payload.model_dump())
+    db.add(row)
+    try:
+        db.flush()
+        if publish:
+            publish_checkpoint(db, row, section, user)
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        row = db.query(models.LearningCheckpoint).filter_by(section_id=section_id, launch_key=key).first() if key else None
+        if not row:
+            raise
+    return {'id': row.id, 'status': row.status}
 
 
 @router.put('/educator/checkpoints/{checkpoint_id}')
@@ -164,6 +252,7 @@ def edit_checkpoint(checkpoint_id: int, payload: CheckpointBody, user=Depends(re
     row = scoped(db, models.LearningCheckpoint, checkpoint_id, user)
     db.query(models.LearningCheckpoint).filter_by(id=row.id).with_for_update().one(); db.refresh(row)
     if row.status != 'draft': raise HTTPException(409, 'Published checkpoints are fixed. Create a revised checkpoint to preserve student results.')
+    validate_source(db, db.get(models.ClassSection, row.section_id), payload.material_id)
     for k, v in payload.model_dump().items(): setattr(row, k, v)
     db.commit(); return {'id': row.id}
 
@@ -173,9 +262,10 @@ def approve_checkpoint(checkpoint_id: int, user=Depends(require_account_role('ed
     row = scoped(db, models.LearningCheckpoint, checkpoint_id, user)
     db.query(models.LearningCheckpoint).filter_by(id=row.id).with_for_update().one(); db.refresh(row)
     if row.status != 'draft': return {'id': row.id, 'status': row.status}
-    CheckpointBody(title=row.title, concept=row.concept, questions=row.questions)
-    row.status = 'published'; row.approved_by = user.id; row.approved_at = utc()
-    _notify_section_students(db, _accessible_section(db, row.section_id, user), 'Checkpoint ready · '+row.title, 'Your instructor reviewed the questions, answer keys and references.', 'class_checkpoint')
+    CheckpointBody.model_validate(row, from_attributes=True)
+    section = db.get(models.ClassSection, row.section_id)
+    validate_source(db, section, row.material_id)
+    publish_checkpoint(db, row, section, user)
     db.commit(); return {'id': row.id, 'status': row.status}
 
 
@@ -184,19 +274,75 @@ def submit_checkpoint(checkpoint_id: int, payload: CheckpointAnswers, user=Depen
     row = scoped(db, models.LearningCheckpoint, checkpoint_id, user)
     if row.status != 'published': raise HTTPException(404, 'Approved checkpoint not found.')
     existing = db.query(models.CheckpointAttempt).filter_by(checkpoint_id=row.id, student_id=user.id).first()
-    if existing: return attempt_json(existing)
+    if existing: return attempt_json(existing, db.get(models.CheckpointRetry, existing.id), db.get(models.AIJob, existing.estimate_job_id) if existing.estimate_job_id else None)
     if len(payload.answers) != len(row.questions) or len(payload.confidence) != len(row.questions): raise HTTPException(422, 'Answer every question and choose a confidence level.')
     results = []
     for q, answer, confidence in zip(row.questions, payload.answers, payload.confidence):
         if answer < 0 or answer >= len(q['options']) or confidence not in {1,2,3}: raise HTTPException(422, 'Invalid choice or confidence value.')
         results.append({**q, 'chosen_index': answer, 'is_correct': answer == q['correct_index'], 'confidence': confidence})
-    attempt = models.CheckpointAttempt(checkpoint_id=row.id, student_id=user.id, answers=payload.answers, confidence=payload.confidence, results=results, score_percent=round(100*sum(r['is_correct'] for r in results)/len(results), 1))
+    written = (payload.written_response or '').strip()
+    if written and (not row.written_prompt or len(written) < 10):
+        raise HTTPException(422, 'Enter at least 10 characters for the written response.')
+    attempt = models.CheckpointAttempt(checkpoint_id=row.id, student_id=user.id, answers=payload.answers, confidence=payload.confidence, results=results, score_percent=round(100*sum(r['is_correct'] for r in results)/len(results), 1), written_response=written or None)
     db.add(attempt)
     try: db.commit()
     except IntegrityError:
         db.rollback()
         attempt = db.query(models.CheckpointAttempt).filter_by(checkpoint_id=row.id, student_id=user.id).one()
     return attempt_json(attempt)
+
+
+@router.post('/student/checkpoints/{checkpoint_id}/retry')
+def retry_checkpoint(checkpoint_id: int, payload: RetryAnswers, user=Depends(require_account_role('student')), db: Session = Depends(get_db)):
+    row = scoped(db, models.LearningCheckpoint, checkpoint_id, user)
+    if row.status != 'published':
+        raise HTTPException(404, 'Published practice not found.')
+    attempt = db.query(models.CheckpointAttempt).filter_by(checkpoint_id=row.id, student_id=user.id).first()
+    if not attempt:
+        raise HTTPException(409, 'Submit your first attempt before retrying.')
+    retry = db.get(models.CheckpointRetry, attempt.id)
+    if not retry:
+        missed = [(i, result) for i, result in enumerate(attempt.results) if not result['is_correct']]
+        if len(payload.answers) != len(missed) or any(not 0 <= answer < len(result['options']) for (_, result), answer in zip(missed, payload.answers)):
+            raise HTTPException(422, 'Choose one valid answer for each missed question.')
+        retry = models.CheckpointRetry(attempt_id=attempt.id, results=[
+            {'question_index': i, 'chosen_index': answer, 'is_correct': answer == result['correct_index']}
+            for (i, result), answer in zip(missed, payload.answers)
+        ])
+        db.add(retry)
+        try:
+            db.commit()
+        except IntegrityError:
+            db.rollback()
+            retry = db.get(models.CheckpointRetry, attempt.id)
+            if not retry:
+                raise
+    return {'results': retry.results, 'submitted_at': retry.submitted_at}
+
+
+@router.post('/student/checkpoints/{checkpoint_id}/estimate', status_code=202)
+def request_written_estimate(checkpoint_id: int, user=Depends(require_account_role('student')), db: Session = Depends(get_db)):
+    from routes.study import deliver, enqueue
+
+    checkpoint = scoped(db, models.LearningCheckpoint, checkpoint_id, user)
+    if checkpoint.status != 'published':
+        raise HTTPException(404, 'Published practice not found.')
+    attempt = db.query(models.CheckpointAttempt).filter_by(checkpoint_id=checkpoint_id, student_id=user.id).first()
+    if not attempt or not attempt.written_response:
+        raise HTTPException(409, 'Submit a written response before requesting feedback.')
+    previous_id = attempt.estimate_job_id
+    previous = db.get(models.AIJob, previous_id) if previous_id else None
+    if previous and previous.status not in {'failed', 'cancelled'}:
+        return {'status': previous.status}
+    job = enqueue(db, user.id, {'action': 'classroom_estimate', 'attempt_id': attempt.id})
+    claimed = db.query(models.CheckpointAttempt).filter_by(id=attempt.id, estimate_job_id=previous_id).update(
+        {'estimate_job_id': job.id}, synchronize_session=False,
+    )
+    if not claimed:
+        db.rollback()
+        return {'status': 'queued'}
+    deliver(db, job)
+    return {'status': 'queued'}
 
 
 @router.get('/educator/sections/{section_id}/briefing')
@@ -278,13 +424,37 @@ def daily_plan(user=Depends(require_account_role('student')), db: Session = Depe
             if s and s.status in {'submitted','graded'}: continue
             overdue = a.due_at and a.due_at < utc()
             tasks.append({'type': 'assignment', 'id': a.id, 'section_id': sid, 'title': a.title, 'reason': 'Past due. Submit your work or message your instructor.' if overdue else 'Finish your assigned coursework.', 'minutes': a.estimated_minutes, 'priority': 1 if overdue else 2, 'due_at': a.due_at})
+    from .studio import total_steps
+    pending = db.query(models.ClassStudy, models.ClassStudyProgress).outerjoin(
+        models.ClassStudyProgress, (models.ClassStudyProgress.study_id == models.ClassStudy.id)
+        & (models.ClassStudyProgress.student_id == user.id)).filter(
+            models.ClassStudy.section_id.in_(ids), models.ClassStudy.status == 'published',
+            models.ClassStudy.kind != 'quiz', models.ClassStudyProgress.completed_at.is_(None))
+    for row, progress in pending:
+        left = total_steps(row) - (progress.steps if progress else 0)
+        action = {'notes': 'Read the notes', 'flashcards': f'Review {left} remaining cards',
+                  'path': f'Complete {left} remaining steps'}[row.kind]
+        tasks.append(dict(type='study', id=row.id, section_id=row.section_id, title=row.title,
+                          reason=f'{action} for {row.chapter}.', minutes=5 if row.kind == 'notes' else left * (4 if row.kind == 'path' else 1),
+                          priority=1 if row.due_at and row.due_at < utc() else 2, due_at=row.due_at))
     done_lessons = db.query(models.LessonCompletion.lesson_id).filter_by(student_id=user.id)
     for l in db.query(models.LearningLesson).filter(models.LearningLesson.section_id.in_(ids), models.LearningLesson.status == 'published', ~models.LearningLesson.id.in_(done_lessons)).order_by(models.LearningLesson.position):
         tasks.append({'type': 'lesson','id': l.id,'section_id': l.section_id,'title': l.title,'reason': l.objective,'minutes': l.minutes,'priority': 3,'due_at': None})
-    attempted = db.query(models.CheckpointAttempt.checkpoint_id).filter_by(student_id=user.id)
-    for c in db.query(models.LearningCheckpoint).filter(models.LearningCheckpoint.section_id.in_(ids), models.LearningCheckpoint.status == 'published', ~models.LearningCheckpoint.id.in_(attempted)):
-        tasks.append({'type': 'checkpoint','id': c.id,'section_id': c.section_id,'title': c.title,'reason': 'Check your understanding with teacher-approved questions.','minutes': len(c.questions)*2,'priority': 4,'due_at': None})
-    tasks.sort(key=lambda t: (t['priority'], t['due_at'] or datetime.max))
+    checkpoints = db.query(models.LearningCheckpoint, models.CheckpointAttempt, models.CheckpointRetry).outerjoin(
+        models.CheckpointAttempt,
+        (models.CheckpointAttempt.checkpoint_id == models.LearningCheckpoint.id) & (models.CheckpointAttempt.student_id == user.id),
+    ).outerjoin(models.CheckpointRetry, models.CheckpointRetry.attempt_id == models.CheckpointAttempt.id).filter(
+        models.LearningCheckpoint.section_id.in_(ids), models.LearningCheckpoint.status == 'published',
+    )
+    for c, attempt, retry in checkpoints:
+        if not attempt:
+            overdue = c.due_at and c.due_at < utc()
+            tasks.append({'type': 'checkpoint', 'id': c.id, 'section_id': c.section_id, 'title': c.title, 'reason': f'Your teacher assigned practice for {c.concept}.', 'minutes': len(c.questions)*2, 'priority': 1 if overdue else 2 if c.material_id else 4, 'due_at': c.due_at})
+        elif not retry:
+            missed = sum(not r['is_correct'] for r in attempt.results)
+            if missed:
+                tasks.append({'type': 'retry', 'id': c.id, 'section_id': c.section_id, 'title': c.title, 'reason': 'Review your explanations and try the questions you missed.', 'minutes': missed*2, 'priority': 2.5, 'due_at': None})
+    tasks.sort(key=lambda t: (t['priority'], t['due_at'] or datetime.max, t['section_id'], t['id']))
     return {'tasks': tasks[:50], 'total_tasks': len(tasks), 'suggested_minutes': sum(t['minutes'] for t in tasks[:3])}
 
 

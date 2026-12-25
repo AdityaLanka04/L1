@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useLocation } from 'react-router-dom';
+import { apiRequest } from '../config/api';
 import {
   Brain, Check, FileText, Folder, Layers,
   Loader2, Lock, MessageCircle, Pencil, Package,
@@ -62,16 +63,43 @@ const formatBytes = (bytes) => {
 
 function ContextHubWorkspace() {
   const navigate = useNavigate();
+  const { search, state } = useLocation();
+  const studyScope = useMemo(() => {
+    const query = new URLSearchParams(search);
+    const syllabus_id = Number(query.get('syllabus'));
+    const subject_id = query.get('subject');
+    return syllabus_id > 0 && subject_id
+      ? { syllabus_id, subject_id, chapter_id: query.get('chapter') || '' }
+      : null;
+  }, [search]);
+  const [studySources, setStudySources] = useState(null);
+  const [activeStudy, setActiveStudy] = useState(null);
+  useEffect(() => {
+    if (studyScope || !localStorage.getItem('token')) return;
+    const controller = new AbortController();
+    apiRequest('study/active-context', { signal: controller.signal })
+      .then(setActiveStudy).catch(() => {});
+    return () => controller.abort();
+  }, [studyScope]);
+  const loadStudySources = useCallback(async (signal) => {
+    if (!studyScope) return;
+    const result = await apiRequest(`study/sources?${new URLSearchParams(studyScope)}`, { signal });
+    if (!signal?.aborted) setStudySources(result);
+  }, [studyScope]);
   const fileInputRef = useRef(null);
 
-  const [view, setView] = useState('desk');
+  const [view, setView] = useState(studyScope ? 'library' : 'desk');
   const [sidebarCollapsed, setSidebarCollapsed] = useState(() => (
     typeof window === 'undefined' ? false : window.innerWidth <= 768
   ));
   const [userDocs, setUserDocs] = useState([]);
   const [curriculumDocs, setCurriculumDocs] = useState([]);
   const [folders, setFolders] = useState([]);
-  const [deckIds, setDeckIds] = useState(readDeck);
+  const [deckIds, setDeckIds] = useState(() => {
+    const selected = readDeck();
+    const id = state?.classDocument;
+    return id && !selected.includes(id) && selected.length < DECK_LIMIT ? [...selected, id] : selected;
+  });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [query, setQuery] = useState('');
@@ -91,6 +119,45 @@ function ContextHubWorkspace() {
   const [rowBusy, setRowBusy] = useState('');
   const [pickerOpen, setPickerOpen] = useState(false);
   const [pickerQuery, setPickerQuery] = useState('');
+
+  useEffect(() => {
+    const controller = new AbortController();
+    setStudySources(null);
+    if (studyScope) {
+      setView('library');
+      setQuery('');
+      setActiveFolder('all');
+      loadStudySources(controller.signal).catch((err) => {
+        if (!controller.signal.aborted) setError(err.message);
+      });
+    }
+    return () => controller.abort();
+  }, [studyScope, loadStudySources]);
+
+  const attachStudySource = async (id) => {
+    await apiRequest('study/sources', {
+      method: 'POST',
+      body: JSON.stringify({ ...studyScope, document_id: id }),
+    });
+    await loadStudySources();
+  };
+
+  const toggleStudySource = async (id, link) => {
+    setRowBusy(id);
+    setError('');
+    try {
+      if (link) {
+        await apiRequest(`study/sources/${link.id}`, { method: 'DELETE' });
+        await loadStudySources();
+      } else {
+        await attachStudySource(id);
+      }
+    } catch (err) {
+      setError(err.message || 'Unable to update the linked source.');
+    } finally {
+      setRowBusy('');
+    }
+  };
 
   const loadWorkspace = useCallback(async () => {
     setLoading(true);
@@ -161,6 +228,14 @@ function ContextHubWorkspace() {
 
   const deckChunks = deckDocs.reduce((sum, doc) => sum + Number(doc.chunk_count || 0), 0);
   const deckSet = useMemo(() => new Set(deckIds), [deckIds]);
+  useEffect(() => {
+    if (loading || !state?.classDocument || !allDocs.has(state.classDocument)) return;
+    saveDeck(deckIds);
+    if (!deckSet.has(state.classDocument)) {
+      setError('Your file is in My Library. Remove a source from the deck to make room.');
+    }
+    navigate('/contexthub', { replace: true, state: null });
+  }, [loading, state, allDocs, deckIds, deckSet, navigate]);
 
   const folderCounts = useMemo(() => {
     const counts = { uncategorized: 0 };
@@ -254,6 +329,21 @@ function ContextHubWorkspace() {
     setDeckIds(ids);
     const normalizedDocs = ids.map((id) => allDocs.get(String(id))).filter(Boolean);
     const names = normalizedDocs.map(docName).slice(0, 6).join(', ');
+    if (target === 'chat' && studyScope) {
+      setActionBusy('chat');
+      try {
+        const chat = await apiRequest('study/resources', {
+          method: 'POST',
+          body: JSON.stringify({ ...studyScope, chapter_id: studyScope.chapter_id || null, kind: 'chat' }),
+        });
+        navigate(chat.url);
+      } catch (err) {
+        setError(err.message || 'Could not open the study tutor.');
+      } finally {
+        setActionBusy('');
+      }
+      return;
+    }
     if (target === 'chat') {
       recordAction(ids, target);
       navigate('/ai-chat', { state: { contextDocIds: ids, initialMessage: `Use these context sources: ${names}. Help me study what matters most.` } });
@@ -304,7 +394,7 @@ function ContextHubWorkspace() {
     } finally {
       setActionBusy('');
     }
-  }, [actionBusy, allDocs, deckDocs, navigate]);
+  }, [actionBusy, allDocs, deckDocs, navigate, studyScope]);
 
   const handleUpload = async (file) => {
     if (!file || uploading) return;
@@ -333,13 +423,23 @@ function ContextHubWorkspace() {
     try {
       const rawFolderId = uploadFolder === '' ? null : Number(uploadFolder);
       const remoteFolderId = rawFolderId && rawFolderId > 0 ? rawFolderId : null;
-      const result = await contextService.uploadDocument(file, uploadSubject, '', 'private', { folderId: remoteFolderId });
+      const result = await contextService.uploadDocument(file, uploadSubject || studySources?.subject || '', '', 'private', { folderId: remoteFolderId });
       if (result?.doc_id && rawFolderId && rawFolderId !== remoteFolderId) {
         await contextService.moveDocumentToFolder(result.doc_id, rawFolderId);
       }
-      setUploadMessage(`${file.name} was uploaded and is ready to use.`);
-      setUploadSubject('');
       await loadWorkspace();
+      if (studyScope && result?.doc_id) {
+        try {
+          await attachStudySource(result.doc_id);
+        } catch (err) {
+          setUploadError('The file was uploaded. Open My Library to retry linking it.');
+          return;
+        }
+      }
+      setUploadMessage(studyScope
+        ? `${file.name} was uploaded and linked to your study workspace.`
+        : `${file.name} was uploaded and is ready to use.`);
+      setUploadSubject('');
     } catch (err) {
       setUploadError(err?.message || 'Upload failed. Check the file and try again.');
     } finally {
@@ -666,6 +766,9 @@ function ContextHubWorkspace() {
             const inDeck = deckSet.has(id);
             const ready = !doc.status || doc.status === 'ready';
             const deckFull = !inDeck && deckIds.length >= DECK_LIMIT;
+            const links = studySources?.documents.filter((item) => item.doc_id === id) || [];
+            const directLink = links.find((item) => item.chapter_id === studyScope?.chapter_id);
+            const inherited = studyScope?.chapter_id && links.some((item) => !item.chapter_id);
             const meta = [
               doc.subject ? pretty(doc.subject) : null,
               doc.chunk_count ? `${doc.chunk_count} passages` : null,
@@ -688,6 +791,16 @@ function ContextHubWorkspace() {
                     {folders.map((folder) => <option key={folder.id} value={folder.id}>{folder.name}</option>)}
                   </select>
                 </label>
+                {studyScope ? (
+                  <button
+                    type="button" className={`cxh-lib-deck ${directLink || inherited ? 'is-on' : ''}`}
+                    disabled={!ready || rowBusy === id || !studySources || (Boolean(inherited) && !directLink)}
+                    onClick={() => toggleStudySource(id, directLink)}
+                  >
+                    {directLink || inherited ? <Check size={13} /> : <Plus size={13} />}
+                    <span>{directLink ? 'Unlink source' : inherited ? 'Linked to subject' : 'Link to study'}</span>
+                  </button>
+                ) : (
                 <button
                   type="button"
                   className={`cxh-lib-deck ${inDeck ? 'is-on' : ''}`}
@@ -699,6 +812,7 @@ function ContextHubWorkspace() {
                   {inDeck ? <Check size={13} /> : <Plus size={13} />}
                   <span>{inDeck ? 'In deck' : 'Add to deck'}</span>
                 </button>
+                )}
                 <button type="button" className="cxh-lib-delete" onClick={() => deleteDocument(doc)} aria-label={`Delete ${docName(doc)}`}>
                   {rowBusy === id ? <Loader2 className="cxh-spin" size={14} /> : <Trash2 size={14} />}
                 </button>
@@ -813,6 +927,49 @@ function ContextHubWorkspace() {
             </div>
           </header>
 
+          {!studyScope && activeStudy && (
+            <div className="cxh-study-picker">
+              <label>
+                Link material to a study subject
+                <select value="" onChange={(event) => {
+                  if (!event.target.value) return;
+                  navigate(`/contexthub?${new URLSearchParams({
+                    syllabus: activeStudy.id, subject: event.target.value,
+                  })}`);
+                }}>
+                  <option value="">Choose a subject · {activeStudy.title}</option>
+                  {activeStudy.subjects.map((item) => (
+                    <option key={item.id} value={item.id}>{item.title}</option>
+                  ))}
+                </select>
+              </label>
+            </div>
+          )}
+          {studySources && (
+            <div className="cxh-notice cxh-study-scope">
+              <span>Study sources · {studySources.title}</span>
+              <Link to={studySources.url}>Return to study</Link>
+              {studySources.documents.some((doc) => doc.status === 'ready') && (
+                <button type="button" onClick={() => {
+                  const ids = [...new Set(studySources.documents.filter((doc) => doc.status === 'ready').map((doc) => doc.doc_id))];
+                  updateDeck(ids);
+                  switchView('desk');
+                }}>Open up to {DECK_LIMIT} sources in My Deck</button>
+              )}
+            </div>
+          )}
+          {studySources?.uploads?.length > 0 && view === 'library' && (
+            <details className="cxh-study-uploads">
+              <summary>Uploads from Study ({studySources.uploads.length})</summary>
+              <div className="cxh-study-upload-list">
+              {studySources.uploads.map((item) => (
+                <Link key={item.id} to={item.url}>
+                  <FileText size={15} aria-hidden="true" />{item.title}
+                </Link>
+              ))}
+              </div>
+            </details>
+          )}
           {error && <div className="cxh-error-banner" role="alert"><span>{error}</span><button type="button" onClick={() => setError('')} aria-label="Dismiss error"><X size={14} /></button></div>}
           <div className="cxh-view-stage" key={view}>
             {view === 'desk' && renderDesk()}

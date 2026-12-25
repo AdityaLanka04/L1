@@ -3830,8 +3830,8 @@ sub {
 
 [data-theme-mode="dark"] .ac-message-content h1,
 [data-theme-mode="dark"] .ac-message-content h2,
-[data-theme-mode="dark"] .md-h1,
-[data-theme-mode="dark"] .md-h2 {
+[data-theme-mode="dark"] .ai-chat-page .md-h1,
+[data-theme-mode="dark"] .ai-chat-page .md-h2 {
   background: linear-gradient(135deg, var(--ac-accent), var(--ac-accent-dark));
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
@@ -7802,3 +7802,7 @@ sub {
 .ai-chat-page .ac-message-content .math-content .katex-display > .katex {
   font-size: 1.2em !important;
 }
+
+.ci-chat-sources { flex: none; max-height: 24vh; overflow: auto; padding: 12px 20px; font-size: 14px; line-height: 1.6; overflow-wrap: anywhere; }
+.ci-chat-sources summary { cursor: pointer; font-weight: 600; }
+.ci-chat-sources li { margin-inline-start: 18px; }

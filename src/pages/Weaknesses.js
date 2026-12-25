@@ -1,3 +1,4 @@
+import { getClassEvidence } from '../services/institutionService';
 /*
 THESIS: Weaknesses are a ranked route forward, not a gallery of failure cards.
 OWN-WORLD: A dark diagnostic ledger with warm drafting lines, severity ink, and paper-like rows.
@@ -6,7 +7,8 @@ FIRST VIEWPORT: Familiar Cerbyl sidebar beside a priority diagnosis, filter rail
 FORM: Operate-mode triage desk inside the established Cerbyl visual system.
 */
 import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
+import { apiRequest } from '../config/api';
 import {
   Activity,
   AlertTriangle,
@@ -118,6 +120,33 @@ const Weaknesses = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [weakAreasData, setWeakAreasData] = useState(null);
+  const [reviewQueue, setReviewQueue] = useState({ chapters: [], quizzes: [], loading: true });
+  const [reviewRefresh, setReviewRefresh] = useState(0);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    if (!token) return;
+    setReviewQueue(previous => ({ ...previous, loading: true }));
+    Promise.allSettled([
+      apiRequest('/study/weak-areas', { signal: controller.signal }),
+      getClassEvidence(),
+    ]).then(([study, classroom]) => {
+      if (controller.signal.aborted) return;
+      setReviewQueue(previous => ({
+        chapters: study.status === 'fulfilled' ? study.value || [] : previous.chapters,
+        quizzes: classroom.status === 'fulfilled' ? classroom.value?.weak || [] : previous.quizzes,
+        failed: study.status === 'rejected' || classroom.status === 'rejected',
+        loading: false,
+      }));
+    });
+    return () => controller.abort();
+  }, [reviewRefresh, token]);
+
+  const refreshDiagnosis = () => {
+    loadWeakAreas();
+    loadRecentMistakes();
+    setReviewRefresh(current => current + 1);
+  };
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [activityFeed, setActivityFeed] = useState(null);
   const [activityLoading, setActivityLoading] = useState(false);
@@ -227,6 +256,7 @@ const Weaknesses = () => {
   const needsPracticeCount = hasWeakGroups && Array.isArray(weakGroups.needs_practice) ? weakGroups.needs_practice.length : (weakAreasData?.summary?.needs_practice_count || 0);
   const improvingCount = hasWeakGroups && Array.isArray(weakGroups.improving) ? weakGroups.improving.length : (weakAreasData?.summary?.improving_count || 0);
   const totalCount = criticalCount + needsPracticeCount + improvingCount;
+  const reviewCount = reviewQueue.chapters.length + reviewQueue.quizzes.length;
   const allAreas = [
     ...(weakGroups.critical || []),
     ...(weakGroups.needs_practice || []),
@@ -253,12 +283,17 @@ const Weaknesses = () => {
     activity: 'Follow the recent study events that are changing your diagnosis and learning trajectory.',
   }[activeView];
 
+  const nextReview = reviewQueue.quizzes[0] || reviewQueue.chapters[0];
   const practiceTopTopic = () => {
+    if (nextReview) {
+      navigate(nextReview.url);
+      return;
+    }
     if (priorityFocus?.topic) navigate(`/weakness-tips/${encodeURIComponent(priorityFocus.topic)}`);
   };
 
   const sidebarLead = (
-    <button type="button" className="wa-practice-now" onClick={practiceTopTopic} disabled={!priorityFocus?.topic}>
+    <button type="button" className="wa-practice-now" onClick={practiceTopTopic} disabled={!nextReview && !priorityFocus?.topic}>
       <Play size={15} fill="currentColor" />
       <span>Practice now</span>
     </button>
@@ -295,7 +330,7 @@ const Weaknesses = () => {
             label,
             active: activeView === id,
             onClick: () => switchView(id),
-            count: id === 'weak-areas' ? totalCount : id === 'topics-hub' ? topicsHub?.total_topics : null,
+            count: id === 'weak-areas' ? totalCount + reviewCount : id === 'topics-hub' ? topicsHub?.total_topics : null,
           })),
         }]}
       >
@@ -308,10 +343,11 @@ const Weaknesses = () => {
 
           <section className="wa-content-toolbar" aria-label="Diagnosis status">
             <div className="wa-main-meta">
-              <span><strong>{totalCount}</strong>signals</span>
-              <span><strong>{allAreas.reduce((sum, area) => sum + (area.total_attempts || 0), 0)}</strong>attempts</span>
+              {reviewCount > 0 && <span><strong>{reviewCount}</strong>To revisit</span>}
+              {totalCount > 0 && <span><strong>{totalCount}</strong>Topic signals</span>}
+              {totalCount > 0 && <span><strong>{allAreas.reduce((sum, area) => sum + (area.total_attempts || 0), 0)}</strong>Topic attempts</span>}
               {['weak-areas', 'topics-hub', 'activity'].includes(activeView) ? (
-                <button type="button" onClick={activeView === 'weak-areas' ? () => { loadWeakAreas(); loadRecentMistakes(); } : activeView === 'topics-hub' ? loadTopicsHub : loadActivityFeed} aria-label={`Refresh ${activeNav?.label}`}>
+                <button type="button" onClick={activeView === 'weak-areas' ? refreshDiagnosis : activeView === 'topics-hub' ? loadTopicsHub : loadActivityFeed} aria-label={`Refresh ${activeNav?.label}`}>
                   <RefreshCw size={16} />
                 </button>
               ) : null}
@@ -320,14 +356,19 @@ const Weaknesses = () => {
 
           {error ? <div className="wa-error" role="alert"><AlertTriangle size={16} /><span>{error}</span><button type="button" onClick={() => setError('')} aria-label="Dismiss error"><X size={15} /></button></div> : null}
 
+          {activeView === 'weak-areas' && reviewQueue.failed && (
+            <div className="wa-error" role="alert">Some review items could not be loaded. Refresh the diagnosis to try again.</div>
+          )}
+          {activeView === 'weak-areas' && <SyllabusWeakAreas {...reviewQueue} />}
           <div className="wa-stage" key={activeView}>
             {activeView === 'weak-areas' && (
               <DiagnosisView
-                loading={loading || mistakesLoading}
+                loading={loading || mistakesLoading || reviewQueue.loading}
+                hasReviewItems={reviewCount > 0 || reviewQueue.failed}
                 failed={Boolean(error) && !allAreas.length}
                 areas={allAreas}
                 onStartLearning={() => navigate('/ai-chat')}
-                onRetry={() => { loadWeakAreas(); loadRecentMistakes(); }}
+                onRetry={refreshDiagnosis}
                 mistakes={mistakes}
                 mistakesLoading={mistakesLoading}
                 onExplainMistake={openMistakeExplanation}
@@ -470,8 +511,31 @@ const IntelligenceFallback = ({
 
 const normalizeTopicKey = (topic) => String(topic || '').trim().toLowerCase();
 
+function SyllabusWeakAreas({ chapters, quizzes }) {
+  if (!chapters.length && !quizzes.length) return null;
+  return (
+    <section className="wa-syllabus-queue" aria-label="Study workspace weak areas">
+      <h2>Chapters to revisit</h2>
+      {quizzes.map(row => <Link key={row.url} to={row.url}>
+        <span><strong>{row.chapter}</strong><small>{row.subject} · {row.title} · {row.missed} of {row.total} questions still incorrect</small></span>
+        <span>{row.retried ? 'Review' : 'Review and retry'} <ChevronRight size={15} aria-hidden="true"/></span>
+      </Link>)}
+      {chapters.map((chapter) => (
+        <Link key={chapter.url} to={chapter.url}>
+          <span><strong>{chapter.chapter}</strong><small>{chapter.subject}
+            {chapter.evidence && ` · ${chapter.evidence.graded_questions ?? 0} graded questions · ${chapter.evidence.source === "quiz" ? "Quiz" : "Paper"}`}
+            {chapter.evidence?.estimated ? " · Includes estimates" : ""}
+          </small></span>
+          <span>{chapter.percent}% <ChevronRight size={15} aria-hidden="true" /></span>
+        </Link>
+      ))}
+    </section>
+  );
+}
+
 const DiagnosisView = ({
   loading,
+  hasReviewItems,
   failed,
   areas,
   onStartLearning,
@@ -484,9 +548,10 @@ const DiagnosisView = ({
   const [expanded, setExpanded] = useState(() => new Set());
   const [showFixed, setShowFixed] = useState(() => new Set());
 
-  if (loading) return <LoadingState label="Analyzing your performance" />;
+  if (loading && !hasReviewItems) return <LoadingState label="Analyzing your performance" />;
   if (failed) return <RequestErrorState label="We could not read your diagnosis." onRetry={onRetry} />;
   if (!areas.length) {
+    if (hasReviewItems) return null;
     return (
       <EmptyState
         icon={CheckCircle2}

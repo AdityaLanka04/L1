@@ -1,3 +1,5 @@
+import { institution } from '../services/institutionService';
+import StudyContextBanner from '../components/StudyContextBanner';
 import SidebarBrandLink from '../components/SidebarBrandLink';
 import { isTopicExplanationRequest } from '../utils/chatStudyActions';
 import useFileDrop from '../hooks/useFileDrop';
@@ -681,7 +683,7 @@ const AIChat = ({ sharedMode = false }) => {
   const [messages, setMessages] = useState([]);
   const [inputMessage, setInputMessage] = useState('');
   const [conversationContext, setConversationContext] = useState(() => location.state?.conversationContext || '');
-  const [courseScope, setCourseScope] = useState(() => location.state?.courseScope || null);
+  const [courseScope, setCourseScope] = useState(null);
   const [loading, setLoading] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(() => (
     typeof window === 'undefined' ? true : window.innerWidth > 1100
@@ -1498,7 +1500,6 @@ const AIChat = ({ sharedMode = false }) => {
     chatLoadRequestRef.current += 1;
     setMessages([]);
     setConversationContext(sessionStorage.getItem(`ai_chat_context:${chatUid || chatSessionId}`) || '');
-    try { setCourseScope(JSON.parse(sessionStorage.getItem(`ai_chat_course:${chatUid || chatSessionId}`) || 'null')); } catch { setCourseScope(null); }
     setIsChatSwitching(true);
     clearAllFiles();
     isLoadingRef.current = false;
@@ -1560,7 +1561,6 @@ const AIChat = ({ sharedMode = false }) => {
       isNewChat = true;
       for (const key of [newId, newUid].filter(Boolean)) {
         if (conversationContext) sessionStorage.setItem(`ai_chat_context:${key}`, conversationContext);
-        if (courseScope) sessionStorage.setItem(`ai_chat_course:${key}`, JSON.stringify(courseScope));
       }
 
       const pendingContextIds = loadContextSelection(null);
@@ -1594,6 +1594,13 @@ const AIChat = ({ sharedMode = false }) => {
     };
 
     
+    // A late history response must not replace the first optimistic message.
+    if (isLoadingRef.current && !messages.length) {
+      chatLoadAbortRef.current?.abort();
+      chatLoadRequestRef.current += 1;
+      isLoadingRef.current = false;
+      setIsChatSwitching(false);
+    }
     setMessages(prev => [...prev, userMessage]);
     
     
@@ -2183,7 +2190,7 @@ const AIChat = ({ sharedMode = false }) => {
           'Authorization': `Bearer ${token}`
         },
         body: JSON.stringify({
-          chat_id: chatId,
+          chat_id: String(chatId),
           user_id: userName
         })
       });
@@ -2619,8 +2626,20 @@ const AIChat = ({ sharedMode = false }) => {
   useEffect(() => {
     if (!chatId || location.state?.conversationContext) return;
     setConversationContext(sessionStorage.getItem(`ai_chat_context:${chatId}`) || '');
-    try { setCourseScope(JSON.parse(sessionStorage.getItem(`ai_chat_course:${chatId}`) || 'null')); } catch { setCourseScope(null); }
   }, [chatId, location.state?.conversationContext]);
+
+  useEffect(() => {
+    let active = true;
+    setCourseScope(null);
+    if (chatId && !sharedMode) {
+      institution(`/tutor/${chatId}`).then(scope => {
+        if (active) setCourseScope(scope);
+      }).catch(error => {
+        if (active && error.status === 404) setCourseScope({ unavailable: true });
+      });
+    }
+    return () => { active = false; };
+  }, [chatId, sharedMode]);
 
   // Handle initialMessage from SearchHub or other sources
   useEffect(() => {
@@ -2958,6 +2977,7 @@ const AIChat = ({ sharedMode = false }) => {
         <div className="cb-bg-grain" />
         <div className="cb-bg-vignette" />
       </div>
+      <StudyContextBanner kind="chat" targetId={activeChatId || chatId} />
       <div className="ac-qb-topbar">
         <div className="ac-qb-topbar-left">
           <button
@@ -3334,7 +3354,13 @@ const AIChat = ({ sharedMode = false }) => {
         {/* Main Content */}
         <main className={`ac-main ${messages.length === 0 && !isChatSwitching ? 'empty-state' : ''}`} {...fileDropHandlers}>
           {dragActive && <div className="ac-file-drop-overlay" role="status"><strong>Drop files to attach</strong><span>Images, PDF, Word, or text files</span></div>}
-          {courseScope && <aside aria-label="Course context" style={{padding: '12px 20px'}}><strong>{courseScope.label}</strong><p>{courseScope.materials.length} published material references. Attach material content for source-specific answers.</p><details><summary>Course materials</summary><ul>{courseScope.materials.map(item => <li key={item.id}>{item.title}</li>)}</ul></details></aside>}
+          {courseScope && <aside className="ci-chat-sources" aria-label="Course context">
+            {courseScope.unavailable ? <p role="alert">This class or source is no longer available. Start a new chat to continue.</p> :
+              <details><summary>{courseScope.label} · {courseScope.materials.length ? `${courseScope.materials.length} class source${courseScope.materials.length === 1 ? '' : 's'}` : 'No published sources'}</summary>
+                <p>Your questions stay private. Course Tutor looks for relevant passages each time you ask.</p>
+                <ul>{courseScope.materials.map((title, index) => <li key={index}>{title}</li>)}</ul>
+              </details>}
+          </aside>}
           {historyError && <div role="alert"><p>{historyError}</p><button type="button" onClick={() => loadChatMessages(activeChatId)}>Retry loading conversation</button></div>}
           <div className="cb-tile-texture" aria-hidden />
           {/* Persistent vector background */}

@@ -3,7 +3,7 @@ import useCerbylCardMotion from '../hooks/useCerbylCardMotion';
 import { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
-  ChevronLeft, ChevronRight, FileText, Mic, Library, Search, X, User, Bell, Sparkles, Trash2, LogOut,
+  BookOpen, ChevronLeft, ChevronRight, FileText, Mic, Library, Search, X, User, Bell, Sparkles, Trash2, LogOut,
   History, MessageSquare, BarChart2, Layers, Network, Route, HelpCircle, Presentation, Users, Target, Trophy,
 } from 'lucide-react';
 import { API_URL } from '../config/api';
@@ -31,6 +31,7 @@ const MODULES = [
 const ALL_FEATURES = [
   { label: 'Dashboard', route: '/dashboard-cerbyl', keywords: 'home overview' },
   { label: 'Search Hub', route: '/search-hub', keywords: 'atlas explore command center' },
+  { label: 'Study workspace', route: '/study', keywords: 'syllabus CBSE papers chapters practice' },
   { label: 'AI Chat', route: '/ai-chat', keywords: 'tutor chat assistant' },
   { label: 'Context Hub', route: '/contexthub', keywords: 'documents vault textbooks curriculum' },
   { label: 'Notes', route: '/notes', keywords: 'notebook write' },
@@ -66,6 +67,7 @@ const ALL_FEATURES = [
 // alphabetically so no ordering implies priority between them.
 const FLAT_NAV_LINKS = [
   { label: 'Activity Timeline', route: '/activity-timeline', icon: <History size={16} /> },
+  { label: 'Study workspace', route: '/study', icon: <BookOpen size={16} /> },
   { label: 'AI Chat',           route: '/ai-chat',            icon: <MessageSquare size={16} /> },
   { label: 'Analytics',         route: '/analytics',          icon: <BarChart2 size={16} /> },
   { label: 'Flashcards',        route: '/flashcards',         icon: <Layers size={16} /> },

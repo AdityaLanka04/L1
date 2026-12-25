@@ -1,5 +1,5 @@
 import { institutionDate } from '../utils/institutionDate';
-import CerbylSidebar from '../components/CerbylSidebar';
+import InstitutionSidebar, { InstitutionMenuButton } from '../components/InstitutionSidebar';
 import useInstitutionSidebar from '../hooks/useInstitutionSidebar';
 import InstitutionNextStep from '../components/InstitutionNextStep';
 import SubmissionHistory from '../components/SubmissionHistory';
@@ -39,6 +39,7 @@ const STUDENT_TOOLS = [
   { label: 'Practice', sub: 'CLASS CHECKPOINTS', route: '/student/learning', icon: Target },
   { label: 'Study Library', sub: 'MATERIALS', route: '/student/library', icon: Library },
   { label: 'Progress', sub: 'CLASS OUTCOMES', route: '/student/learning?view=Progress', icon: TrendingUp },
+  { label: 'All tools', sub: 'PERSONAL WORKSPACE', route: '/student/tools', icon: Sparkles },
   { label: 'Flashcards', sub: 'RECALL', route: '/flashcards', icon: BookOpen },
   { label: 'Knowledge Map', sub: 'CONNECTIONS', route: '/knowledge-map', icon: CircleHelp },
 ];
@@ -292,13 +293,7 @@ function StudentDashboard() {
   const openStudentTool = async (label, route) => {
     if (label !== 'Course Tutor') { navigate(route); return; }
     if (!selectedSectionId) { navigate('/student/classes'); return; }
-    try {
-      const section = await apiRequest(`/institution/sections/${selectedSectionId}`);
-      const materials = section.materials || [];
-      const courseScope = { sectionId: selectedSectionId, label: `${section.course_code} · ${section.course_title}`, materials };
-      const conversationContext = `Course: ${courseScope.label}. Section: ${section.name}. Published course material references: ${materials.map(item => `${item.title} (${item.source_url || 'classroom file'})`).join('; ') || 'None available'}. These are references only; do not claim to have read material contents that were not supplied. Ask the student to provide the relevant material before source-specific answers.`;
-      navigate(route, { state: { courseScope, conversationContext } });
-    } catch { window.alert('Course context could not be loaded. Try opening Course Tutor again.'); }
+    navigate(`/student/learning?section=${selectedSectionId}&view=Study&tutor=1`);
   };
 
   if (state.status === 'loading') {
@@ -343,7 +338,7 @@ function StudentDashboard() {
         <div className="ci-bg-vignette" />
       </div>
 
-      <header className="ci-topbar">
+      <header className="ci-topbar"><InstitutionMenuButton open={sidebarOpen} onOpenChange={setSidebarOpen} />
         <div className="ci-tagline"><span>LEARNING,</span> TOGETHER</div>
         <div className="ci-context-meter">
           <span>Current term</span>
@@ -357,16 +352,11 @@ function StudentDashboard() {
         </div>
       </header>
 
-      <div className={`ci-shell ci-shell--standard-sidebar ${sidebarOpen ? '' : 'ci-shell--collapsed'}`}>
-        <CerbylSidebar
-          open={sidebarOpen} onOpenChange={setSidebarOpen} brandKicker="student"
-          displayName={data.user?.display_name || firstName} profilePhoto={data.user?.picture_url} initial={initials}
-          profileTo="/student/profile" profileSubtitle={`${courses.length} classes · ${data.summary.average_mastery}% mastery`} profileLabel="My profile"
-          onEditProfile={() => navigate('/student/profile')} editProfileLabel="Open my profile" editProfileText="Profile"
-          navigationLabel="Student tools"
-          quickLinks={STUDENT_TOOLS.slice(0, 3).map(({ label, route }) => ({ label, onClick: () => openStudentTool(label, route) }))}
-          workspaceLinks={[...STUDENT_TOOLS.slice(3).map(({ label, route }) => ({ label, onClick: () => navigate(route) })), { label: 'Sign out', onClick: signOutAndSwitch }]}
-        />
+      <div className={`cb-shell institution-shell ${sidebarOpen ? '' : 'cb-shell--collapsed'}`}>
+        <InstitutionSidebar role="student" open={sidebarOpen} onOpenChange={setSidebarOpen}
+          tools={STUDENT_TOOLS.map(({ label, route, icon: Icon }) => ({
+            label, icon: <Icon size={16} />, onClick: () => openStudentTool(label, route),
+          }))} />
 
         <main className="ci-main">
           <section className="ci-hero">

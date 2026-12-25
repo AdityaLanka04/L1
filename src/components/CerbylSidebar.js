@@ -18,7 +18,7 @@ function SidebarAction({ item, className, children, onActivate }) {
 // and pass `quickLinks`/`workspaceLinks` instead for the tiered B2B layout with
 // its profile avatar block and footer chip.
 export default function CerbylSidebar({
-  open, onOpenChange, brandKicker = 'Dashboard', displayName, profilePhoto,
+  open, onOpenChange, brandKicker = 'Dashboard', brandTo, displayName, profilePhoto,
   initial, profileSubtitle, profileTo, onProfile, profileLabel,
   onEditProfile, editProfileLabel = 'Edit profile picture', editProfileText = 'Edit PFP',
   quickLinks = [], workspaceLinks = [], links, navigationLabel = 'Dashboard navigation',
@@ -36,7 +36,7 @@ export default function CerbylSidebar({
       <div className="cb-tile-texture" aria-hidden="true" />
       {open ? <>
         <div className="cb-brand">
-          <span className="cb-brand-name"><SidebarBrandLink onClick={closeMobile} /></span>
+          <span className="cb-brand-name"><SidebarBrandLink to={brandTo} onClick={closeMobile} /></span>
           <span className="cb-brand-kicker">{brandKicker}</span>
           <button ref={collapseRef} className="cb-sidebar-collapse" type="button" onClick={() => onOpenChange(false)} title="Collapse" aria-label="Collapse dashboard sidebar" aria-expanded="true"><ChevronLeft size={12} /></button>
         </div>

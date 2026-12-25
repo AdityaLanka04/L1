@@ -13,6 +13,8 @@ from . import (
     communication,
     dashboards,
     materials,
+    pilot,
+    studio,
     profile,
 )
 
@@ -30,6 +32,8 @@ for _module in (
     materials,
     company,
     learning,
+    pilot,
+    studio,
     announcements,
     communication,
     profile,

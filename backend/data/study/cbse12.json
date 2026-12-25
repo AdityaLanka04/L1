@@ -1,0 +1,1002 @@
+{
+  "slug": "cbse12-2026-27",
+  "title": "CBSE Class 12",
+  "board": "CBSE",
+  "grade": "Class 12",
+  "academic_year": "2026–27",
+  "source_url": "https://cbseacademic.nic.in/curriculum_2027.html",
+  "subjects": [
+    {
+      "id": "physics",
+      "title": "Physics",
+      "source_url": "https://cbseacademic.nic.in/curriculum_2027.html",
+      "sample_url": "https://cbseacademic.nic.in/SQP_CLASSXII_2026-27.html",
+      "chapters": [
+        {
+          "id": "electric-charges-and-fields",
+          "title": "Electric Charges and Fields",
+          "unit": "Physics",
+          "unit_marks": null,
+          "topics": [
+            "Electric Charges and Fields"
+          ],
+          "assessment_note": "See the official syllabus for the detailed scope."
+        },
+        {
+          "id": "electrostatic-potential-and-capacitance",
+          "title": "Electrostatic Potential and Capacitance",
+          "unit": "Physics",
+          "unit_marks": null,
+          "topics": [
+            "Electrostatic Potential and Capacitance"
+          ],
+          "assessment_note": "See the official syllabus for the detailed scope."
+        },
+        {
+          "id": "current-electricity",
+          "title": "Current Electricity",
+          "unit": "Physics",
+          "unit_marks": null,
+          "topics": [
+            "Current Electricity"
+          ],
+          "assessment_note": "See the official syllabus for the detailed scope."
+        },
+        {
+          "id": "moving-charges-and-magnetism",
+          "title": "Moving Charges and Magnetism",
+          "unit": "Physics",
+          "unit_marks": null,
+          "topics": [
+            "Moving Charges and Magnetism"
+          ],
+          "assessment_note": "See the official syllabus for the detailed scope."
+        },
+        {
+          "id": "magnetism-and-matter",
+          "title": "Magnetism and Matter",
+          "unit": "Physics",
+          "unit_marks": null,
+          "topics": [
+            "Magnetism and Matter"
+          ],
+          "assessment_note": "See the official syllabus for the detailed scope."
+        },
+        {
+          "id": "electromagnetic-induction",
+          "title": "Electromagnetic Induction",
+          "unit": "Physics",
+          "unit_marks": null,
+          "topics": [
+            "Electromagnetic Induction"
+          ],
+          "assessment_note": "See the official syllabus for the detailed scope."
+        },
+        {
+          "id": "alternating-current",
+          "title": "Alternating Current",
+          "unit": "Physics",
+          "unit_marks": null,
+          "topics": [
+            "Alternating Current"
+          ],
+          "assessment_note": "See the official syllabus for the detailed scope."
+        },
+        {
+          "id": "electromagnetic-waves",
+          "title": "Electromagnetic Waves",
+          "unit": "Physics",
+          "unit_marks": null,
+          "topics": [
+            "Electromagnetic Waves"
+          ],
+          "assessment_note": "See the official syllabus for the detailed scope."
+        },
+        {
+          "id": "ray-optics-and-optical-instruments",
+          "title": "Ray Optics and Optical Instruments",
+          "unit": "Physics",
+          "unit_marks": null,
+          "topics": [
+            "Ray Optics and Optical Instruments"
+          ],
+          "assessment_note": "See the official syllabus for the detailed scope."
+        },
+        {
+          "id": "wave-optics",
+          "title": "Wave Optics",
+          "unit": "Physics",
+          "unit_marks": null,
+          "topics": [
+            "Wave Optics"
+          ],
+          "assessment_note": "See the official syllabus for the detailed scope."
+        },
+        {
+          "id": "dual-nature-of-radiation-and-matter",
+          "title": "Dual Nature of Radiation and Matter",
+          "unit": "Physics",
+          "unit_marks": null,
+          "topics": [
+            "Dual Nature of Radiation and Matter"
+          ],
+          "assessment_note": "See the official syllabus for the detailed scope."
+        },
+        {
+          "id": "atoms",
+          "title": "Atoms",
+          "unit": "Physics",
+          "unit_marks": null,
+          "topics": [
+            "Atoms"
+          ],
+          "assessment_note": "See the official syllabus for the detailed scope."
+        },
+        {
+          "id": "nuclei",
+          "title": "Nuclei",
+          "unit": "Physics",
+          "unit_marks": null,
+          "topics": [
+            "Nuclei"
+          ],
+          "assessment_note": "See the official syllabus for the detailed scope."
+        },
+        {
+          "id": "semiconductor-electronics",
+          "title": "Semiconductor Electronics",
+          "unit": "Physics",
+          "unit_marks": null,
+          "topics": [
+            "Semiconductor Electronics"
+          ],
+          "assessment_note": "See the official syllabus for the detailed scope."
+        }
+      ]
+    },
+    {
+      "id": "chemistry",
+      "title": "Chemistry",
+      "source_url": "https://cbseacademic.nic.in/curriculum_2027.html",
+      "sample_url": "https://cbseacademic.nic.in/SQP_CLASSXII_2026-27.html",
+      "chapters": [
+        {
+          "id": "solutions",
+          "title": "Solutions",
+          "unit": "Chemistry",
+          "unit_marks": null,
+          "topics": [
+            "Solutions"
+          ],
+          "assessment_note": "See the official syllabus for the detailed scope."
+        },
+        {
+          "id": "electrochemistry",
+          "title": "Electrochemistry",
+          "unit": "Chemistry",
+          "unit_marks": null,
+          "topics": [
+            "Electrochemistry"
+          ],
+          "assessment_note": "See the official syllabus for the detailed scope."
+        },
+        {
+          "id": "chemical-kinetics",
+          "title": "Chemical Kinetics",
+          "unit": "Chemistry",
+          "unit_marks": null,
+          "topics": [
+            "Chemical Kinetics"
+          ],
+          "assessment_note": "See the official syllabus for the detailed scope."
+        },
+        {
+          "id": "d-and-f-block-elements",
+          "title": "d- and f-Block Elements",
+          "unit": "Chemistry",
+          "unit_marks": null,
+          "topics": [
+            "d- and f-Block Elements"
+          ],
+          "assessment_note": "See the official syllabus for the detailed scope."
+        },
+        {
+          "id": "coordination-compounds",
+          "title": "Coordination Compounds",
+          "unit": "Chemistry",
+          "unit_marks": null,
+          "topics": [
+            "Coordination Compounds"
+          ],
+          "assessment_note": "See the official syllabus for the detailed scope."
+        },
+        {
+          "id": "haloalkanes-and-haloarenes",
+          "title": "Haloalkanes and Haloarenes",
+          "unit": "Chemistry",
+          "unit_marks": null,
+          "topics": [
+            "Haloalkanes and Haloarenes"
+          ],
+          "assessment_note": "See the official syllabus for the detailed scope."
+        },
+        {
+          "id": "alcohols-phenols-and-ethers",
+          "title": "Alcohols, Phenols and Ethers",
+          "unit": "Chemistry",
+          "unit_marks": null,
+          "topics": [
+            "Alcohols, Phenols and Ethers"
+          ],
+          "assessment_note": "See the official syllabus for the detailed scope."
+        },
+        {
+          "id": "aldehydes-ketones-and-carboxylic-acids",
+          "title": "Aldehydes, Ketones and Carboxylic Acids",
+          "unit": "Chemistry",
+          "unit_marks": null,
+          "topics": [
+            "Aldehydes, Ketones and Carboxylic Acids"
+          ],
+          "assessment_note": "See the official syllabus for the detailed scope."
+        },
+        {
+          "id": "amines",
+          "title": "Amines",
+          "unit": "Chemistry",
+          "unit_marks": null,
+          "topics": [
+            "Amines"
+          ],
+          "assessment_note": "See the official syllabus for the detailed scope."
+        },
+        {
+          "id": "biomolecules",
+          "title": "Biomolecules",
+          "unit": "Chemistry",
+          "unit_marks": null,
+          "topics": [
+            "Biomolecules"
+          ],
+          "assessment_note": "See the official syllabus for the detailed scope."
+        }
+      ]
+    },
+    {
+      "id": "biology",
+      "title": "Biology",
+      "source_url": "https://cbseacademic.nic.in/curriculum_2027.html",
+      "sample_url": "https://cbseacademic.nic.in/SQP_CLASSXII_2026-27.html",
+      "chapters": [
+        {
+          "id": "sexual-reproduction-in-flowering-plants",
+          "title": "Sexual Reproduction in Flowering Plants",
+          "unit": "Biology",
+          "unit_marks": null,
+          "topics": [
+            "Sexual Reproduction in Flowering Plants"
+          ],
+          "assessment_note": "See the official syllabus for the detailed scope."
+        },
+        {
+          "id": "human-reproduction",
+          "title": "Human Reproduction",
+          "unit": "Biology",
+          "unit_marks": null,
+          "topics": [
+            "Human Reproduction"
+          ],
+          "assessment_note": "See the official syllabus for the detailed scope."
+        },
+        {
+          "id": "reproductive-health",
+          "title": "Reproductive Health",
+          "unit": "Biology",
+          "unit_marks": null,
+          "topics": [
+            "Reproductive Health"
+          ],
+          "assessment_note": "See the official syllabus for the detailed scope."
+        },
+        {
+          "id": "principles-of-inheritance-and-variation",
+          "title": "Principles of Inheritance and Variation",
+          "unit": "Biology",
+          "unit_marks": null,
+          "topics": [
+            "Principles of Inheritance and Variation"
+          ],
+          "assessment_note": "See the official syllabus for the detailed scope."
+        },
+        {
+          "id": "molecular-basis-of-inheritance",
+          "title": "Molecular Basis of Inheritance",
+          "unit": "Biology",
+          "unit_marks": null,
+          "topics": [
+            "Molecular Basis of Inheritance"
+          ],
+          "assessment_note": "See the official syllabus for the detailed scope."
+        },
+        {
+          "id": "evolution",
+          "title": "Evolution",
+          "unit": "Biology",
+          "unit_marks": null,
+          "topics": [
+            "Evolution"
+          ],
+          "assessment_note": "See the official syllabus for the detailed scope."
+        },
+        {
+          "id": "human-health-and-disease",
+          "title": "Human Health and Disease",
+          "unit": "Biology",
+          "unit_marks": null,
+          "topics": [
+            "Human Health and Disease"
+          ],
+          "assessment_note": "See the official syllabus for the detailed scope."
+        },
+        {
+          "id": "microbes-in-human-welfare",
+          "title": "Microbes in Human Welfare",
+          "unit": "Biology",
+          "unit_marks": null,
+          "topics": [
+            "Microbes in Human Welfare"
+          ],
+          "assessment_note": "See the official syllabus for the detailed scope."
+        },
+        {
+          "id": "biotechnology-principles-and-processes",
+          "title": "Biotechnology: Principles and Processes",
+          "unit": "Biology",
+          "unit_marks": null,
+          "topics": [
+            "Biotechnology: Principles and Processes"
+          ],
+          "assessment_note": "See the official syllabus for the detailed scope."
+        },
+        {
+          "id": "biotechnology-and-its-applications",
+          "title": "Biotechnology and Its Applications",
+          "unit": "Biology",
+          "unit_marks": null,
+          "topics": [
+            "Biotechnology and Its Applications"
+          ],
+          "assessment_note": "See the official syllabus for the detailed scope."
+        },
+        {
+          "id": "organisms-and-populations",
+          "title": "Organisms and Populations",
+          "unit": "Biology",
+          "unit_marks": null,
+          "topics": [
+            "Organisms and Populations"
+          ],
+          "assessment_note": "See the official syllabus for the detailed scope."
+        },
+        {
+          "id": "ecosystem",
+          "title": "Ecosystem",
+          "unit": "Biology",
+          "unit_marks": null,
+          "topics": [
+            "Ecosystem"
+          ],
+          "assessment_note": "See the official syllabus for the detailed scope."
+        },
+        {
+          "id": "biodiversity-and-conservation",
+          "title": "Biodiversity and Conservation",
+          "unit": "Biology",
+          "unit_marks": null,
+          "topics": [
+            "Biodiversity and Conservation"
+          ],
+          "assessment_note": "See the official syllabus for the detailed scope."
+        }
+      ]
+    },
+    {
+      "id": "mathematics",
+      "title": "Mathematics",
+      "source_url": "https://cbseacademic.nic.in/curriculum_2027.html",
+      "sample_url": "https://cbseacademic.nic.in/SQP_CLASSXII_2026-27.html",
+      "chapters": [
+        {
+          "id": "relations-and-functions",
+          "title": "Relations and Functions",
+          "unit": "Mathematics",
+          "unit_marks": null,
+          "topics": [
+            "Relations and Functions"
+          ],
+          "assessment_note": "See the official syllabus for the detailed scope."
+        },
+        {
+          "id": "inverse-trigonometric-functions",
+          "title": "Inverse Trigonometric Functions",
+          "unit": "Mathematics",
+          "unit_marks": null,
+          "topics": [
+            "Inverse Trigonometric Functions"
+          ],
+          "assessment_note": "See the official syllabus for the detailed scope."
+        },
+        {
+          "id": "matrices",
+          "title": "Matrices",
+          "unit": "Mathematics",
+          "unit_marks": null,
+          "topics": [
+            "Matrices"
+          ],
+          "assessment_note": "See the official syllabus for the detailed scope."
+        },
+        {
+          "id": "determinants",
+          "title": "Determinants",
+          "unit": "Mathematics",
+          "unit_marks": null,
+          "topics": [
+            "Determinants"
+          ],
+          "assessment_note": "See the official syllabus for the detailed scope."
+        },
+        {
+          "id": "continuity-and-differentiability",
+          "title": "Continuity and Differentiability",
+          "unit": "Mathematics",
+          "unit_marks": null,
+          "topics": [
+            "Continuity and Differentiability"
+          ],
+          "assessment_note": "See the official syllabus for the detailed scope."
+        },
+        {
+          "id": "applications-of-derivatives",
+          "title": "Applications of Derivatives",
+          "unit": "Mathematics",
+          "unit_marks": null,
+          "topics": [
+            "Applications of Derivatives"
+          ],
+          "assessment_note": "See the official syllabus for the detailed scope."
+        },
+        {
+          "id": "integrals",
+          "title": "Integrals",
+          "unit": "Mathematics",
+          "unit_marks": null,
+          "topics": [
+            "Integrals"
+          ],
+          "assessment_note": "See the official syllabus for the detailed scope."
+        },
+        {
+          "id": "applications-of-integrals",
+          "title": "Applications of Integrals",
+          "unit": "Mathematics",
+          "unit_marks": null,
+          "topics": [
+            "Applications of Integrals"
+          ],
+          "assessment_note": "See the official syllabus for the detailed scope."
+        },
+        {
+          "id": "differential-equations",
+          "title": "Differential Equations",
+          "unit": "Mathematics",
+          "unit_marks": null,
+          "topics": [
+            "Differential Equations"
+          ],
+          "assessment_note": "See the official syllabus for the detailed scope."
+        },
+        {
+          "id": "vectors",
+          "title": "Vectors",
+          "unit": "Mathematics",
+          "unit_marks": null,
+          "topics": [
+            "Vectors"
+          ],
+          "assessment_note": "See the official syllabus for the detailed scope."
+        },
+        {
+          "id": "three-dimensional-geometry",
+          "title": "Three-dimensional Geometry",
+          "unit": "Mathematics",
+          "unit_marks": null,
+          "topics": [
+            "Three-dimensional Geometry"
+          ],
+          "assessment_note": "See the official syllabus for the detailed scope."
+        },
+        {
+          "id": "linear-programming",
+          "title": "Linear Programming",
+          "unit": "Mathematics",
+          "unit_marks": null,
+          "topics": [
+            "Linear Programming"
+          ],
+          "assessment_note": "See the official syllabus for the detailed scope."
+        },
+        {
+          "id": "probability",
+          "title": "Probability",
+          "unit": "Mathematics",
+          "unit_marks": null,
+          "topics": [
+            "Probability"
+          ],
+          "assessment_note": "See the official syllabus for the detailed scope."
+        }
+      ]
+    },
+    {
+      "id": "english-core",
+      "title": "English Core",
+      "source_url": "https://cbseacademic.nic.in/curriculum_2027.html",
+      "sample_url": "https://cbseacademic.nic.in/SQP_CLASSXII_2026-27.html",
+      "chapters": [
+        {
+          "id": "reading-comprehension",
+          "title": "Reading Comprehension",
+          "unit": "English Core",
+          "unit_marks": null,
+          "topics": [
+            "Reading Comprehension"
+          ],
+          "assessment_note": "See the official syllabus for the detailed scope."
+        },
+        {
+          "id": "creative-writing-skills",
+          "title": "Creative Writing Skills",
+          "unit": "English Core",
+          "unit_marks": null,
+          "topics": [
+            "Creative Writing Skills"
+          ],
+          "assessment_note": "See the official syllabus for the detailed scope."
+        },
+        {
+          "id": "flamingo-prose-and-poetry",
+          "title": "Flamingo: Prose and Poetry",
+          "unit": "English Core",
+          "unit_marks": null,
+          "topics": [
+            "Flamingo: Prose and Poetry"
+          ],
+          "assessment_note": "See the official syllabus for the detailed scope."
+        },
+        {
+          "id": "vistas-supplementary-reading",
+          "title": "Vistas: Supplementary Reading",
+          "unit": "English Core",
+          "unit_marks": null,
+          "topics": [
+            "Vistas: Supplementary Reading"
+          ],
+          "assessment_note": "See the official syllabus for the detailed scope."
+        }
+      ]
+    },
+    {
+      "id": "accountancy",
+      "title": "Accountancy",
+      "source_url": "https://cbseacademic.nic.in/curriculum_2027.html",
+      "sample_url": "https://cbseacademic.nic.in/SQP_CLASSXII_2026-27.html",
+      "chapters": [
+        {
+          "id": "partnership-fundamentals",
+          "title": "Partnership Fundamentals",
+          "unit": "Accountancy",
+          "unit_marks": null,
+          "topics": [
+            "Partnership Fundamentals"
+          ],
+          "assessment_note": "See the official syllabus for the detailed scope."
+        },
+        {
+          "id": "admission-of-a-partner",
+          "title": "Admission of a Partner",
+          "unit": "Accountancy",
+          "unit_marks": null,
+          "topics": [
+            "Admission of a Partner"
+          ],
+          "assessment_note": "See the official syllabus for the detailed scope."
+        },
+        {
+          "id": "retirement-or-death-of-a-partner",
+          "title": "Retirement or Death of a Partner",
+          "unit": "Accountancy",
+          "unit_marks": null,
+          "topics": [
+            "Retirement or Death of a Partner"
+          ],
+          "assessment_note": "See the official syllabus for the detailed scope."
+        },
+        {
+          "id": "dissolution-of-partnership",
+          "title": "Dissolution of Partnership",
+          "unit": "Accountancy",
+          "unit_marks": null,
+          "topics": [
+            "Dissolution of Partnership"
+          ],
+          "assessment_note": "See the official syllabus for the detailed scope."
+        },
+        {
+          "id": "accounting-for-share-capital",
+          "title": "Accounting for Share Capital",
+          "unit": "Accountancy",
+          "unit_marks": null,
+          "topics": [
+            "Accounting for Share Capital"
+          ],
+          "assessment_note": "See the official syllabus for the detailed scope."
+        },
+        {
+          "id": "debentures",
+          "title": "Debentures",
+          "unit": "Accountancy",
+          "unit_marks": null,
+          "topics": [
+            "Debentures"
+          ],
+          "assessment_note": "See the official syllabus for the detailed scope."
+        },
+        {
+          "id": "financial-statement-analysis",
+          "title": "Financial Statement Analysis",
+          "unit": "Accountancy",
+          "unit_marks": null,
+          "topics": [
+            "Financial Statement Analysis"
+          ],
+          "assessment_note": "See the official syllabus for the detailed scope."
+        },
+        {
+          "id": "accounting-ratios",
+          "title": "Accounting Ratios",
+          "unit": "Accountancy",
+          "unit_marks": null,
+          "topics": [
+            "Accounting Ratios"
+          ],
+          "assessment_note": "See the official syllabus for the detailed scope."
+        },
+        {
+          "id": "cash-flow-statement",
+          "title": "Cash Flow Statement",
+          "unit": "Accountancy",
+          "unit_marks": null,
+          "topics": [
+            "Cash Flow Statement"
+          ],
+          "assessment_note": "See the official syllabus for the detailed scope."
+        },
+        {
+          "id": "computerised-accounting",
+          "title": "Computerised Accounting",
+          "unit": "Accountancy",
+          "unit_marks": null,
+          "topics": [
+            "Computerised Accounting"
+          ],
+          "assessment_note": "See the official syllabus for the detailed scope."
+        }
+      ]
+    },
+    {
+      "id": "business-studies",
+      "title": "Business Studies",
+      "source_url": "https://cbseacademic.nic.in/curriculum_2027.html",
+      "sample_url": "https://cbseacademic.nic.in/SQP_CLASSXII_2026-27.html",
+      "chapters": [
+        {
+          "id": "nature-and-significance-of-management",
+          "title": "Nature and Significance of Management",
+          "unit": "Business Studies",
+          "unit_marks": null,
+          "topics": [
+            "Nature and Significance of Management"
+          ],
+          "assessment_note": "See the official syllabus for the detailed scope."
+        },
+        {
+          "id": "principles-of-management",
+          "title": "Principles of Management",
+          "unit": "Business Studies",
+          "unit_marks": null,
+          "topics": [
+            "Principles of Management"
+          ],
+          "assessment_note": "See the official syllabus for the detailed scope."
+        },
+        {
+          "id": "business-environment",
+          "title": "Business Environment",
+          "unit": "Business Studies",
+          "unit_marks": null,
+          "topics": [
+            "Business Environment"
+          ],
+          "assessment_note": "See the official syllabus for the detailed scope."
+        },
+        {
+          "id": "planning",
+          "title": "Planning",
+          "unit": "Business Studies",
+          "unit_marks": null,
+          "topics": [
+            "Planning"
+          ],
+          "assessment_note": "See the official syllabus for the detailed scope."
+        },
+        {
+          "id": "organising",
+          "title": "Organising",
+          "unit": "Business Studies",
+          "unit_marks": null,
+          "topics": [
+            "Organising"
+          ],
+          "assessment_note": "See the official syllabus for the detailed scope."
+        },
+        {
+          "id": "staffing",
+          "title": "Staffing",
+          "unit": "Business Studies",
+          "unit_marks": null,
+          "topics": [
+            "Staffing"
+          ],
+          "assessment_note": "See the official syllabus for the detailed scope."
+        },
+        {
+          "id": "directing",
+          "title": "Directing",
+          "unit": "Business Studies",
+          "unit_marks": null,
+          "topics": [
+            "Directing"
+          ],
+          "assessment_note": "See the official syllabus for the detailed scope."
+        },
+        {
+          "id": "controlling",
+          "title": "Controlling",
+          "unit": "Business Studies",
+          "unit_marks": null,
+          "topics": [
+            "Controlling"
+          ],
+          "assessment_note": "See the official syllabus for the detailed scope."
+        },
+        {
+          "id": "financial-management",
+          "title": "Financial Management",
+          "unit": "Business Studies",
+          "unit_marks": null,
+          "topics": [
+            "Financial Management"
+          ],
+          "assessment_note": "See the official syllabus for the detailed scope."
+        },
+        {
+          "id": "financial-markets",
+          "title": "Financial Markets",
+          "unit": "Business Studies",
+          "unit_marks": null,
+          "topics": [
+            "Financial Markets"
+          ],
+          "assessment_note": "See the official syllabus for the detailed scope."
+        },
+        {
+          "id": "marketing-management",
+          "title": "Marketing Management",
+          "unit": "Business Studies",
+          "unit_marks": null,
+          "topics": [
+            "Marketing Management"
+          ],
+          "assessment_note": "See the official syllabus for the detailed scope."
+        },
+        {
+          "id": "consumer-protection",
+          "title": "Consumer Protection",
+          "unit": "Business Studies",
+          "unit_marks": null,
+          "topics": [
+            "Consumer Protection"
+          ],
+          "assessment_note": "See the official syllabus for the detailed scope."
+        }
+      ]
+    },
+    {
+      "id": "economics",
+      "title": "Economics",
+      "source_url": "https://cbseacademic.nic.in/curriculum_2027.html",
+      "sample_url": "https://cbseacademic.nic.in/SQP_CLASSXII_2026-27.html",
+      "chapters": [
+        {
+          "id": "national-income-and-related-aggregates",
+          "title": "National Income and Related Aggregates",
+          "unit": "Economics",
+          "unit_marks": null,
+          "topics": [
+            "National Income and Related Aggregates"
+          ],
+          "assessment_note": "See the official syllabus for the detailed scope."
+        },
+        {
+          "id": "money-and-banking",
+          "title": "Money and Banking",
+          "unit": "Economics",
+          "unit_marks": null,
+          "topics": [
+            "Money and Banking"
+          ],
+          "assessment_note": "See the official syllabus for the detailed scope."
+        },
+        {
+          "id": "determination-of-income-and-employment",
+          "title": "Determination of Income and Employment",
+          "unit": "Economics",
+          "unit_marks": null,
+          "topics": [
+            "Determination of Income and Employment"
+          ],
+          "assessment_note": "See the official syllabus for the detailed scope."
+        },
+        {
+          "id": "government-budget",
+          "title": "Government Budget",
+          "unit": "Economics",
+          "unit_marks": null,
+          "topics": [
+            "Government Budget"
+          ],
+          "assessment_note": "See the official syllabus for the detailed scope."
+        },
+        {
+          "id": "balance-of-payments",
+          "title": "Balance of Payments",
+          "unit": "Economics",
+          "unit_marks": null,
+          "topics": [
+            "Balance of Payments"
+          ],
+          "assessment_note": "See the official syllabus for the detailed scope."
+        },
+        {
+          "id": "development-experience-and-economic-reforms",
+          "title": "Development Experience and Economic Reforms",
+          "unit": "Economics",
+          "unit_marks": null,
+          "topics": [
+            "Development Experience and Economic Reforms"
+          ],
+          "assessment_note": "See the official syllabus for the detailed scope."
+        },
+        {
+          "id": "current-challenges-facing-the-indian-economy",
+          "title": "Current Challenges Facing the Indian Economy",
+          "unit": "Economics",
+          "unit_marks": null,
+          "topics": [
+            "Current Challenges Facing the Indian Economy"
+          ],
+          "assessment_note": "See the official syllabus for the detailed scope."
+        },
+        {
+          "id": "comparing-india-and-its-neighbours",
+          "title": "Comparing India and Its Neighbours",
+          "unit": "Economics",
+          "unit_marks": null,
+          "topics": [
+            "Comparing India and Its Neighbours"
+          ],
+          "assessment_note": "See the official syllabus for the detailed scope."
+        }
+      ]
+    },
+    {
+      "id": "political-science",
+      "title": "Political Science",
+      "source_url": "https://cbseacademic.nic.in/curriculum_2027.html",
+      "sample_url": "https://cbseacademic.nic.in/SQP_CLASSXII_2026-27.html",
+      "chapters": [
+        {
+          "id": "contemporary-world-politics",
+          "title": "Contemporary World Politics",
+          "unit": "Political Science",
+          "unit_marks": null,
+          "topics": [
+            "Contemporary World Politics"
+          ],
+          "assessment_note": "See the official syllabus for the detailed scope."
+        },
+        {
+          "id": "the-end-of-bipolarity",
+          "title": "The End of Bipolarity",
+          "unit": "Political Science",
+          "unit_marks": null,
+          "topics": [
+            "The End of Bipolarity"
+          ],
+          "assessment_note": "See the official syllabus for the detailed scope."
+        },
+        {
+          "id": "contemporary-centres-of-power",
+          "title": "Contemporary Centres of Power",
+          "unit": "Political Science",
+          "unit_marks": null,
+          "topics": [
+            "Contemporary Centres of Power"
+          ],
+          "assessment_note": "See the official syllabus for the detailed scope."
+        },
+        {
+          "id": "contemporary-south-asia",
+          "title": "Contemporary South Asia",
+          "unit": "Political Science",
+          "unit_marks": null,
+          "topics": [
+            "Contemporary South Asia"
+          ],
+          "assessment_note": "See the official syllabus for the detailed scope."
+        },
+        {
+          "id": "international-organisations",
+          "title": "International Organisations",
+          "unit": "Political Science",
+          "unit_marks": null,
+          "topics": [
+            "International Organisations"
+          ],
+          "assessment_note": "See the official syllabus for the detailed scope."
+        },
+        {
+          "id": "security-and-the-environment",
+          "title": "Security and the Environment",
+          "unit": "Political Science",
+          "unit_marks": null,
+          "topics": [
+            "Security and the Environment"
+          ],
+          "assessment_note": "See the official syllabus for the detailed scope."
+        },
+        {
+          "id": "globalisation",
+          "title": "Globalisation",
+          "unit": "Political Science",
+          "unit_marks": null,
+          "topics": [
+            "Globalisation"
+          ],
+          "assessment_note": "See the official syllabus for the detailed scope."
+        },
+        {
+          "id": "politics-in-india-since-independence",
+          "title": "Politics in India Since Independence",
+          "unit": "Political Science",
+          "unit_marks": null,
+          "topics": [
+            "Politics in India Since Independence"
+          ],
+          "assessment_note": "See the official syllabus for the detailed scope."
+        }
+      ]
+    }
+  ]
+}

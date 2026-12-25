@@ -2,9 +2,11 @@ import { ArrowRight, Check, Clock3 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
 const taskLabels = {
+  study: { type: 'Study assignment', action: 'Open study assignment' },
   assignment: { type: 'Assignment', action: 'Open assignment' },
   lesson: { type: 'Lesson', action: 'Read lesson' },
   checkpoint: { type: 'Practice', action: 'Start practice' },
+  retry: { type: 'Practice review', action: 'Retry missed questions' },
   followup: { type: 'Teacher request', action: 'View teacher request' },
 };
 

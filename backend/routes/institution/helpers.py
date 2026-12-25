@@ -79,6 +79,18 @@ def _snapshot_submission(db, submission, actor_id, event):
         }))
 
 
+def _file_section(db, section_id, user):
+    """Owners can inspect class files without gaining teaching permissions."""
+    owned = db.query(models.ClassSection).join(models.Course).join(
+        models.OrganizationMembership, models.OrganizationMembership.organization_id == models.Course.organization_id,
+    ).join(models.Organization, models.Organization.id == models.Course.organization_id).filter(
+        models.ClassSection.id == section_id, models.ClassSection.status == "active",
+        models.Organization.status == "active", models.OrganizationMembership.user_id == user.id,
+        models.OrganizationMembership.status == "active", models.OrganizationMembership.role == "owner",
+    ).first()
+    return owned or _accessible_section(db, section_id, user)
+
+
 def _accessible_section(
     db: Session,
     section_id: int,

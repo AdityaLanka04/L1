@@ -1,3 +1,4 @@
+import StudyContextBanner from "../components/StudyContextBanner";
 import SidebarBrandLink from '../components/SidebarBrandLink';
 import { htmlToBlocks, blocksToHtml, markdownToNoteHtml } from '../utils/noteContent';
 import useUnsavedChanges from '../hooks/useUnsavedChanges';
@@ -718,6 +719,7 @@ const NotesRedesign = ({ sharedMode = false }) => {
     try {
       
       const result = await noteAgentService.invoke(action, {
+        studyNoteId: selectedNote?.id,
         userId: userName,
         content: selectedText,
         tone: aiAssistTone,
@@ -874,6 +876,7 @@ const NotesRedesign = ({ sharedMode = false }) => {
 
     try {
       const result = await noteAgentService.invoke('explain', {
+        studyNoteId: selectedNote?.id,
         userId: userName,
         content: selectedText,
         context: noteContent,
@@ -925,6 +928,7 @@ const NotesRedesign = ({ sharedMode = false }) => {
       
       
       const result = await noteAgentService.invoke(agentAction, {
+        studyNoteId: selectedNote?.id,
         userId: userName,
         content: selectedText,
         topic: selectedText,
@@ -1632,6 +1636,7 @@ const NotesRedesign = ({ sharedMode = false }) => {
     setTailoringWeakSpot(true);
     try {
       const result = await noteAgentService.invoke('weak_spot', {
+        studyNoteId: selectedNote?.id,
         userId: userName,
         topic: noteTitle,
         content: noteContent,
@@ -2164,6 +2169,7 @@ const NotesRedesign = ({ sharedMode = false }) => {
 
       
       const result = await noteAgentService.invoke(actionType, {
+        studyNoteId: selectedNote?.id,
         userId: userName,
         topic: aiPrompt,
         content: aiPrompt,
@@ -2216,6 +2222,7 @@ const NotesRedesign = ({ sharedMode = false }) => {
       
       
       const result = await noteAgentService.invoke(agentAction, {
+        studyNoteId: selectedNote?.id,
         userId: userName,
         topic: aiPrompt || "Generate content",
         content: aiPrompt || "Generate content",
@@ -2337,6 +2344,7 @@ const NotesRedesign = ({ sharedMode = false }) => {
       
       // Use the note agent service for voice transcription processing
       const result = await noteAgentService.invoke('generate', {
+        studyNoteId: selectedNote?.id,
         userId: userName,
         topic: transcript,
         content: transcript,
@@ -2426,6 +2434,7 @@ const NotesRedesign = ({ sharedMode = false }) => {
 
       // Use the note agent service
       const result = await noteAgentService.invoke(agentAction, {
+        studyNoteId: selectedNote?.id,
         userId: userName,
         content: textToProcess || selectedText,
         topic: textToProcess || selectedText,
@@ -2890,6 +2899,7 @@ const NotesRedesign = ({ sharedMode = false }) => {
           { icon: Home, label: 'Dashboard', path: '/dashboard-cerbyl' },
         ]}
       >
+      {!isSharedContent && <StudyContextBanner kind="note" targetId={selectedNote?.id || noteId} />}
       {/* Body - Shared sidebar + editor content */}
       <div className="nr-body">
         {selectedNote ? (

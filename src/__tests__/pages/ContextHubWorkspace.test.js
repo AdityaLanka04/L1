@@ -65,8 +65,8 @@ describe('ContextHubWorkspace', () => {
     expect(container.querySelector('.cxh-root.with-social-chrome')).toBeInTheDocument();
     expect(container.querySelector('.shc-shell')).toBeInTheDocument();
     expect(container.querySelector('.shc-sidebar')).toBeInTheDocument();
-    expect(container.querySelector('.shc-main > .cb-tile-texture')).toBeInTheDocument();
-    expect(container.querySelector('.cxh-main')).toBeInTheDocument();
+    expect(container.querySelector('main.shc-main .cb-tile-texture')).toBeInTheDocument();
+    expect(container.querySelector('main.shc-main .cxh-main')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Collapse Social Hub sidebar/i })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Social Hub' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Dashboard' })).toBeInTheDocument();

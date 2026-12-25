@@ -1885,6 +1885,9 @@ def register_question_bank_api(app, unified_ai, get_db_func):
                 "already_completed": already_completed
             }
 
+        except HTTPException:
+            db.rollback()
+            raise
         except Exception as e:
             logger.error(f"Error submitting answers: {e}")
             db.rollback()

@@ -251,7 +251,7 @@ def get_student_dashboard(
                 "mastery_percent": weakest_course["mastery_percent"],
                 "target_percent": min(100, weakest_course["mastery_percent"] + 12),
                 "duration_minutes": 24,
-                "route": "/questions",
+                "route": f"/student/learning?section={weakest_course['section_id']}&view=Checkpoints",
             }
             if weakest_course
             else None
@@ -321,6 +321,11 @@ def get_educator_dashboard(
                 "course_code": section.course.code,
                 "course_title": section.course.title,
                 "students": enrollment_count,
+                "schedule": section.schedule_text,
+                "organization_id": section.course.organization_id,
+                "room": section.room,
+                "pending_reviews": [],
+                "late_students": [],
                 "average_mastery": average_mastery,
                 "on_track_percent": round(
                     100
@@ -359,6 +364,12 @@ def get_educator_dashboard(
                 if assignment.due_at and assignment.due_at < now.replace(tzinfo=None) and (not submission or submission.status not in {"submitted", "graded"}):
                     missing += 1
 
+            if missing:
+                class_health[-1]["late_students"].append({
+                    "student_id": enrollment.student_id,
+                    "student_name": _display_name(enrollment.student),
+                    "missing": missing,
+                })
             has_grade = any(s.student_id == enrollment.student_id and s.status == "graded" for a in section.assignments for s in a.submissions)
             if missing or (has_grade and enrollment.mastery_percent < 65):
                 if has_grade and enrollment.mastery_percent < 55:
@@ -371,6 +382,7 @@ def get_educator_dashboard(
                     {
                         "student_id": enrollment.student_id,
                         "student_name": _display_name(enrollment.student),
+                        "section_id": section.id,
                         "course_code": section.course.code,
                         "signal": signal,
                         "mastery_percent": enrollment.mastery_percent,
@@ -379,28 +391,29 @@ def get_educator_dashboard(
                     }
                 )
 
+        enrolled_ids = {row.student_id for row in active_enrollments}
         for assignment in section.assignments:
             if assignment.status != "published":
                 continue
-            graded = sum(
-                1 for row in assignment.submissions if row.status == "graded"
-            )
-            submitted = sum(
-                1
-                for row in assignment.submissions
-                if row.status in {"submitted", "graded"}
-            )
+            submitted = sum(1 for row in assignment.submissions
+                            if row.student_id in enrolled_ids and row.status in {"submitted", "graded"})
+            pending = sum(1 for row in assignment.submissions
+                          if row.student_id in enrolled_ids and row.status == "submitted")
             review_workload.append(
                 {
                     "assignment_id": assignment.id,
+                    "section_id": section.id,
+                    "section_name": section.name,
                     "title": assignment.title,
                     "course_code": section.course.code,
                     "submitted": submitted,
                     "total_students": enrollment_count,
-                    "needs_review": max(0, submitted - graded),
+                    "needs_review": pending,
                     "due_at": assignment.due_at,
                 }
             )
+            if pending:
+                class_health[-1]["pending_reviews"].append(review_workload[-1])
 
     attention_queue.sort(
         key=lambda item: (item["mastery_percent"], -item["progress_percent"])

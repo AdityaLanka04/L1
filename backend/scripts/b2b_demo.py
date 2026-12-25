@@ -1,19 +1,29 @@
-"""Isolated local B2B demo: real institution routes, separate SQLite DB, no AI calls.
+"""Isolated local B2B demo: real institution routes and a separate SQLite DB.
 Run: python backend/scripts/b2b_demo.py --build-dir /tmp/cerbyl-b2b-build
-Never points at the deployment DATABASE_URL or reads environment files.
+Use --tools for personal tools. --enable-ai also enables configured provider keys and a local worker.
 """
 import argparse
 import json
 import os
 import secrets
 import sys
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-LOCAL = ROOT / '.local' / 'b2b-demo'
+LOCAL = Path(os.environ.get('CERBYL_B2B_DEMO_DIR', ROOT / '.local' / 'b2b-demo')).resolve()
 LOCAL.mkdir(parents=True, exist_ok=True)
 os.chmod(LOCAL, 0o700)
+ENABLE_AI = '--enable-ai' in sys.argv
+TOOLS = ENABLE_AI or '--tools' in sys.argv
+if ENABLE_AI:
+    from dotenv import dotenv_values
+    for path in (ROOT / '.env', ROOT / 'backend/.env', ROOT / 'backend/.env.ai.local'):
+        for key, value in dotenv_values(path).items():
+            if value and key.startswith(('GROQ_', 'GOOGLE_GENERATIVE_AI_', 'GEMINI_', 'OPENAI_', 'MISTRAL_', 'CEREBRAS_')) and 'KEY' in key:
+                os.environ[key] = value
+os.environ['REDIS_URL'] = 'redis://127.0.0.1:6388/0'
+os.environ['AI_JOB_QUEUE_NAME'] = 'cerbyl:b2b-local:' + LOCAL.name
 os.environ['CERBYL_NO_ENV_FILES'] = '1'
 os.environ['DATABASE_URL'] = 'sqlite:///' + str(LOCAL / 'classroom.db')
 os.environ['STORAGE_TYPE'] = 'local'
@@ -39,16 +49,82 @@ from services.auth_tokens import create_user_access_token
 
 CREDENTIALS = LOCAL / 'credentials.json'
 
+def upgrade_demo_schema():
+    # create_all skips existing tables in older, persistent SQLite demos.
+    with engine.begin() as conn:
+        conn.exec_driver_sql("BEGIN IMMEDIATE")
+        for table, fields in (
+            ("reminders", (
+                ("timezone_name", "VARCHAR(64)"),
+                ("due_at_utc", "DATETIME"), ("notify_at_utc", "DATETIME"),
+            )),
+            ("learning_checkpoints", (
+                ("material_id", "INTEGER REFERENCES course_materials(id) ON DELETE SET NULL"),
+                ("due_at", "DATETIME"), ("written_prompt", "TEXT"), ("written_rubric", "TEXT"),
+                ("launch_key", "VARCHAR(36)"),
+            )),
+            ("checkpoint_attempts", (
+                ("written_response", "TEXT"), ("estimate_job_id", "INTEGER REFERENCES ai_jobs(id) ON DELETE SET NULL"),
+            )),
+        ):
+            existing = {row[1] for row in conn.exec_driver_sql(f"PRAGMA table_info({table})")}
+            for name, definition in fields:
+                if name not in existing:
+                    conn.exec_driver_sql(f"ALTER TABLE {table} ADD COLUMN {name} {definition}")
+        conn.exec_driver_sql("CREATE INDEX IF NOT EXISTS ix_reminders_notify_at_utc ON reminders(notify_at_utc)")
+        conn.exec_driver_sql("CREATE UNIQUE INDEX IF NOT EXISTS uq_checkpoint_launch ON learning_checkpoints(section_id, launch_key)")
+        columns = {row[1] for row in conn.exec_driver_sql("PRAGMA table_info(notifications)")}
+        for name, definition in (
+            ("source_id", "INTEGER"),
+            ("occurrence_key", "VARCHAR(160)"),
+            ("due_at", "DATETIME"),
+            ("action_url", "VARCHAR(500)"),
+            ("cancelled", "BOOLEAN NOT NULL DEFAULT 0"),
+        ):
+            if name not in columns:
+                conn.exec_driver_sql(f"ALTER TABLE notifications ADD COLUMN {name} {definition}")
+        conn.exec_driver_sql("CREATE INDEX IF NOT EXISTS ix_notifications_source_id ON notifications(source_id)")
+        if "occurrence_key" not in columns:
+            conn.exec_driver_sql("CREATE UNIQUE INDEX uq_notifications_occurrence_key ON notifications(occurrence_key)")
+
 def seed():
     Base.metadata.create_all(engine)
+    upgrade_demo_schema()
+    if TOOLS:
+        from services.study import seed_catalog
+        import importlib.util
+        from alembic.migration import MigrationContext
+        from alembic.operations import Operations
+        # These tables are managed by Alembic outside the ORM metadata.
+        with engine.begin() as conn:
+            with Operations.context(MigrationContext.configure(conn)):
+                for revision in ('8daf5b6d92ed', '461b429293bf'):
+                    path = next((ROOT / 'backend/alembic/versions').glob(f'{revision}*.py'))
+                    spec = importlib.util.spec_from_file_location(f'demo_schema_{revision}', path)
+                    schema = importlib.util.module_from_spec(spec)
+                    spec.loader.exec_module(schema)
+                    schema.upgrade()
+        with SessionLocal() as db:
+            seed_catalog(db)
+    current = datetime.now(timezone.utc).replace(tzinfo=None)
     if CREDENTIALS.exists():
-        return json.loads(CREDENTIALS.read_text())
+        credentials = json.loads(CREDENTIALS.read_text())
+        with SessionLocal() as db:
+            expired = db.query(models.OrganizationLicense).join(models.Organization).filter(
+                models.Organization.slug.in_(('northstar-b2b-demo', 'meridian-b2b-demo')),
+                models.OrganizationLicense.plan == 'demo',
+                models.OrganizationLicense.expires_at <= current,
+            )
+            for license in expired:
+                license.expires_at = current + timedelta(days=90)
+            db.commit()
+        return credentials
     db=SessionLocal(); credentials=[]; ph=PasswordHasher()
     for slug, name, course_title in [('northstar','Northstar Coaching · Demo','Probability foundations'),('meridian','Meridian Training · Demo','Workplace numeracy')]:
         if db.query(models.Organization).filter_by(slug=slug+'-b2b-demo').first():
             raise RuntimeError('Demo already exists but credentials are missing. Use the existing database credentials or a new demo directory; users were not overwritten.')
         org=models.Organization(name=name,slug=slug+'-b2b-demo',institution_type='coaching' if slug=='northstar' else 'training');db.add(org);db.flush()
-        db.add(models.OrganizationLicense(organization_id=org.id,plan='demo',seat_limit=25,expires_at=datetime.now()+timedelta(days=90)))
+        db.add(models.OrganizationLicense(organization_id=org.id,plan='demo',seat_limit=25,expires_at=current+timedelta(days=90)))
         people={}
         for role,first in [('owner','Alex'),('educator','Maya'),('student','Aarav'),('student2','Riya')]:
             label={'educator':'teacher','student2':'student2'}.get(role,role)
@@ -71,6 +147,11 @@ def seed():
         db.add(models.LearningIntervention(section_id=section.id,student_id=people['student'].id,created_by=people['educator'].id,title='Explain your reasoning before we meet',instructions='Read the lesson and explain why every counter belongs in the denominator. Then give a new example using two gold counters and three blue counters.',evidence={'basis':'teacher_observation'},due_at=datetime.now()+timedelta(days=2)))
         db.add(models.Announcement(section_id=section.id,author_id=people['educator'].id,title='Welcome to your cohort',body='Start with your learning plan. Read the lesson, try the checkpoint, and ask your teacher privately if you need help.'))
         db.add(models.OrganizationAudit(organization_id=org.id,actor_id=people['owner'].id,action='demo_created',detail='Fictional company, people and coursework created for local product testing.'))
+    visitor_password = secrets.token_urlsafe(14) + '!7'
+    visitor = models.User(username='pilot.invitee', email='pilot.invitee@example.com', first_name='Isha',
+                          account_role='learner', hashed_password=ph.hash(visitor_password))
+    db.add(visitor)
+    credentials.append({'role': 'invitee', 'username': visitor.username, 'email': visitor.email, 'password': visitor_password})
     db.commit();db.close()
     CREDENTIALS.write_text(json.dumps(credentials,indent=2));CREDENTIALS.chmod(0o600)
     return credentials
@@ -81,6 +162,29 @@ def make_app(build_dir):
     app.add_middleware(CORSMiddleware,allow_origins=['http://localhost:4174','http://127.0.0.1:4174'],allow_methods=['*'],allow_headers=['*'])
     app.include_router(router)
     app.include_router(product_router)
+    if TOOLS:
+        from routes import (study, chat, learningpath, flashcards, notes, ai_jobs, context, questions,
+                            roadmaps, weakness, analytics, gamification, social, search, searchhub,
+                            notifications, friends, playlists, reviews, media, intelligence, knowledge_tracing,
+                            battles, sharing, reminders, imports)
+        for module in (study, chat, learningpath, flashcards, notes, ai_jobs, context, questions,
+                       roadmaps, weakness, analytics, gamification, social, search, searchhub,
+                       notifications, friends, playlists, reviews, media, intelligence, knowledge_tracing,
+                       battles, sharing, reminders, imports):
+            app.include_router(module.router)
+        app.include_router(social.ws_router)
+        from question_bank import register_question_bank_api
+        from flashcard_api_minimal import register_flashcard_api_minimal
+        from deps import unified_ai
+        register_question_bank_api(app, unified_ai, get_db)
+        register_flashcard_api_minimal(app)
+    if not ENABLE_AI:
+        @app.middleware('http')
+        async def disable_generation(request, call_next):
+            if request.url.path.endswith('/studio/generate'):
+                from fastapi.responses import JSONResponse
+                return JSONResponse({'detail':'AI is disabled in this preview. Start the demo with --enable-ai or create a draft manually.'}, status_code=503)
+            return await call_next(request)
     @app.post('/api/token')
     def token(form: OAuth2PasswordRequestForm=Depends(),db:Session=Depends(get_db)):
         u=db.query(models.User).filter(models.User.username==form.username.strip()).first()
@@ -108,11 +212,28 @@ def make_app(build_dir):
     return app
 
 if __name__=='__main__':
-    parser=argparse.ArgumentParser();parser.add_argument('--build-dir',default=str(ROOT/'build'));parser.add_argument('--seed-only',action='store_true');parser.add_argument('--port',type=int,default=4174);args=parser.parse_args()
+    parser=argparse.ArgumentParser();parser.add_argument('--build-dir',default=str(ROOT/'build'));parser.add_argument('--seed-only',action='store_true');parser.add_argument('--port',type=int,default=4174);parser.add_argument('--tools', action='store_true')
+    parser.add_argument('--enable-ai', action='store_true')
+    parser.add_argument('--worker', action='store_true')
+    args=parser.parse_args()
+    if args.worker:
+        import time
+        from worker import process_job
+        while True:
+            with SessionLocal() as db:
+                ids = [r.id for r in db.query(models.AIJob).filter(models.AIJob.status.in_(['queued','retrying'])).order_by(models.AIJob.id).limit(10)]
+            for jid in ids:
+                process_job(jid)
+            time.sleep(1)
     rows=seed()
     print(f'Demo accounts ready. Private credentials: {CREDENTIALS}')
     if not args.seed_only:
         build=Path(args.build_dir).resolve()
         if not (build/'index.html').exists():raise SystemExit('Build the web app first and pass --build-dir.')
         import uvicorn
-        uvicorn.run(make_app(build),host='127.0.0.1',port=args.port,access_log=False)
+        app = make_app(build)
+        if ENABLE_AI:
+            import subprocess, atexit
+            child = subprocess.Popen([sys.executable, __file__, '--worker', '--enable-ai'])
+            atexit.register(child.terminate)
+        uvicorn.run(app,host='127.0.0.1',port=args.port,access_log=False)

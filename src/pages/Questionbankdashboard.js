@@ -1,3 +1,4 @@
+import StudyContextBanner from "../components/StudyContextBanner";
 import { useState, useEffect, useRef } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import {
@@ -304,9 +305,10 @@ const QuestionBankDashboard = () => {
   useEffect(() => {
     const contextDocIds = location.state?.contextDocIds;
     const autoGenerateFromContext = Boolean(location.state?.autoGenerateFromContext);
+    const studyScope = location.state?.studyScope;
     if (!autoGenerateFromContext || !userId || !token) return;
-    if (!Array.isArray(contextDocIds) || contextDocIds.length === 0) return;
-    const generationKey = contextDocIds.map(String).join(',');
+    if (!studyScope && (!Array.isArray(contextDocIds) || contextDocIds.length === 0)) return;
+    const generationKey = JSON.stringify([contextDocIds, studyScope]);
     if (contextGenerationRef.current === generationKey) return;
     contextGenerationRef.current = generationKey;
 
@@ -327,7 +329,8 @@ const QuestionBankDashboard = () => {
             question_count: 12,
             question_types: ['multiple_choice', 'true_false', 'short_answer'],
             use_hs_context: true,
-            context_doc_ids: contextDocIds
+            context_doc_ids: contextDocIds,
+            study_scope: studyScope
           })
         });
 
@@ -744,9 +747,11 @@ const QuestionBankDashboard = () => {
   const startStudySession = async (setId) => {
     try {
       setLoading(true);
-      const response = await fetch(`${API_URL}/qb/get_question_set/${setId}?user_id=${userId}`, {
-        headers: { 'Authorization': `Bearer ${token}` }
-      });
+      const options = { headers: { Authorization: `Bearer ${token}` } };
+      let response = await fetch(`${API_URL}/qb/get_question_set/${setId}?user_id=${encodeURIComponent(userId)}`, options);
+      if (response.status === 404) {
+        response = await fetch(`${API_URL}/get_question_set/${setId}`, options);
+      }
 
       if (response.ok) {
         const data = await response.json();
@@ -1731,6 +1736,7 @@ const QuestionBankDashboard = () => {
           <div className="qbd-modal" role="dialog" aria-modal="true" aria-labelledby="qbd-study-title" onClick={e => e.stopPropagation()}>
             <div className="qbd-modal-header">
               <h3 id="qbd-study-title">{selectedQuestionSet?.title || 'Quiz Session'}</h3>
+              <StudyContextBanner kind="quiz" targetId={selectedQuestionSet.id} />
               <button type="button" className="qbd-modal-close" aria-label="Close practice session" onClick={() => setShowStudyModal(false)}>×</button>
             </div>
             <div className="qbd-modal-content">
@@ -1746,6 +1752,7 @@ const QuestionBankDashboard = () => {
         <div className="qbd-modal" role="dialog" aria-modal="true" aria-labelledby="qbd-study-title" onClick={e => e.stopPropagation()}>
           <div className="qbd-modal-header">
             <h3 id="qbd-study-title">{selectedQuestionSet?.title || 'Quiz Session'}</h3>
+            <StudyContextBanner kind="quiz" targetId={selectedQuestionSet.id} />
             <button type="button" className="qbd-modal-close" aria-label="Close practice session" onClick={() => setShowStudyModal(false)}>×</button>
           </div>
 

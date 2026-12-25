@@ -5,6 +5,14 @@ from services.answer_validation import (
 )
 
 
+def test_numeric_short_answers_are_graded_without_ai():
+    from services.grading import evaluate_answer
+    question = {"question_type": "short_answer", "correct_answer": "3/7"}
+    assert evaluate_answer(question, "6/14", None)[0] is True
+    assert evaluate_answer(question, "3/8", None)[0] is False
+    assert evaluate_answer({**question, "correct_answer": "1/2"}, "50%", None)[0] is True
+
+
 def test_equivalent_math_answers_ignore_display_only_differences():
     assert answers_equivalent(r"\\(5 \\text{ m/s}^2\\)", "5 m/s²")
     assert canonical_answer("C) 5 m/s²") == canonical_answer("5 m/s^2")

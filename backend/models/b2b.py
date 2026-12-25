@@ -1,5 +1,5 @@
 """Company administration and the approved learning / intervention loop."""
-from sqlalchemy import Column, Integer, String, Text, DateTime, ForeignKey, JSON, Float, UniqueConstraint
+from sqlalchemy import Column, Integer, String, Text, DateTime, ForeignKey, Index, JSON, Float, UniqueConstraint
 from database import Base
 from models.institution import utc_now
 
@@ -64,11 +64,17 @@ class LessonCompletion(Base):
 
 class LearningCheckpoint(Base):
     __tablename__ = 'learning_checkpoints'
+    __table_args__ = (Index('uq_checkpoint_launch', 'section_id', 'launch_key', unique=True),)
     id = Column(Integer, primary_key=True)
     section_id = Column(Integer, ForeignKey('class_sections.id', ondelete='CASCADE'), nullable=False, index=True)
     title = Column(String(180), nullable=False)
     concept = Column(String(120), nullable=False)
     questions = Column(JSON, nullable=False)
+    material_id = Column(Integer, ForeignKey('course_materials.id', ondelete='SET NULL'))
+    due_at = Column(DateTime)
+    written_prompt = Column(Text)
+    written_rubric = Column(Text)
+    launch_key = Column(String(36))
     status = Column(String(20), nullable=False, default='draft')
     approved_by = Column(Integer, ForeignKey('users.id'))
     approved_at = Column(DateTime)
@@ -86,6 +92,15 @@ class CheckpointAttempt(Base):
     confidence = Column(JSON, nullable=False)
     results = Column(JSON, nullable=False)
     score_percent = Column(Float, nullable=False)
+    submitted_at = Column(DateTime, nullable=False, default=utc_now)
+    written_response = Column(Text)
+    estimate_job_id = Column(Integer, ForeignKey('ai_jobs.id', ondelete='SET NULL'))
+
+
+class CheckpointRetry(Base):
+    __tablename__ = 'checkpoint_retries'
+    attempt_id = Column(Integer, ForeignKey('checkpoint_attempts.id', ondelete='CASCADE'), primary_key=True)
+    results = Column(JSON, nullable=False)
     submitted_at = Column(DateTime, nullable=False, default=utc_now)
 
 
@@ -116,3 +131,45 @@ class SubmissionRevision(Base):
     snapshot = Column(JSON, nullable=False)
     actor_id = Column(Integer, ForeignKey('users.id'), nullable=False)
     created_at = Column(DateTime, nullable=False, default=utc_now)
+
+
+class ClassStudy(Base):
+    """A teacher's review copy. Published quizzes use the checkpoint attempt ledger."""
+    __tablename__ = 'class_studies'
+    id = Column(Integer, primary_key=True)
+    section_id = Column(Integer, ForeignKey('class_sections.id', ondelete='CASCADE'), nullable=False, index=True)
+    created_by = Column(Integer, ForeignKey('users.id'), nullable=False)
+    material_id = Column(Integer, ForeignKey('course_materials.id', ondelete='SET NULL'))
+    checkpoint_id = Column(Integer, ForeignKey('learning_checkpoints.id'), unique=True)
+    kind = Column(String(20), nullable=False)
+    title = Column(String(180), nullable=False)
+    chapter = Column(String(120), nullable=False)
+    content = Column(JSON, nullable=False)
+    due_at = Column(DateTime)
+    revision = Column(Integer, nullable=False, default=1)
+    status = Column(String(20), nullable=False, default='draft')
+    published_at = Column(DateTime)
+    created_at = Column(DateTime, nullable=False, default=utc_now)
+
+
+class ClassStudyProgress(Base):
+    __tablename__ = 'class_study_progress'
+    study_id = Column(Integer, ForeignKey('class_studies.id', ondelete='CASCADE'), primary_key=True)
+    student_id = Column(Integer, ForeignKey('users.id', ondelete='CASCADE'), primary_key=True)
+    steps = Column(Integer, nullable=False, default=0)
+    completed_at = Column(DateTime)
+
+
+class CourseChat(Base):
+    __tablename__ = 'course_chats'
+    chat_id = Column(Integer, ForeignKey('chat_sessions.id', ondelete='CASCADE'), primary_key=True)
+    section_id = Column(Integer, ForeignKey('class_sections.id', ondelete='CASCADE'), nullable=False)
+    material_ids = Column(JSON, nullable=False)
+    study_id = Column(Integer, ForeignKey('class_studies.id', ondelete='CASCADE'))
+
+
+class CourseMaterialText(Base):
+    __tablename__ = 'course_material_text'
+    material_id = Column(Integer, ForeignKey('course_materials.id', ondelete='CASCADE'), primary_key=True)
+    source_key = Column(String(64), nullable=False)
+    content = Column(Text, nullable=False)

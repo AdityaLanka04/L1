@@ -1,3 +1,4 @@
+import { fetchAccountSession } from '../utils/institutionSession';
 import { apiRequest, API_URL } from '../config/api';
 export const institution = (path, body, method = 'POST') => apiRequest(`/institution${path}`, body === undefined ? {} : { method, body: JSON.stringify(body) });
 export async function downloadInstitution(path, filename) {
@@ -15,4 +16,10 @@ export function parseRoster(text) {
   if (!emails.length || emails.length > 200 || emails.some(e => !/^[^\s@,]+@[^\s@,]+\.[^\s@,]+$/.test(e))) throw new Error('Use a CSV with one email column and 1–200 valid email addresses.');
   if (new Set(emails).size !== emails.length) throw new Error('Remove duplicate email addresses before importing.');
   return emails;
+}
+
+export async function getClassEvidence() {
+  const session = await fetchAccountSession();
+  if (session?.role !== 'student') return null;
+  return institution('/student/evidence');
 }

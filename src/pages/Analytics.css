@@ -554,3 +554,6 @@
   .an-root *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
   .an-root .shc-reactive-active { transform: none !important; }
 }
+
+.an-class-work { display: flex; align-items: baseline; flex-wrap: wrap; gap: 8px 20px; padding: 16px 0; line-height: 1.6; font-size: 14px; }
+.an-class-work a { color: var(--accent); margin-inline-start: auto; }

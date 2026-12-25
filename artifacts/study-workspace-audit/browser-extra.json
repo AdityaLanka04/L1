@@ -1,0 +1,22 @@
+{
+  "resume-quiz": {
+    "url": "http://127.0.0.1:4191/question-bank?set_id=1",
+    "dialogText": false
+  },
+  "weak-areas": "Chapters to revisit Real Numbers Mathematics 33%",
+  "chapter-paper-ai-build": {
+    "url": "http://127.0.0.1:4191/study/paper/3",
+    "chapters": [
+      "Probability"
+    ],
+    "elapsedMs": 4279,
+    "text": "10 questions · 20 marks · 40 minutes"
+  },
+  "light-theme": {
+    "mode": "light",
+    "inputText": "rgb(26, 26, 26)",
+    "inputFill": "rgb(21, 22, 21)",
+    "heading": "rgb(26, 26, 26)",
+    "shell": "linear-gradient(155deg, rgb(11, 12, 15), rgb(5, 5, 6))"
+  }
+}

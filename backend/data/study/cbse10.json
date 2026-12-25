@@ -1,0 +1,915 @@
+{
+  "slug": "cbse-10-2026-27",
+  "title": "CBSE Class 10",
+  "board": "CBSE",
+  "grade": "Class 10",
+  "academic_year": "2026\u201327",
+  "source_url": "https://cbseacademic.nic.in/curriculum_2027.html",
+  "subjects": [
+    {
+      "id": "mathematics",
+      "title": "Mathematics",
+      "source_url": "https://cbseacademic.nic.in/web_material/CurriculumMain27/SecPart1/Maths_SecP1X_2026-27.pdf",
+      "sample_url": "https://cbseacademic.nic.in/SQP_CLASSX_2026-27.html",
+      "chapters": [
+        {
+          "id": "real-numbers",
+          "title": "Real Numbers",
+          "unit": "Number systems",
+          "unit_marks": 6,
+          "topics": [
+            "Fundamental theorem of arithmetic",
+            "Prime factorisation and HCF/LCM",
+            "Proofs of irrationality"
+          ],
+          "assessment_note": "Refer to the official curriculum for examinable subtopics."
+        },
+        {
+          "id": "polynomials",
+          "title": "Polynomials",
+          "unit": "Algebra",
+          "unit_marks": 20,
+          "topics": [
+            "Zeros of a polynomial",
+            "Relationships between zeros and coefficients"
+          ],
+          "assessment_note": "Refer to the official curriculum for examinable subtopics."
+        },
+        {
+          "id": "pair-of-linear-equations-in-two-variables",
+          "title": "Pair of Linear Equations in Two Variables",
+          "unit": "Algebra",
+          "unit_marks": 20,
+          "topics": [
+            "Graphical meaning of a solution",
+            "Consistency and number of solutions",
+            "Substitution and elimination",
+            "Modelling word problems"
+          ],
+          "assessment_note": "Refer to the official curriculum for examinable subtopics."
+        },
+        {
+          "id": "quadratic-equations",
+          "title": "Quadratic Equations",
+          "unit": "Algebra",
+          "unit_marks": 20,
+          "topics": [
+            "Standard form and roots",
+            "Solving by factorisation",
+            "Quadratic formula and discriminant",
+            "Word problems"
+          ],
+          "assessment_note": "Refer to the official curriculum for examinable subtopics."
+        },
+        {
+          "id": "arithmetic-progressions",
+          "title": "Arithmetic Progressions",
+          "unit": "Algebra",
+          "unit_marks": 20,
+          "topics": [
+            "Recognising an arithmetic progression",
+            "Finding the nth term",
+            "Sum of the first n terms",
+            "Applications of sequences"
+          ],
+          "assessment_note": "Refer to the official curriculum for examinable subtopics."
+        },
+        {
+          "id": "coordinate-geometry",
+          "title": "Coordinate Geometry",
+          "unit": "Coordinate geometry",
+          "unit_marks": 6,
+          "topics": [
+            "Distance between two points",
+            "Section formula",
+            "Applying coordinates to geometry"
+          ],
+          "assessment_note": "Refer to the official curriculum for examinable subtopics."
+        },
+        {
+          "id": "triangles",
+          "title": "Triangles",
+          "unit": "Geometry",
+          "unit_marks": 15,
+          "topics": [
+            "Similarity criteria",
+            "Basic proportionality theorem",
+            "Applying similarity to measurements"
+          ],
+          "assessment_note": "Refer to the official curriculum for examinable subtopics."
+        },
+        {
+          "id": "circles",
+          "title": "Circles",
+          "unit": "Geometry",
+          "unit_marks": 15,
+          "topics": [
+            "Tangents and radii",
+            "Lengths of tangents from an external point",
+            "Problems involving tangents"
+          ],
+          "assessment_note": "Refer to the official curriculum for examinable subtopics."
+        },
+        {
+          "id": "introduction-to-trigonometry",
+          "title": "Introduction to Trigonometry",
+          "unit": "Trigonometry",
+          "unit_marks": 12,
+          "topics": [
+            "Trigonometric ratios",
+            "Standard angle values",
+            "Trigonometric identities"
+          ],
+          "assessment_note": "Refer to the official curriculum for examinable subtopics."
+        },
+        {
+          "id": "some-applications-of-trigonometry",
+          "title": "Some Applications of Trigonometry",
+          "unit": "Trigonometry",
+          "unit_marks": 12,
+          "topics": [
+            "Angles of elevation and depression",
+            "Heights and distances",
+            "Drawing a diagram from a word problem"
+          ],
+          "assessment_note": "Refer to the official curriculum for examinable subtopics."
+        },
+        {
+          "id": "areas-related-to-circles",
+          "title": "Areas Related to Circles",
+          "unit": "Mensuration",
+          "unit_marks": 10,
+          "topics": [
+            "Area of a sector",
+            "Arc length",
+            "Areas of segments and combined figures"
+          ],
+          "assessment_note": "Refer to the official curriculum for examinable subtopics."
+        },
+        {
+          "id": "surface-areas-and-volumes",
+          "title": "Surface Areas and Volumes",
+          "unit": "Mensuration",
+          "unit_marks": 10,
+          "topics": [
+            "Combining solids",
+            "Surface area of combined solids",
+            "Volume of combined solids"
+          ],
+          "assessment_note": "Refer to the official curriculum for examinable subtopics."
+        },
+        {
+          "id": "statistics",
+          "title": "Statistics",
+          "unit": "Statistics and probability",
+          "unit_marks": 11,
+          "topics": [
+            "Mean of grouped data",
+            "Median of grouped data",
+            "Mode of grouped data"
+          ],
+          "assessment_note": "Refer to the official curriculum for examinable subtopics."
+        },
+        {
+          "id": "probability",
+          "title": "Probability",
+          "unit": "Statistics and probability",
+          "unit_marks": 11,
+          "topics": [
+            "Equally likely outcomes",
+            "Favourable and total outcomes",
+            "Complementary events"
+          ],
+          "assessment_note": "Refer to the official curriculum for examinable subtopics."
+        }
+      ]
+    },
+    {
+      "id": "science",
+      "title": "Science",
+      "source_url": "https://cbseacademic.nic.in/web_material/CurriculumMain27/SecPart1/Science_SecP1_2026-27.pdf",
+      "sample_url": "https://cbseacademic.nic.in/SQP_CLASSX_2026-27.html",
+      "chapters": [
+        {
+          "id": "chemical-reactions-and-equations",
+          "title": "Chemical Reactions and Equations",
+          "unit": "Chemical substances",
+          "unit_marks": 25,
+          "topics": [
+            "Balancing chemical equations",
+            "Types of reactions",
+            "Oxidation and reduction"
+          ],
+          "assessment_note": "Refer to the official curriculum for examinable subtopics."
+        },
+        {
+          "id": "acids-bases-and-salts",
+          "title": "Acids Bases and Salts",
+          "unit": "Chemical substances",
+          "unit_marks": 25,
+          "topics": [
+            "Indicators and pH",
+            "Reactions of acids and bases",
+            "Common salts and their uses"
+          ],
+          "assessment_note": "Refer to the official curriculum for examinable subtopics."
+        },
+        {
+          "id": "metals-and-non-metals",
+          "title": "Metals and Non-metals",
+          "unit": "Chemical substances",
+          "unit_marks": 25,
+          "topics": [
+            "Properties and reactivity",
+            "Ionic compounds",
+            "Extraction and corrosion"
+          ],
+          "assessment_note": "Refer to the official curriculum for examinable subtopics."
+        },
+        {
+          "id": "carbon-and-its-compounds",
+          "title": "Carbon and its Compounds",
+          "unit": "Chemical substances",
+          "unit_marks": 25,
+          "topics": [
+            "Covalent bonding",
+            "Homologous series and functional groups",
+            "Ethanol and ethanoic acid",
+            "Soaps and detergents"
+          ],
+          "assessment_note": "Refer to the official curriculum for examinable subtopics."
+        },
+        {
+          "id": "life-processes",
+          "title": "Life Processes",
+          "unit": "World of living",
+          "unit_marks": 25,
+          "topics": [
+            "Nutrition and respiration",
+            "Transport in plants and animals",
+            "Excretion"
+          ],
+          "assessment_note": "Refer to the official curriculum for examinable subtopics."
+        },
+        {
+          "id": "control-and-coordination",
+          "title": "Control and Coordination",
+          "unit": "World of living",
+          "unit_marks": 25,
+          "topics": [
+            "Nervous system and reflexes",
+            "Hormones",
+            "Plant responses"
+          ],
+          "assessment_note": "Refer to the official curriculum for examinable subtopics."
+        },
+        {
+          "id": "how-do-organisms-reproduce",
+          "title": "How do Organisms Reproduce",
+          "unit": "World of living",
+          "unit_marks": 25,
+          "topics": [
+            "Asexual reproduction",
+            "Sexual reproduction",
+            "Reproductive health"
+          ],
+          "assessment_note": "Refer to the official curriculum for examinable subtopics."
+        },
+        {
+          "id": "heredity",
+          "title": "Heredity",
+          "unit": "World of living",
+          "unit_marks": 25,
+          "topics": [
+            "Inherited traits",
+            "Mendelian inheritance",
+            "Sex determination"
+          ],
+          "assessment_note": "The 2026\u201327 curriculum includes specific formative-only exclusions. Check its assessment notes with your teacher before planning a board test."
+        },
+        {
+          "id": "light-reflection-and-refraction",
+          "title": "Light Reflection and Refraction",
+          "unit": "Natural phenomena",
+          "unit_marks": 12,
+          "topics": [
+            "Image formation by mirrors",
+            "Refraction and lenses",
+            "Mirror and lens formulae"
+          ],
+          "assessment_note": "Refer to the official curriculum for examinable subtopics."
+        },
+        {
+          "id": "the-human-eye-and-the-colourful-world",
+          "title": "The Human Eye and the Colourful World",
+          "unit": "Natural phenomena",
+          "unit_marks": 12,
+          "topics": [
+            "Vision and its correction",
+            "Dispersion",
+            "Scattering of light"
+          ],
+          "assessment_note": "Refer to the official curriculum for examinable subtopics."
+        },
+        {
+          "id": "electricity",
+          "title": "Electricity",
+          "unit": "Effects of current",
+          "unit_marks": 13,
+          "topics": [
+            "Current and potential difference",
+            "Ohms law and resistance",
+            "Series and parallel circuits",
+            "Electrical power and heating"
+          ],
+          "assessment_note": "Refer to the official curriculum for examinable subtopics."
+        },
+        {
+          "id": "magnetic-effects-of-electric-current",
+          "title": "Magnetic Effects of Electric Current",
+          "unit": "Effects of current",
+          "unit_marks": 13,
+          "topics": [
+            "Magnetic fields around conductors",
+            "Force on a current-carrying conductor",
+            "Domestic electric circuits"
+          ],
+          "assessment_note": "The 2026\u201327 curriculum includes specific formative-only exclusions. Check its assessment notes with your teacher before planning a board test."
+        },
+        {
+          "id": "our-environment",
+          "title": "Our Environment",
+          "unit": "Natural resources",
+          "unit_marks": 5,
+          "topics": [
+            "Ecosystems and food chains",
+            "Biodegradable waste",
+            "Ozone depletion"
+          ],
+          "assessment_note": "Refer to the official curriculum for examinable subtopics."
+        }
+      ]
+    },
+    {
+      "id": "social-science",
+      "title": "Social Science",
+      "source_url": "https://cbseacademic.nic.in/web_material/CurriculumMain27/SecPart1/SocialScience_SecP1X_2026-27.pdf",
+      "sample_url": "https://cbseacademic.nic.in/SQP_CLASSX_2026-27.html",
+      "chapters": [
+        {
+          "id": "the-rise-of-nationalism-in-europe",
+          "title": "The Rise of Nationalism in Europe",
+          "unit": "History",
+          "unit_marks": 20,
+          "topics": [
+            "The Rise of Nationalism in Europe"
+          ],
+          "assessment_note": "Refer to the official curriculum for examinable subtopics."
+        },
+        {
+          "id": "nationalism-in-india",
+          "title": "Nationalism in India",
+          "unit": "History",
+          "unit_marks": 20,
+          "topics": [
+            "Nationalism in India"
+          ],
+          "assessment_note": "Refer to the official curriculum for examinable subtopics."
+        },
+        {
+          "id": "the-making-of-a-global-world",
+          "title": "The Making of a Global World",
+          "unit": "History",
+          "unit_marks": 20,
+          "topics": [
+            "The Making of a Global World"
+          ],
+          "assessment_note": "Board examination: subtopics 1\u20131.3. Later sections are assessed through the interdisciplinary project."
+        },
+        {
+          "id": "the-age-of-industrialisation",
+          "title": "The Age of Industrialisation",
+          "unit": "History",
+          "unit_marks": 20,
+          "topics": [
+            "The Age of Industrialisation"
+          ],
+          "assessment_note": "Periodic assessment only; excluded from the board written examination."
+        },
+        {
+          "id": "print-culture-and-the-modern-world",
+          "title": "Print Culture and the Modern World",
+          "unit": "History",
+          "unit_marks": 20,
+          "topics": [
+            "Print Culture and the Modern World"
+          ],
+          "assessment_note": "Refer to the official curriculum for examinable subtopics."
+        },
+        {
+          "id": "resources-and-development",
+          "title": "Resources and Development",
+          "unit": "Geography",
+          "unit_marks": 20,
+          "topics": [
+            "Resources and Development"
+          ],
+          "assessment_note": "Refer to the official curriculum for examinable subtopics."
+        },
+        {
+          "id": "forest-and-wildlife-resources",
+          "title": "Forest and Wildlife Resources",
+          "unit": "Geography",
+          "unit_marks": 20,
+          "topics": [
+            "Forest and Wildlife Resources"
+          ],
+          "assessment_note": "Refer to the official curriculum for examinable subtopics."
+        },
+        {
+          "id": "water-resources",
+          "title": "Water Resources",
+          "unit": "Geography",
+          "unit_marks": 20,
+          "topics": [
+            "Water Resources"
+          ],
+          "assessment_note": "Refer to the official curriculum for examinable subtopics."
+        },
+        {
+          "id": "agriculture",
+          "title": "Agriculture",
+          "unit": "Geography",
+          "unit_marks": 20,
+          "topics": [
+            "Agriculture"
+          ],
+          "assessment_note": "Refer to the official curriculum for examinable subtopics."
+        },
+        {
+          "id": "minerals-and-energy-resources",
+          "title": "Minerals and Energy Resources",
+          "unit": "Geography",
+          "unit_marks": 20,
+          "topics": [
+            "Minerals and Energy Resources"
+          ],
+          "assessment_note": "Refer to the official curriculum for examinable subtopics."
+        },
+        {
+          "id": "manufacturing-industries",
+          "title": "Manufacturing Industries",
+          "unit": "Geography",
+          "unit_marks": 20,
+          "topics": [
+            "Manufacturing Industries"
+          ],
+          "assessment_note": "Refer to the official curriculum for examinable subtopics."
+        },
+        {
+          "id": "lifelines-of-national-economy",
+          "title": "Lifelines of National Economy",
+          "unit": "Geography",
+          "unit_marks": 20,
+          "topics": [
+            "Lifelines of National Economy"
+          ],
+          "assessment_note": "Only map pointing is evaluated in the board examination."
+        },
+        {
+          "id": "power-sharing",
+          "title": "Power-sharing",
+          "unit": "Political science",
+          "unit_marks": 20,
+          "topics": [
+            "Power-sharing"
+          ],
+          "assessment_note": "Refer to the official curriculum for examinable subtopics."
+        },
+        {
+          "id": "federalism",
+          "title": "Federalism",
+          "unit": "Political science",
+          "unit_marks": 20,
+          "topics": [
+            "Federalism"
+          ],
+          "assessment_note": "Refer to the official curriculum for examinable subtopics."
+        },
+        {
+          "id": "gender-religion-and-caste",
+          "title": "Gender Religion and Caste",
+          "unit": "Political science",
+          "unit_marks": 20,
+          "topics": [
+            "Gender Religion and Caste"
+          ],
+          "assessment_note": "Refer to the official curriculum for examinable subtopics."
+        },
+        {
+          "id": "political-parties",
+          "title": "Political Parties",
+          "unit": "Political science",
+          "unit_marks": 20,
+          "topics": [
+            "Political Parties"
+          ],
+          "assessment_note": "Refer to the official curriculum for examinable subtopics."
+        },
+        {
+          "id": "outcomes-of-democracy",
+          "title": "Outcomes of Democracy",
+          "unit": "Political science",
+          "unit_marks": 20,
+          "topics": [
+            "Outcomes of Democracy"
+          ],
+          "assessment_note": "Refer to the official curriculum for examinable subtopics."
+        },
+        {
+          "id": "development",
+          "title": "Development",
+          "unit": "Economics",
+          "unit_marks": 20,
+          "topics": [
+            "Development"
+          ],
+          "assessment_note": "Refer to the official curriculum for examinable subtopics."
+        },
+        {
+          "id": "sectors-of-the-indian-economy",
+          "title": "Sectors of the Indian Economy",
+          "unit": "Economics",
+          "unit_marks": 20,
+          "topics": [
+            "Sectors of the Indian Economy"
+          ],
+          "assessment_note": "Refer to the official curriculum for examinable subtopics."
+        },
+        {
+          "id": "money-and-credit",
+          "title": "Money and Credit",
+          "unit": "Economics",
+          "unit_marks": 20,
+          "topics": [
+            "Money and Credit"
+          ],
+          "assessment_note": "Refer to the official curriculum for examinable subtopics."
+        },
+        {
+          "id": "globalisation-and-the-indian-economy",
+          "title": "Globalisation and the Indian Economy",
+          "unit": "Economics",
+          "unit_marks": 20,
+          "topics": [
+            "Globalisation and the Indian Economy"
+          ],
+          "assessment_note": "Board examination: what globalisation is and factors enabling it. Other subtopics are part of the project."
+        },
+        {
+          "id": "consumer-rights",
+          "title": "Consumer Rights",
+          "unit": "Economics",
+          "unit_marks": 20,
+          "topics": [
+            "Consumer Rights"
+          ],
+          "assessment_note": "Project work."
+        }
+      ]
+    },
+    {
+      "id": "english",
+      "title": "English Language and Literature",
+      "source_url": "https://cbseacademic.nic.in/web_material/CurriculumMain27/SecPart1/English_LL_SecP1_2026-27.pdf",
+      "sample_url": "https://cbseacademic.nic.in/SQP_CLASSX_2026-27.html",
+      "chapters": [
+        {
+          "id": "reading-comprehension",
+          "title": "Reading Comprehension",
+          "unit": "Reading",
+          "unit_marks": 20,
+          "topics": [
+            "Finding evidence",
+            "Inference and vocabulary",
+            "Interpreting factual and visual information"
+          ],
+          "assessment_note": "Refer to the official curriculum for examinable subtopics."
+        },
+        {
+          "id": "formal-letters",
+          "title": "Formal Letters",
+          "unit": "Writing and grammar",
+          "unit_marks": 20,
+          "topics": [
+            "Formal Letters"
+          ],
+          "assessment_note": "Refer to the official curriculum for examinable subtopics."
+        },
+        {
+          "id": "analytical-paragraphs",
+          "title": "Analytical Paragraphs",
+          "unit": "Writing and grammar",
+          "unit_marks": 20,
+          "topics": [
+            "Analytical Paragraphs"
+          ],
+          "assessment_note": "Refer to the official curriculum for examinable subtopics."
+        },
+        {
+          "id": "grammar",
+          "title": "Grammar",
+          "unit": "Writing and grammar",
+          "unit_marks": 20,
+          "topics": [
+            "Determiners",
+            "Tenses and modals",
+            "Subject\u2013verb agreement",
+            "Reported speech"
+          ],
+          "assessment_note": "Refer to the official curriculum for examinable subtopics."
+        },
+        {
+          "id": "a-letter-to-god",
+          "title": "A Letter to God",
+          "unit": "Literature",
+          "unit_marks": 40,
+          "topics": [
+            "A Letter to God"
+          ],
+          "assessment_note": "Refer to the official curriculum for examinable subtopics."
+        },
+        {
+          "id": "nelson-mandela-long-walk-to-freedom",
+          "title": "Nelson Mandela Long Walk to Freedom",
+          "unit": "Literature",
+          "unit_marks": 40,
+          "topics": [
+            "Nelson Mandela Long Walk to Freedom"
+          ],
+          "assessment_note": "Refer to the official curriculum for examinable subtopics."
+        },
+        {
+          "id": "two-stories-about-flying",
+          "title": "Two Stories about Flying",
+          "unit": "Literature",
+          "unit_marks": 40,
+          "topics": [
+            "Two Stories about Flying"
+          ],
+          "assessment_note": "Refer to the official curriculum for examinable subtopics."
+        },
+        {
+          "id": "from-the-diary-of-anne-frank",
+          "title": "From the Diary of Anne Frank",
+          "unit": "Literature",
+          "unit_marks": 40,
+          "topics": [
+            "From the Diary of Anne Frank"
+          ],
+          "assessment_note": "Refer to the official curriculum for examinable subtopics."
+        },
+        {
+          "id": "glimpses-of-india",
+          "title": "Glimpses of India",
+          "unit": "Literature",
+          "unit_marks": 40,
+          "topics": [
+            "Glimpses of India"
+          ],
+          "assessment_note": "Refer to the official curriculum for examinable subtopics."
+        },
+        {
+          "id": "mijbil-the-otter",
+          "title": "Mijbil the Otter",
+          "unit": "Literature",
+          "unit_marks": 40,
+          "topics": [
+            "Mijbil the Otter"
+          ],
+          "assessment_note": "Refer to the official curriculum for examinable subtopics."
+        },
+        {
+          "id": "madam-rides-the-bus",
+          "title": "Madam Rides the Bus",
+          "unit": "Literature",
+          "unit_marks": 40,
+          "topics": [
+            "Madam Rides the Bus"
+          ],
+          "assessment_note": "Refer to the official curriculum for examinable subtopics."
+        },
+        {
+          "id": "the-sermon-at-benares",
+          "title": "The Sermon at Benares",
+          "unit": "Literature",
+          "unit_marks": 40,
+          "topics": [
+            "The Sermon at Benares"
+          ],
+          "assessment_note": "Refer to the official curriculum for examinable subtopics."
+        },
+        {
+          "id": "the-proposal",
+          "title": "The Proposal",
+          "unit": "Literature",
+          "unit_marks": 40,
+          "topics": [
+            "The Proposal"
+          ],
+          "assessment_note": "Refer to the official curriculum for examinable subtopics."
+        },
+        {
+          "id": "dust-of-snow",
+          "title": "Dust of Snow",
+          "unit": "Literature",
+          "unit_marks": 40,
+          "topics": [
+            "Dust of Snow"
+          ],
+          "assessment_note": "Refer to the official curriculum for examinable subtopics."
+        },
+        {
+          "id": "fire-and-ice",
+          "title": "Fire and Ice",
+          "unit": "Literature",
+          "unit_marks": 40,
+          "topics": [
+            "Fire and Ice"
+          ],
+          "assessment_note": "Refer to the official curriculum for examinable subtopics."
+        },
+        {
+          "id": "a-tiger-in-the-zoo",
+          "title": "A Tiger in the Zoo",
+          "unit": "Literature",
+          "unit_marks": 40,
+          "topics": [
+            "A Tiger in the Zoo"
+          ],
+          "assessment_note": "Refer to the official curriculum for examinable subtopics."
+        },
+        {
+          "id": "how-to-tell-wild-animals",
+          "title": "How to Tell Wild Animals",
+          "unit": "Literature",
+          "unit_marks": 40,
+          "topics": [
+            "How to Tell Wild Animals"
+          ],
+          "assessment_note": "Refer to the official curriculum for examinable subtopics."
+        },
+        {
+          "id": "the-ball-poem",
+          "title": "The Ball Poem",
+          "unit": "Literature",
+          "unit_marks": 40,
+          "topics": [
+            "The Ball Poem"
+          ],
+          "assessment_note": "Refer to the official curriculum for examinable subtopics."
+        },
+        {
+          "id": "amanda",
+          "title": "Amanda",
+          "unit": "Literature",
+          "unit_marks": 40,
+          "topics": [
+            "Amanda"
+          ],
+          "assessment_note": "Refer to the official curriculum for examinable subtopics."
+        },
+        {
+          "id": "the-trees",
+          "title": "The Trees",
+          "unit": "Literature",
+          "unit_marks": 40,
+          "topics": [
+            "The Trees"
+          ],
+          "assessment_note": "Refer to the official curriculum for examinable subtopics."
+        },
+        {
+          "id": "fog",
+          "title": "Fog",
+          "unit": "Literature",
+          "unit_marks": 40,
+          "topics": [
+            "Fog"
+          ],
+          "assessment_note": "Refer to the official curriculum for examinable subtopics."
+        },
+        {
+          "id": "the-tale-of-custard-the-dragon",
+          "title": "The Tale of Custard the Dragon",
+          "unit": "Literature",
+          "unit_marks": 40,
+          "topics": [
+            "The Tale of Custard the Dragon"
+          ],
+          "assessment_note": "Refer to the official curriculum for examinable subtopics."
+        },
+        {
+          "id": "for-anne-gregory",
+          "title": "For Anne Gregory",
+          "unit": "Literature",
+          "unit_marks": 40,
+          "topics": [
+            "For Anne Gregory"
+          ],
+          "assessment_note": "Refer to the official curriculum for examinable subtopics."
+        },
+        {
+          "id": "a-triumph-of-surgery",
+          "title": "A Triumph of Surgery",
+          "unit": "Literature",
+          "unit_marks": 40,
+          "topics": [
+            "A Triumph of Surgery"
+          ],
+          "assessment_note": "Refer to the official curriculum for examinable subtopics."
+        },
+        {
+          "id": "the-thiefs-story",
+          "title": "The Thiefs Story",
+          "unit": "Literature",
+          "unit_marks": 40,
+          "topics": [
+            "The Thiefs Story"
+          ],
+          "assessment_note": "Refer to the official curriculum for examinable subtopics."
+        },
+        {
+          "id": "the-midnight-visitor",
+          "title": "The Midnight Visitor",
+          "unit": "Literature",
+          "unit_marks": 40,
+          "topics": [
+            "The Midnight Visitor"
+          ],
+          "assessment_note": "Refer to the official curriculum for examinable subtopics."
+        },
+        {
+          "id": "a-question-of-trust",
+          "title": "A Question of Trust",
+          "unit": "Literature",
+          "unit_marks": 40,
+          "topics": [
+            "A Question of Trust"
+          ],
+          "assessment_note": "Refer to the official curriculum for examinable subtopics."
+        },
+        {
+          "id": "footprints-without-feet",
+          "title": "Footprints without Feet",
+          "unit": "Literature",
+          "unit_marks": 40,
+          "topics": [
+            "Footprints without Feet"
+          ],
+          "assessment_note": "Refer to the official curriculum for examinable subtopics."
+        },
+        {
+          "id": "the-making-of-a-scientist",
+          "title": "The Making of a Scientist",
+          "unit": "Literature",
+          "unit_marks": 40,
+          "topics": [
+            "The Making of a Scientist"
+          ],
+          "assessment_note": "Refer to the official curriculum for examinable subtopics."
+        },
+        {
+          "id": "the-necklace",
+          "title": "The Necklace",
+          "unit": "Literature",
+          "unit_marks": 40,
+          "topics": [
+            "The Necklace"
+          ],
+          "assessment_note": "Refer to the official curriculum for examinable subtopics."
+        },
+        {
+          "id": "bholi",
+          "title": "Bholi",
+          "unit": "Literature",
+          "unit_marks": 40,
+          "topics": [
+            "Bholi"
+          ],
+          "assessment_note": "Refer to the official curriculum for examinable subtopics."
+        },
+        {
+          "id": "the-book-that-saved-the-earth",
+          "title": "The Book That Saved the Earth",
+          "unit": "Literature",
+          "unit_marks": 40,
+          "topics": [
+            "The Book That Saved the Earth"
+          ],
+          "assessment_note": "Refer to the official curriculum for examinable subtopics."
+        }
+      ]
+    }
+  ]
+}

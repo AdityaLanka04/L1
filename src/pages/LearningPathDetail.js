@@ -1,3 +1,4 @@
+import StudyContextBanner from '../components/StudyContextBanner';
 import { useState, useEffect, useRef } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import {
@@ -1091,6 +1092,7 @@ const LearningPathDetail = () => {
           </div>
         )}
       >
+      <StudyContextBanner kind="path" targetId={pathId} />
       <div className="lpd-main-wrap" ref={workspaceScrollRef}>
         <div className="cb-tile-texture lpd-page-texture" aria-hidden="true" />
 

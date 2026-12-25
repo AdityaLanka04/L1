@@ -99,10 +99,9 @@ def get_class_workspace(
             row.status == "active" for row in section.enrollments
         ),
         "assignments": [
-            _assignment_row(
-                assignment,
-                current_user.id if role == "student" else None,
-            )
+            {**_assignment_row(assignment), 'submitted_count': sum(
+                row.status in {'submitted', 'graded'} for row in assignment.submissions
+            )} if role == 'educator' else _assignment_row(assignment, current_user.id)
             for assignment in sorted(
                 (
                     item

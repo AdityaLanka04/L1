@@ -4,13 +4,14 @@ STORY: Confirm who you are, edit your name, and see your organization and classe
 FIRST VIEWPORT: Existing profile rail, name and portrait, access summary, identity form.
 FORM: The user's pinned profile composition, adapted to teacher and student accounts. */
 import { useEffect, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { ArrowUpRight, Building2, GraduationCap, LayoutGrid, LogOut, Pencil, User } from 'lucide-react';
-import SocialHubChrome from '../components/SocialHubChrome';
+import { useNavigate, Link } from 'react-router-dom';
+import { ArrowUpRight, Building2, GraduationCap, LayoutGrid, Pencil, User } from 'lucide-react';
+import InstitutionSidebar, { InstitutionMenuButton } from '../components/InstitutionSidebar';
+import useInstitutionSidebar from '../hooks/useInstitutionSidebar';
 import useScopedAccountDraft from '../hooks/useScopedAccountDraft';
 import { institution } from '../services/institutionService';
 import { clearAccountSession } from '../utils/institutionSession';
-import { signOutAppSession } from '../utils/authSession';
+import './InstitutionalDashboard.css';
 import './ProfileNew.css';
 import './ProfileWorkspace.css';
 import './InstitutionProfile.css';
@@ -22,7 +23,8 @@ export default function InstitutionProfile({ role }) {
   const [data, setData] = useState(null), [loading, setLoading] = useState(true), [error, setError] = useState('');
   const [saving, setSaving] = useState(false), [notice, setNotice] = useState(''), [saveError, setSaveError] = useState('');
   const [draft, setDraft] = useScopedAccountDraft('institution-profile', null);
-  const [collapsed, setCollapsed] = useState(false), [active, setActive] = useState('overview');
+  const [open, setOpen] = useInstitutionSidebar();
+  const [active, setActive] = useState('overview');
   const firstNameRef = useRef(null);
   async function load() {
     setLoading(true); setError('');
@@ -55,22 +57,25 @@ export default function InstitutionProfile({ role }) {
     } catch (e) { setSaveError(e.message); }
     finally { setSaving(false); }
   }
-  async function signOut() { await signOutAppSession(); navigate('/login'); }
-  const sections = [{ label: 'Profile', items: [
-    { icon: User, label: 'Overview', active: active === 'overview', onClick: () => showSection('overview') },
-    { icon: Pencil, label: 'Identity', active: active === 'identity', onClick: () => showSection('identity') },
-    { icon: Building2, label: 'Organizations', active: active === 'organizations', onClick: () => showSection('organizations') },
-    { icon: GraduationCap, label: 'My classes', active: active === 'classes', onClick: () => showSection('classes') },
-  ] }];
+  const tools = [
+    { to: dashboard, label: 'Dashboard', icon: <LayoutGrid size={16} /> },
+    { to: `/${role}/classes`, label: 'Classroom', icon: <GraduationCap size={16} /> },
+    ...[
+      ['overview', 'Overview', User], ['identity', 'Edit profile', Pencil],
+      ['organizations', 'Organizations', Building2], ['classes', 'My classes', GraduationCap],
+    ].map(([id, label, Icon]) => ({
+      label, icon: <Icon size={16} />, active: active === id, onClick: () => showSection(id),
+    })),
+  ];
 
-  return <div className="pn-root pn-profile-workspace with-social-chrome b2bp-root">
-    <SocialHubChrome brandKicker={`${roleLabel} profile`} sideSections={sections} collapsed={collapsed} onCollapsedChange={setCollapsed}
-      topbarAction={{ label: 'Dashboard', path: dashboard }}
-      footerItems={[{ icon: LayoutGrid, label: 'Dashboard', path: dashboard }, { icon: GraduationCap, label: 'Classroom', path: `/${role}/classes` }]}
-      sidebarLead={<button className="pnw-side-primary" disabled={!data} onClick={() => showSection('identity')}><Pencil size={15}/>Edit profile</button>}
-      collapsedLeadItems={[{ icon: Pencil, label: 'Edit profile', onClick: () => showSection('identity') }]}
-      collapsedTailItems={[{ icon: LogOut, label: 'Sign out', onClick: signOut }]}
-      sidebarTail={<div className="pnw-sidebar-tail"><button onClick={signOut}><LogOut size={15}/><span>Sign out</span><ArrowUpRight size={13}/></button></div>}>
+  return <div className="cbd-root ci-root pn-profile-workspace b2bp-root">
+    <header className="ci-topbar">
+      <InstitutionMenuButton open={open} onOpenChange={setOpen} />
+      <span className="ci-tagline">{roleLabel} profile</span>
+      <Link className="ci-action" to={dashboard}>Back to dashboard</Link>
+    </header>
+    <div className={`cb-shell institution-shell ${open ? '' : 'cb-shell--collapsed'}`}>
+      <InstitutionSidebar isProfile role={owner ? 'company' : role} tools={tools} open={open} onOpenChange={setOpen} />
       <main className="pnw-main"><div className="pnw-canvas">
         {loading && <p role="status">Loading your classroom profile…</p>}
         {error && <section className="pnw-panel"><h1>Profile unavailable</h1><p role="alert">{error}</p><button className="pnw-primary-action" onClick={load}>Try again</button></section>}
@@ -118,6 +123,6 @@ export default function InstitutionProfile({ role }) {
           </section>
         </>}
       </div></main>
-    </SocialHubChrome>
+    </div>
   </div>;
 }

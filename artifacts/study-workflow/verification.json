@@ -1,0 +1,23 @@
+{
+  "status": "passed",
+  "preview": "http://127.0.0.1:4176/workflow",
+  "production_deployed": false,
+  "backend_checks": {
+    "study_hub": 23,
+    "daily_token_and_usage": 14,
+    "learning_paths": 11,
+    "tutor_context_and_scope": 30,
+    "existing_database_integration_skipped": 1
+  },
+  "browser_flows_passed": 2,
+  "live_ai": [
+    "chapter-bound tutor response",
+    "PDF question extraction",
+    "reviewed written-answer estimated marking",
+    "exact 20-mark AI gap-filled paper",
+    "native three-section learning-path lesson"
+  ],
+  "pdf_export": "Both pages rendered and inspected; question options stay together",
+  "build": "Production frontend build passed",
+  "scope_note": "Unit-weighted practice papers are not full replicas of official board-paper section and internal-choice formats."
+}
