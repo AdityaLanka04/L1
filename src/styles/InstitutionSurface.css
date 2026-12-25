@@ -34,8 +34,8 @@
 
 /* ---- Level 1: cards ---- */
 #root :is(.ci-root, .ci-modal-backdrop, .icp-editor-backdrop) :is(
-  .cb-side, .ci-modal, .b2b-panel, .ci-feature, .ci-module, .ci-metric, .ci-lower-panel,
-  .ci-focus-panel, .ci-leaderboard-panel, .ci-workspace-brief, .ci-state-panel,
+  .cb-side, .ci-modal, .b2b-panel, .ci-feature, .ci-module, .ci-lower-panel,
+  .ci-focus-panel, .ci-leaderboard-panel, .ci-state-panel,
   .icp-class-list > button, .icp-notification-list > article, .icp-inbox, .icp-compose
 ) {
   background: var(--s1-bg) !important;
@@ -232,3 +232,227 @@
 #root .ci-modal-backdrop :is(.ci-workspace-list, .ci-workspace-roster, .ci-workspace-timeline) :is(small, em, p) { font-size: 12px; color: var(--s-muted); }
 #root .ci-modal-backdrop .ci-modal :is(input, select, textarea) { font-size: 14px; }
 #root .ci-modal-backdrop .ci-modal p { color: var(--s-muted); font-size: 13px; }
+
+
+/* ==================================================================
+   SWISS LAYER — strict type scale, rules instead of nested boxes,
+   no decorative icons, flush-left alignment, 8px spacing grid.
+   Type scale:  40 display · 18 section · 15 item · 14 body · 12 meta · 11 overline
+   ================================================================== */
+.ci-root, .ci-modal-backdrop, .icp-editor-backdrop {
+  --sw-text: #f1ece6;
+  --sw-body: #c9c1b8;
+  --sw-muted: #8f877e;
+  --sw-rule: rgba(255, 255, 255, 0.08);
+}
+
+/* 1. Icons: only functional ones survive (chevrons, close, search, bell, delete). */
+#root :is(.ci-root, .ci-modal-backdrop, .icp-editor-backdrop) svg.lucide-arrow-up-right,
+#root :is(.ci-root, .ci-modal-backdrop, .icp-editor-backdrop) svg.lucide-arrow-right,
+#root :is(.ci-root, .ci-modal-backdrop, .icp-editor-backdrop) svg.lucide-circle-plus,
+#root :is(.ci-root, .ci-modal-backdrop, .icp-editor-backdrop) svg.lucide-megaphone,
+#root :is(.ci-root, .ci-modal-backdrop, .icp-editor-backdrop) svg.lucide-refresh-cw,
+#root :is(.ci-root, .ci-modal-backdrop, .icp-editor-backdrop) svg.lucide-send,
+#root :is(.ci-root, .ci-modal-backdrop, .icp-editor-backdrop) svg.lucide-pencil,
+#root :is(.ci-root, .ci-modal-backdrop, .icp-editor-backdrop) svg.lucide-plus,
+#root :is(.ci-root, .ci-modal-backdrop, .icp-editor-backdrop) svg.lucide-graduation-cap,
+#root :is(.ci-root, .ci-modal-backdrop, .icp-editor-backdrop) svg.lucide-clipboard-list,
+#root :is(.ci-root, .ci-modal-backdrop, .icp-editor-backdrop) svg.lucide-clipboard-check,
+#root :is(.ci-root, .ci-modal-backdrop, .icp-editor-backdrop) svg.lucide-file-text,
+#root :is(.ci-root, .ci-modal-backdrop, .icp-editor-backdrop) svg.lucide-activity,
+#root :is(.ci-root, .ci-modal-backdrop, .icp-editor-backdrop) svg.lucide-users-round,
+#root :is(.ci-root, .ci-modal-backdrop, .icp-editor-backdrop) svg.lucide-book-open-check,
+#root :is(.ci-root, .ci-modal-backdrop, .icp-editor-backdrop) svg.lucide-book-open,
+#root :is(.ci-root, .ci-modal-backdrop, .icp-editor-backdrop) svg.lucide-calendar-check,
+#root :is(.ci-root, .ci-modal-backdrop, .icp-editor-backdrop) svg.lucide-calendar-days,
+#root :is(.ci-root, .ci-modal-backdrop, .icp-editor-backdrop) svg.lucide-chart-column,
+#root :is(.ci-root, .ci-modal-backdrop, .icp-editor-backdrop) svg.lucide-bar-chart-3,
+#root :is(.ci-root, .ci-modal-backdrop, .icp-editor-backdrop) svg.lucide-file-stack,
+#root :is(.ci-root, .ci-modal-backdrop, .icp-editor-backdrop) svg.lucide-message-circle,
+#root :is(.ci-root, .ci-modal-backdrop, .icp-editor-backdrop) svg.lucide-sparkles,
+#root :is(.ci-root, .ci-modal-backdrop, .icp-editor-backdrop) svg.lucide-trophy,
+#root :is(.ci-root, .ci-modal-backdrop, .icp-editor-backdrop) svg.lucide-target,
+#root :is(.ci-root, .ci-modal-backdrop, .icp-editor-backdrop) svg.lucide-trending-up,
+#root :is(.ci-root, .ci-modal-backdrop, .icp-editor-backdrop) svg.lucide-circle-help,
+#root :is(.ci-root, .ci-modal-backdrop, .icp-editor-backdrop) svg.lucide-library,
+#root :is(.ci-root, .ci-modal-backdrop, .icp-editor-backdrop) svg.lucide-inbox,
+#root :is(.ci-root, .ci-modal-backdrop, .icp-editor-backdrop) svg.lucide-file-pen-line,
+#root :is(.ci-root, .ci-modal-backdrop, .icp-editor-backdrop) svg.lucide-clock-3,
+#root :is(.ci-root, .ci-modal-backdrop, .icp-editor-backdrop) svg.lucide-log-out,
+#root :is(.ci-root, .ci-modal-backdrop, .icp-editor-backdrop) svg.lucide-check,
+#root :is(.ci-root, .ci-modal-backdrop, .icp-editor-backdrop) :is(.ci-list-icon, .ci-feature-arrow) { display: none !important; }
+
+/* 2. Overlines: one style everywhere. */
+#root :is(.ci-root, .ci-modal-backdrop, .icp-editor-backdrop) :is(.ci-kicker, .ci-feature-tag, .ci-strip-title, .ci-focus-panel small:first-child),
+#root :is(.ci-root, .ci-modal-backdrop, .icp-editor-backdrop) .ci-modal > header span,
+#root :is(.ci-root, .ci-modal-backdrop, .icp-editor-backdrop) .cb-side :is(.cb-side-sections, .cb-side-nav)::before {
+  color: var(--s-gold); font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase;
+}
+
+/* 3. Headings and text. */
+#root :is(.ci-root, .ci-modal-backdrop, .icp-editor-backdrop) :is(.b2b-heading h1, .ci-hero h1) { font-size: clamp(32px, 3vw, 40px); font-weight: 800; line-height: 1.05; letter-spacing: -.03em; }
+#root :is(.ci-root, .ci-modal-backdrop, .icp-editor-backdrop) .b2b-heading p { color: var(--sw-body); font-size: 15px; }
+#root :is(.ci-root, .ci-modal-backdrop, .icp-editor-backdrop) :is(.b2b-panel h2, .ci-feature h2, .b2b-today-summary h2, .b2b-upcoming > h2, .ci-panel-heading strong, .ci-leaderboard-panel h2) {
+  color: var(--sw-text); font-size: 18px; font-weight: 700; line-height: 1.3; letter-spacing: -.01em;
+}
+#root :is(.ci-root, .ci-modal-backdrop, .icp-editor-backdrop) .ci-modal > header h2 { font-size: 24px; font-weight: 800; letter-spacing: -.02em; }
+#root :is(.ci-root, .ci-modal-backdrop, .icp-editor-backdrop) :is(.b2b-panel h3, .b2b-row h3, .b2b-upcoming h3, .b2b-step-copy strong) { color: var(--sw-text); font-size: 15px; font-weight: 600; line-height: 1.4; }
+#root :is(.ci-root, .ci-modal-backdrop, .icp-editor-backdrop) :is(.b2b-panel p, .b2b-empty, .ci-feature > p, .ci-modal p) { color: var(--sw-body); font-size: 14px; line-height: 1.6; max-width: 66ch; }
+#root :is(.ci-root, .ci-modal-backdrop, .icp-editor-backdrop) :is(.b2b-panel small, .b2b-step-copy small, .b2b-task-context, .ci-ranking-note, .b2b-note) { color: var(--sw-muted); font-size: 12px; line-height: 1.55; }
+#root :is(.ci-root, .ci-modal-backdrop, .icp-editor-backdrop) :is(.b2b-form label, .b2b-field) { color: var(--sw-body); font-size: 12px; font-weight: 600; }
+#root :is(.ci-root, .ci-modal-backdrop, .icp-editor-backdrop) :is(.b2b-status, .b2b-badge) { display: inline-block; padding: 0; border: 0; background: none; color: var(--sw-muted); font-size: 12px; font-weight: 600; letter-spacing: 0; text-transform: lowercase; }
+#root :is(.ci-root, .ci-modal-backdrop, .icp-editor-backdrop) :is(.b2b-status, .b2b-badge)::first-letter { text-transform: uppercase; }
+
+/* 4. Cards: generous, even padding; consistent rhythm between them. */
+#root :is(.ci-root, .ci-modal-backdrop, .icp-editor-backdrop) .b2b-panel { padding: 28px; margin-bottom: 24px; border-radius: 14px; }
+#root :is(.ci-root, .ci-modal-backdrop, .icp-editor-backdrop) .b2b-panel-head { margin-bottom: 20px; }
+#root :is(.ci-root, .ci-modal-backdrop, .icp-editor-backdrop) .b2b-panel > h2 + p { margin-top: -4px; margin-bottom: 20px; }
+
+/* 5. Inside a card: hairline rules, never another box. */
+#root :is(.ci-root, .ci-modal-backdrop, .icp-editor-backdrop) :is(.b2b-step, .ci-feature-list-row, .ci-workspace-list > button, .ci-workspace-list > a, .ci-workspace-roster > div, .ci-workspace-timeline article, .b2b-row) {
+  border: 0 !important; border-bottom: 1px solid var(--sw-rule) !important; border-radius: 0 !important; background: transparent !important;
+}
+#root :is(.ci-root, .ci-modal-backdrop, .icp-editor-backdrop) :is(.b2b-step, .ci-workspace-list > button, .ci-workspace-list > a, .ci-workspace-roster > div) { padding: 16px 0; }
+#root :is(.ci-root, .ci-modal-backdrop, .icp-editor-backdrop) :is(.b2b-steps, .ci-workspace-list, .ci-workspace-roster) { gap: 0; border-top: 1px solid var(--sw-rule); }
+#root :is(.ci-root, .ci-modal-backdrop, .icp-editor-backdrop) :is(.b2b-step, .ci-feature-list-row, .ci-workspace-list > button, .ci-workspace-list > a):hover { background: transparent !important; }
+#root :is(.ci-root, .ci-modal-backdrop, .icp-editor-backdrop) :is(.b2b-step, .ci-workspace-list > button, .ci-workspace-list > a):hover strong { color: var(--s-gold); }
+#root :is(.ci-root, .ci-modal-backdrop, .icp-editor-backdrop) .b2b-step-num { flex-basis: 24px; height: auto; border: 0; border-radius: 0; color: var(--sw-muted); font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; place-items: start; }
+
+/* Stats: columns divided by rules, not tiles. */
+#root :is(.ci-root, .ci-modal-backdrop, .icp-editor-backdrop) .b2b-stats { gap: 0; }
+#root :is(.ci-root, .ci-modal-backdrop, .icp-editor-backdrop) .b2b-stats > div { padding: 4px 24px !important; border: 0 !important; border-left: 1px solid var(--sw-rule) !important; border-radius: 0 !important; background: none !important; }
+#root :is(.ci-root, .ci-modal-backdrop, .icp-editor-backdrop) .b2b-stats > div:first-child { padding-left: 0 !important; border-left: 0 !important; }
+#root :is(.ci-root, .ci-modal-backdrop, .icp-editor-backdrop) .b2b-stats dt { color: var(--sw-muted); font-size: 12px; font-weight: 500; }
+#root :is(.ci-root, .ci-modal-backdrop, .icp-editor-backdrop) .b2b-stats dd { margin-top: 8px; font-size: 32px; font-weight: 700; }
+
+/* Dashboard metric pills become a rule-divided figure row. */
+#root :is(.ci-root, .ci-modal-backdrop, .icp-editor-backdrop) .ci-metric { background: none !important; border: 0 !important; border-left: 1px solid var(--sw-rule) !important; border-radius: 0 !important; box-shadow: none !important; padding: 0 20px !important; }
+#root :is(.ci-root, .ci-modal-backdrop, .icp-editor-backdrop) .ci-metric:first-child { border-left: 0 !important; padding-left: 0 !important; }
+#root :is(.ci-root, .ci-modal-backdrop, .icp-editor-backdrop) .ci-metric strong { font-size: 28px; font-weight: 700; font-variant-numeric: tabular-nums; }
+#root :is(.ci-root, .ci-modal-backdrop, .icp-editor-backdrop) .ci-metric span { color: var(--sw-muted); font-size: 11px; font-weight: 600; letter-spacing: .08em; }
+
+/* Tool tiles: number, title, description, chevron. Sentence-case descriptions. */
+#root :is(.ci-root, .ci-modal-backdrop, .icp-editor-backdrop) .ci-module strong { font-size: 15px; font-weight: 600; }
+#root :is(.ci-root, .ci-modal-backdrop, .icp-editor-backdrop) .ci-module small { display: block; color: var(--sw-muted); font-size: 12px; font-weight: 500; letter-spacing: 0; text-transform: lowercase; }
+#root :is(.ci-root, .ci-modal-backdrop, .icp-editor-backdrop) .ci-module small::first-letter { text-transform: uppercase; }
+
+/* 6. Leaderboard: a full-width ranked table. */
+#root :is(.ci-root, .ci-modal-backdrop, .icp-editor-backdrop) .ci-ranking-list { display: grid; grid-template-columns: 1fr; gap: 0; margin-top: 12px; border-top: 1px solid var(--sw-rule); }
+#root :is(.ci-root, .ci-modal-backdrop, .icp-editor-backdrop) .ci-ranking-list > div {
+  grid-template-columns: 40px 32px minmax(0, 1fr) auto; gap: 14px; padding: 14px 4px;
+  border: 0 !important; border-bottom: 1px solid var(--sw-rule) !important; border-radius: 0 !important; background: none !important;
+}
+#root :is(.ci-root, .ci-modal-backdrop, .icp-editor-backdrop) .ci-ranking-list > div.is-current { background: var(--s2-bg-active) !important; }
+#root :is(.ci-root, .ci-modal-backdrop, .icp-editor-backdrop) .ci-ranking-list > div > strong { color: var(--sw-muted); font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; }
+#root :is(.ci-root, .ci-modal-backdrop, .icp-editor-backdrop) .ci-ranking-list b { color: var(--sw-text); font-size: 14px; font-weight: 600; white-space: normal; }
+#root :is(.ci-root, .ci-modal-backdrop, .icp-editor-backdrop) .ci-ranking-list small { color: var(--sw-muted); font-size: 12px; white-space: normal; }
+#root :is(.ci-root, .ci-modal-backdrop, .icp-editor-backdrop) .ci-ranking-list em { color: var(--s-gold); font-size: 13px; font-weight: 600; font-style: normal; font-variant-numeric: tabular-nums; }
+#root :is(.ci-root, .ci-modal-backdrop, .icp-editor-backdrop) .ci-ranking-note { margin-top: 14px; }
+
+/* 7. Dialog: borderless close, facts as a ruled row, brief as a ruled block. */
+#root :is(.ci-root, .ci-modal-backdrop, .icp-editor-backdrop) .ci-modal > header button[aria-label] { border: 0 !important; background: none !important; color: var(--sw-muted); }
+#root :is(.ci-root, .ci-modal-backdrop, .icp-editor-backdrop) .ci-modal > header button[aria-label]:hover { color: var(--sw-text); }
+#root :is(.ci-root, .ci-modal-backdrop, .icp-editor-backdrop) :is(.ci-workspace-facts, .ci-workspace-brief, .ci-attendance-summary) { background: none !important; border: 0 !important; border-radius: 0 !important; border-bottom: 1px solid var(--sw-rule) !important; }
+#root :is(.ci-root, .ci-modal-backdrop, .icp-editor-backdrop) .ci-workspace-facts { border-top: 1px solid var(--sw-rule) !important; }
+#root :is(.ci-root, .ci-modal-backdrop, .icp-editor-backdrop) .ci-workspace-facts > div { padding: 16px 24px 16px 0; }
+#root :is(.ci-root, .ci-modal-backdrop, .icp-editor-backdrop) .ci-workspace-brief { padding: 24px 0 !important; }
+#root :is(.ci-root, .ci-modal-backdrop, .icp-editor-backdrop) .ci-attendance-summary { padding: 16px 0 !important; }
+#root :is(.ci-root, .ci-modal-backdrop, .icp-editor-backdrop) .ci-workspace-list em, #root :is(.ci-root, .ci-modal-backdrop, .icp-editor-backdrop) .ci-workspace-list span[class*="status"] { border: 0 !important; background: none !important; padding: 0 !important; color: var(--sw-muted); font-size: 12px; font-weight: 600; letter-spacing: 0; text-transform: none; }
+
+/* 8. Sidebar: plain text navigation — no bullets, no chevrons. */
+#root :is(.ci-root, .ci-modal-backdrop, .icp-editor-backdrop) .cb-side :is(.cb-side-dot, .cb-side-link-dot, .cb-side-plus) { display: none; }
+#root :is(.ci-root, .ci-modal-backdrop, .icp-editor-backdrop) .cb-side :is(.cb-side-section, .cb-side-link) { min-height: 34px; padding: 6px 12px; font-size: 14px; }
+#root :is(.ci-root, .ci-modal-backdrop, .icp-editor-backdrop) .cb-side .cb-side-section .cb-side-label { font-weight: 600; }
+#root :is(.ci-root, .ci-modal-backdrop, .icp-editor-backdrop) .cb-side .cb-side-link { color: var(--sw-body); font-weight: 500; }
+#root :is(.ci-root, .ci-modal-backdrop, .icp-editor-backdrop) .cb-side :is(.cb-side-sections, .cb-side-nav)::before { padding-left: 12px; }
+
+/* 9. Top bar: context as plain text, not a box. */
+#root :is(.ci-root, .ci-modal-backdrop, .icp-editor-backdrop) .ci-context-meter { background: none !important; border: 0 !important; }
+#root :is(.ci-root, .ci-modal-backdrop, .icp-editor-backdrop) .ci-context-meter span { color: var(--sw-muted); font-size: 11px; font-weight: 600; letter-spacing: .08em; }
+#root :is(.ci-root, .ci-modal-backdrop, .icp-editor-backdrop) .ci-context-meter strong { color: var(--sw-text); font-size: 12px; letter-spacing: .04em; }
+
+
+/* ---- Swiss pass 2: layouts that used to reserve an icon column ---- */
+#root :is(.ci-root, .ci-modal-backdrop, .icp-editor-backdrop) svg.lucide-clock3, #root :is(.ci-root, .ci-modal-backdrop, .icp-editor-backdrop) .icp-inbox-heading svg, #root :is(.ci-root, .ci-modal-backdrop, .icp-editor-backdrop) .ci-create-visual, #root :is(.ci-root, .ci-modal-backdrop, .icp-editor-backdrop) .cb-pfp-edit-btn { display: none !important; }
+#root :is(.ci-root, .ci-modal-backdrop, .icp-editor-backdrop) .ci-feature-list-row { grid-template-columns: minmax(0, 1fr) auto; gap: 12px; padding: 12px 0; }
+#root :is(.ci-root, .ci-modal-backdrop, .icp-editor-backdrop) .ci-feature-list-row strong { display: block; color: var(--sw-text); font-size: 13px; }
+#root :is(.ci-root, .ci-modal-backdrop, .icp-editor-backdrop) .ci-feature-list-row em { color: var(--s-gold); font-size: 13px; font-style: normal; font-weight: 600; }
+#root :is(.ci-root, .ci-modal-backdrop, .icp-editor-backdrop) .ci-module { grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto auto auto; row-gap: 4px; column-gap: 12px; align-content: start; min-height: 0; padding: 20px 22px; }
+#root :is(.ci-root, .ci-modal-backdrop, .icp-editor-backdrop) .ci-module > span:not(.ci-tile-texture) { grid-column: 1; grid-row: 1; margin-bottom: 8px; color: var(--sw-muted); font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; }
+#root :is(.ci-root, .ci-modal-backdrop, .icp-editor-backdrop) .ci-module > strong { grid-column: 1; grid-row: 2; }
+#root :is(.ci-root, .ci-modal-backdrop, .icp-editor-backdrop) .ci-module > small { grid-column: 1; grid-row: 3; }
+#root :is(.ci-root, .ci-modal-backdrop, .icp-editor-backdrop) .ci-module > svg.lucide-chevron-right { grid-column: 2; grid-row: 1 / 4; align-self: center; color: var(--sw-muted); }
+#root :is(.ci-root, .ci-modal-backdrop, .icp-editor-backdrop) .ci-module:hover > svg.lucide-chevron-right { color: var(--s-gold); }
+#root :is(.ci-root, .ci-modal-backdrop, .icp-editor-backdrop) :is(.ci-workspace-list > button, .ci-workspace-list > a) { grid-template-columns: minmax(0, 1fr) auto auto; gap: 16px; }
+#root :is(.ci-root, .ci-modal-backdrop, .icp-editor-backdrop) .ci-attendance-summary { display: flex !important; align-items: baseline; justify-content: space-between; gap: 16px; }
+
+/* Meta that was drawn as chips becomes plain text separated by dots. */
+#root :is(.ci-root, .ci-modal-backdrop, .icp-editor-backdrop) .icp-assignment-meta { gap: 0 10px; align-items: baseline; }
+#root :is(.ci-root, .ci-modal-backdrop, .icp-editor-backdrop) .icp-assignment-meta :is(span, strong) { padding: 0; border: 0; color: var(--sw-muted); font-size: 12px; font-weight: 500; }
+#root :is(.ci-root, .ci-modal-backdrop, .icp-editor-backdrop) .icp-assignment-meta strong { display: block; width: 100%; text-align: right; color: var(--s-gold); font-weight: 600; text-transform: lowercase; }
+#root :is(.ci-root, .ci-modal-backdrop, .icp-editor-backdrop) .icp-assignment-meta strong::first-letter { text-transform: uppercase; }
+#root :is(.ci-root, .ci-modal-backdrop, .icp-editor-backdrop) .icp-assignment-list article { border: 0 !important; border-bottom: 1px solid var(--sw-rule) !important; border-radius: 0 !important; background: none !important; padding: 20px 0 !important; }
+#root :is(.ci-root, .ci-modal-backdrop, .icp-editor-backdrop) .icp-assignment-list article:last-child { border-bottom: 0 !important; }
+#root :is(.ci-root, .ci-modal-backdrop, .icp-editor-backdrop) .icp-assignment-list article > div:first-child > span:first-child { color: var(--s-gold); font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; }
+#root :is(.ci-root, .ci-modal-backdrop, .icp-editor-backdrop) .icp-assignment-list h2 { margin: 6px 0; font-size: 15px; font-weight: 600; }
+
+/* Last row of any list has no trailing rule. */
+#root :is(.ci-root, .ci-modal-backdrop, .icp-editor-backdrop) :is(.b2b-row, .b2b-step, .ci-workspace-list > button, .ci-workspace-list > a, .ci-workspace-roster > div):last-child { border-bottom: 0 !important; }
+#root :is(.ci-root, .ci-modal-backdrop, .icp-editor-backdrop) :is(.b2b-steps, .ci-workspace-list, .ci-workspace-roster) { border-top: 0; }
+
+/* Badges keep their own casing; statuses are sentence case. */
+#root :is(.ci-root, .ci-modal-backdrop, .icp-editor-backdrop) .b2b-badge { text-transform: none; color: var(--sw-muted); }
+#root :is(.ci-root, .ci-modal-backdrop, .icp-editor-backdrop) .b2b-stats dd.b2b-stat-text { font-size: 20px; font-weight: 700; }
+
+/* Subsection headings inside a card. */
+#root :is(.ci-root, .ci-modal-backdrop, .icp-editor-backdrop) .b2b-panel h3.b2b-subhead { margin: 28px 0 8px; color: var(--sw-muted); font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; }
+#root :is(.ci-root, .ci-modal-backdrop, .icp-editor-backdrop) .b2b-panel h3::first-letter { text-transform: uppercase; }
+
+/* Class list rows. */
+#root :is(.ci-root, .ci-modal-backdrop, .icp-editor-backdrop) .icp-class-list > button h2 { font-size: 18px; font-weight: 700; letter-spacing: -.01em; }
+#root :is(.ci-root, .ci-modal-backdrop, .icp-editor-backdrop) .icp-class-list > button > span:first-of-type { color: var(--s-gold); font-size: 13px; font-weight: 600; }
+
+/* Empty states: quiet, flush left. */
+#root :is(.ci-root, .ci-modal-backdrop, .icp-editor-backdrop) :is(.icp-empty, .ci-feature-empty, .ci-workspace-empty, .ci-inline-state) { display: block; min-height: 0; padding: 8px 0; color: var(--sw-muted); font-size: 14px; text-align: left; }
+
+/* Buttons never stretch to fill a column. */
+#root :is(.ci-root, .ci-modal-backdrop, .icp-editor-backdrop) :is(.icp-compose, .b2b-form, .ci-modal form) :is(.ci-action, button[type="submit"]) { width: auto; justify-self: start; align-self: start; }
+#root :is(.ci-root, .ci-modal-backdrop, .icp-editor-backdrop) .b2b-panel .b2b-bar, #root :is(.ci-root, .ci-modal-backdrop, .icp-editor-backdrop) .b2b-panel .b2b-actions { justify-content: flex-start; }
+
+/* Native file input in the same language as the buttons. */
+#root :is(.ci-root, .ci-modal-backdrop, .icp-editor-backdrop) input[type="file"] { color: var(--sw-muted); font-size: 12px; }
+#root :is(.ci-root, .ci-modal-backdrop, .icp-editor-backdrop) input[type="file"]::file-selector-button { margin-right: 12px; padding: 7px 12px; border: 1px solid rgba(216, 179, 141, .32); border-radius: 8px; background: transparent; color: var(--s-gold); font: 600 12px/1 Inter, system-ui, sans-serif; cursor: pointer; }
+
+/* Sidebar brand label on the scale; context bar reads as one line. */
+#root :is(.ci-root, .ci-modal-backdrop, .icp-editor-backdrop) .cb-brand-kicker { font-size: 11px; letter-spacing: .12em; }
+#root :is(.ci-root, .ci-modal-backdrop, .icp-editor-backdrop) .ci-context-meter { display: flex !important; align-items: baseline; justify-content: center; gap: 12px; }
+#root :is(.ci-root, .ci-modal-backdrop, .icp-editor-backdrop) .ci-context-meter span { grid-row: auto; }
+#root :is(.ci-root, .ci-modal-backdrop, .icp-editor-backdrop) .ci-context-meter small { color: var(--sw-muted); font-size: 12px; }
+
+/* ---- Swiss pass 3 ---- */
+.ci-root, .ci-modal-backdrop, .icp-editor-backdrop { color-scheme: dark; }
+#root :is(.ci-root, .ci-modal-backdrop, .icp-editor-backdrop) :is(input[type="radio"], input[type="checkbox"]) { accent-color: var(--s-gold); width: 16px; height: 16px; }
+#root :is(.ci-root, .ci-modal-backdrop, .icp-editor-backdrop) .b2b-question .b2b-check { min-height: 36px; margin: 0; padding: 6px 0; font-size: 14px; font-weight: 500; color: var(--sw-text); }
+#root :is(.ci-root, .ci-modal-backdrop, .icp-editor-backdrop) .b2b-question legend { margin-bottom: 8px; font-size: 15px; font-weight: 600; }
+#root :is(.ci-root, .ci-modal-backdrop, .icp-editor-backdrop) .ci-workspace-list em { display: inline-block; }
+#root :is(.ci-root, .ci-modal-backdrop, .icp-editor-backdrop) .ci-workspace-list em::first-letter { text-transform: uppercase; }
+#root :is(.ci-root, .ci-modal-backdrop, .icp-editor-backdrop) .ci-attendance-list > * { background: none !important; border: 0 !important; border-bottom: 1px solid var(--sw-rule) !important; border-radius: 0 !important; padding: 10px 0 !important; }
+#root :is(.ci-root, .ci-modal-backdrop, .icp-editor-backdrop) .ci-attendance-list > *:last-child { border-bottom: 0 !important; }
+#root :is(.ci-root, .ci-modal-backdrop, .icp-editor-backdrop) .ci-attendance-editor :is(h3, h4, strong):first-child, #root :is(.ci-root, .ci-modal-backdrop, .icp-editor-backdrop) .ci-attendance-editor > p:first-child { color: var(--sw-muted); font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; }
+#root :is(.ci-root, .ci-modal-backdrop, .icp-editor-backdrop) .ci-tutor-prompt { background: transparent !important; border: 1px solid rgba(216, 179, 141, .32) !important; border-radius: 9px; color: var(--s-gold); font-size: 12px; font-weight: 700; }
+#root :is(.ci-root, .ci-modal-backdrop, .icp-editor-backdrop) .ci-tutor-answer { background: none !important; border: 0 !important; padding: 0 !important; color: var(--sw-muted); font-size: 12px; }
+#root :is(.ci-root, .ci-modal-backdrop, .icp-editor-backdrop) .icp-notification-summary { color: var(--sw-muted); font-size: 13px; }
+#root :is(.ci-root, .ci-modal-backdrop, .icp-editor-backdrop) .icp-notification-list article { grid-template-columns: minmax(0, 1fr) auto auto; gap: 16px; }
+#root :is(.ci-root, .ci-modal-backdrop, .icp-editor-backdrop) .ci-ranking-list em { grid-column: 4; grid-row: 1; align-self: center; }
+#root :is(.ci-root, .ci-modal-backdrop, .icp-editor-backdrop) .ci-announcement-row { display: grid; grid-template-columns: minmax(0, 1fr); }
+#root :is(.ci-root, .ci-modal-backdrop, .icp-editor-backdrop) .ci-announcement-row > div { padding: 14px 0; border-top: 1px solid var(--sw-rule); }
+#root :is(.ci-root, .ci-modal-backdrop, .icp-editor-backdrop) .ci-announcement-row strong { color: var(--sw-text); font-size: 14px; font-weight: 600; }
+#root :is(.ci-root, .ci-modal-backdrop, .icp-editor-backdrop) .ci-announcement-row p { color: var(--sw-muted); font-size: 13px; max-width: 72ch; }
+#root :is(.ci-root, .ci-modal-backdrop, .icp-editor-backdrop) .ci-focus-panel strong { font-size: 18px; font-weight: 700; letter-spacing: -.01em; }
+/* Actions sit flush left under their content; only the dashboard header row pushes right. */
+#root :is(.ci-root, .ci-modal-backdrop, .icp-editor-backdrop) .ci-action { margin-left: 0; }
+#root :is(.ci-root, .ci-modal-backdrop, .icp-editor-backdrop) .ci-metric-row > button.ci-action:first-of-type { margin-left: auto; }
+#root :is(.ci-root, .ci-modal-backdrop, .icp-editor-backdrop) .b2b-panel h3:not(.b2b-subhead) + p { margin-top: 4px; }
+/* Header actions: a button that follows a section heading sits at the far right. */
+#root :is(.ci-root, .ci-modal-backdrop, .icp-editor-backdrop) .b2b-bar > :is(h2, h3) + .ci-action { margin-left: auto; }
+#root :is(.ci-root, .ci-modal-backdrop, .icp-editor-backdrop) .ci-status { padding: 0 !important; border: 0 !important; background: none !important; color: var(--sw-muted); font-size: 12px; font-weight: 600; letter-spacing: 0; text-transform: none; }

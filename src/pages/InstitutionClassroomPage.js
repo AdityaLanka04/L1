@@ -5,7 +5,6 @@ import InstitutionPortalShell from '../components/InstitutionPortalShell';
 import { toLocalDateTime } from '../utils/dateInput';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  Bell,
   Check,
   ChevronRight,
   FilePenLine,
@@ -435,8 +434,8 @@ function InstitutionClassroomPage({ role, view }) {
 
         {view === 'notifications' && (
           <section className="icp-notification-list">
-            <div className="icp-notification-summary"><Bell size={18} /><strong>{resource.data?.unread_count || 0} unread classroom updates</strong></div>
-            {(resource.data?.notifications || []).map((item) => <article className={item.is_read ? '' : 'is-unread'} key={item.id}><div className="ci-tile-texture" aria-hidden="true"/><span><Bell size={14} /></span><div><strong>{item.title}</strong><p>{item.message}</p><small>{formatDate(item.created_at)}</small></div>{item.action_url && <button className="ci-action" type="button" onClick={() => navigate(item.action_url)}>Open activity</button>}{!item.is_read && <button className="ci-action" type="button" onClick={() => markRead(item.id)}><Check size={14} /> Mark read</button>}</article>)}
+            <div className="icp-notification-summary"><strong>{resource.data?.unread_count || 0} unread {(resource.data?.unread_count || 0) === 1 ? 'update' : 'updates'}</strong></div>
+            {(resource.data?.notifications || []).map((item) => <article className={item.is_read ? '' : 'is-unread'} key={item.id}><div><strong>{item.title}</strong><p>{item.message}</p><small>{formatDate(item.created_at)}</small></div>{item.action_url && <button className="ci-action" type="button" onClick={() => navigate(item.action_url)}>Open activity</button>}{!item.is_read && <button className="ci-action" type="button" onClick={() => markRead(item.id)}><Check size={14} /> Mark read</button>}</article>)}
             {resource.status === 'loading' && <div className="icp-empty" role="status">Loading classroom updates…</div>}
             {resource.data?.next_cursor && <button className="ci-action" type="button" disabled={loadingOlder} onClick={loadOlderNotifications}>Load older notifications</button>}
             {resource.error && <p role="alert">{resource.error}</p>}

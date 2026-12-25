@@ -458,7 +458,7 @@ function StudentDashboard() {
 
             <button type="button" className="ci-feature ci-feature--tutor" onClick={() => navigate('/student/messages')}>
               <div className="ci-tile-texture" />
-              <span className="ci-feature-arrow"><ArrowUpRight size={16} /></span>
+              
               <div className="ci-feature-tag">TEACHER SUPPORT</div>
               <h2>Class Messages</h2>
               <p>Ask your teacher a private question about your class.</p>
@@ -490,7 +490,7 @@ function StudentDashboard() {
 
           <section className="ci-lower-grid">
             <div className="ci-lower-panel" id="student-announcements">
-              <div className="ci-panel-heading"><strong>Latest from your classes</strong><span>{announcements.length} announcements</span></div>
+              <div className="ci-panel-heading"><strong>Latest from your classes</strong><span>{announcements.length} {announcements.length === 1 ? 'announcement' : 'announcements'}</span></div>
               <div className="ci-announcement-row">
                 {announcements.slice(0, 3).map((item) => (
                   <div key={item.id}><span>{item.course_code}</span><strong>{item.title}</strong><p>{item.body}</p></div>

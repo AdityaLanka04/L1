@@ -309,8 +309,8 @@ function ClassWorkspaceDialog({
                         : onAssignmentOpen?.({ ...assignment, course_code: data.course_code })
                     )}>
                       <span className="ci-list-icon"><BookOpenCheck size={13} /></span>
-                      <span><strong>{assignment.title}</strong><small>{assignment.assignment_type.replaceAll('_', ' ')} · {assignment.estimated_minutes} min</small></span>
-                      <span className={`ci-status ci-status--${assignment.status}`}>{assignment.status.replaceAll('_', ' ')}</span>
+                      <span><strong>{assignment.title}</strong><small>{(t => t.charAt(0).toUpperCase() + t.slice(1))(assignment.assignment_type.replaceAll('_', ' '))} · {assignment.estimated_minutes} min</small></span>
+                      <span className={`ci-status ci-status--${assignment.status}`}>{(t => t.charAt(0).toUpperCase() + t.slice(1))(assignment.status.replaceAll('_', ' '))}</span>
                       <em>{assignment.due_at ? `Due ${formatDate(assignment.due_at)}` : 'Open'}</em>
                     </button>
                   ))}
@@ -353,7 +353,7 @@ function ClassWorkspaceDialog({
                   {data.roster.map(({ student, progress_percent: progress, mastery_percent: mastery, last_active_at: lastActive }) => (
                     <div key={student.id}>
                       <span className="ci-student-avatar">{student.display_name.split(' ').map((part) => part[0]).join('').slice(0, 2)}</span>
-                      <span><strong>{student.display_name}</strong><small>Last active {formatDate(lastActive)}</small></span>
+                      <span><strong>{student.display_name}</strong><small>{lastActive ? `Last active ${formatDate(lastActive)}` : 'Not active yet'}</small></span>
                       <span><small>Progress</small><strong>{progress}%</strong></span>
                       <span><small>Mastery</small><strong>{mastery}%</strong></span>
                     </div>

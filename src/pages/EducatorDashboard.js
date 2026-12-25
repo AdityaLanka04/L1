@@ -751,7 +751,7 @@ function EducatorDashboard() {
 
           <section className="ci-lower-grid">
             <div className="ci-lower-panel" id="educator-students">
-              <div className="ci-panel-heading"><strong>Students requiring attention</strong><span>{data.summary.needs_attention} current signals</span></div>
+              <div className="ci-panel-heading"><strong>Students requiring attention</strong><span>{data.summary.needs_attention} {data.summary.needs_attention === 1 ? 'signal' : 'signals'}</span></div>
               <div className="ci-student-row">
                 {attention.slice(0, 4).map((student) => (
                   <button type="button" key={`${student.student_id}-${student.course_code}`} onClick={() => focusStudentSignal(student)} aria-label={`Open ${student.course_code} evidence for ${student.student_name}`}>
