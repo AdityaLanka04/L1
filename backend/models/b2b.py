@@ -37,6 +37,17 @@ class OrganizationAudit(Base):
     created_at = Column(DateTime, nullable=False, default=utc_now)
 
 
+class OrganizationGroup(Base):
+    """A grade or exam batch (Class 11, NEET) that holds several subject classes."""
+    __tablename__ = 'organization_groups'
+    __table_args__ = (UniqueConstraint('organization_id', 'name', name='uq_organization_group_name'),)
+    id = Column(Integer, primary_key=True)
+    organization_id = Column(Integer, ForeignKey('organizations.id', ondelete='CASCADE'), nullable=False, index=True)
+    name = Column(String(80), nullable=False)
+    status = Column(String(20), nullable=False, default='active')
+    created_at = Column(DateTime, nullable=False, default=utc_now)
+
+
 class LearningLesson(Base):
     __tablename__ = 'learning_lessons'
     id = Column(Integer, primary_key=True)
