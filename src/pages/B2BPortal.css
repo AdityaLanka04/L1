@@ -273,3 +273,4 @@
 .b2b-library-import > p { margin: 10px 0; }
 .b2b-import-result { margin-top: 14px; }
 .b2b-import-result .b2b-row-header small { display: block; margin-top: 4px; color: var(--ci-muted); }
+.icp-lms { margin: 0 0 16px; } .icp-lms > p { margin: 10px 0; }

@@ -19,6 +19,7 @@ import {
 import { apiRequest } from '../config/api';
 import { downloadClassroomFile, isProtectedClassroomFile } from '../utils/classroomFiles';
 import ClassWorkspaceDialog from '../components/ClassWorkspaceDialog';
+import { ClassLMSSync } from '../components/SchoolLMSSettings';
 import { SubmissionDialog } from './StudentDashboard';
 import { AssignmentDialog, ReviewDialog } from './EducatorDashboard';
 import './InstitutionClassroomPage.css';
@@ -414,6 +415,7 @@ function InstitutionClassroomPage({ role, view }) {
 
         {view === 'gradebook' && (
           <section className="icp-gradebook">
+            {isEducator && selectedSectionId && <ClassLMSSync sectionId={selectedSectionId} />}
             {resource.status === 'loading' && <div className="icp-empty">Calculating gradebook…</div>}
             {resource.status === 'ready' && !selectedSectionId && <div className="icp-empty">No classes are assigned to you yet.</div>}
             {resource.status === 'ready' && resource.data && (

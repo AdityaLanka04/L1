@@ -211,4 +211,4 @@ if __name__ == "__main__":
     logger.info(" Database tables created successfully!")
 
 from models.product import ProductEvent, AnswerReport, PracticeDelivery, BillingEvent
-from models.b2b import (OrganizationLicense, OrganizationInvite, OrganizationAudit, OrganizationGroup, SectionTeacher, GroupTeacher, OrganizationPayment, OrganizationDomain, OrganizationSSO, OrganizationIdentity, SSOLoginState, OrganizationScimToken, LearningLesson, LessonCompletion, LearningCheckpoint, CheckpointAttempt, LearningIntervention, SubmissionRevision)
+from models.b2b import (OrganizationLicense, OrganizationInvite, OrganizationAudit, OrganizationGroup, SectionTeacher, GroupTeacher, OrganizationPayment, OrganizationLMS, SectionLMSLink, AssignmentLMSLink, OrganizationDomain, OrganizationSSO, OrganizationIdentity, SSOLoginState, OrganizationScimToken, LearningLesson, LessonCompletion, LearningCheckpoint, CheckpointAttempt, LearningIntervention, SubmissionRevision)

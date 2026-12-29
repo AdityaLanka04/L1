@@ -15,6 +15,7 @@ from . import (
     materials,
     profile,
     identity,
+    lms,
 )
 
 router = APIRouter(
@@ -35,5 +36,6 @@ for _module in (
     communication,
     profile,
     identity,
+    lms,
 ):
     router.include_router(_module.router)

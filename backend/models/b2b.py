@@ -92,6 +92,37 @@ class OrganizationPayment(Base):
     paid_at = Column(DateTime)
 
 
+class OrganizationLMS(Base):
+    """A school's connection to an external LMS (Canvas) used for grade passback."""
+    __tablename__ = 'organization_lms'
+    organization_id = Column(Integer, ForeignKey('organizations.id', ondelete='CASCADE'), primary_key=True)
+    provider = Column(String(20), nullable=False, default='canvas')
+    base_url = Column(String(300), nullable=False)
+    token_encrypted = Column(Text, nullable=False)
+    account_name = Column(String(200))
+    updated_by = Column(Integer, ForeignKey('users.id', ondelete='SET NULL'))
+    updated_at = Column(DateTime, nullable=False, default=utc_now, onupdate=utc_now)
+
+
+class SectionLMSLink(Base):
+    """Which LMS course a Cerbyl class sends its grades to, and the last sync outcome."""
+    __tablename__ = 'section_lms_links'
+    section_id = Column(Integer, ForeignKey('class_sections.id', ondelete='CASCADE'), primary_key=True)
+    external_course_id = Column(String(64), nullable=False)
+    external_course_name = Column(String(255))
+    last_synced_at = Column(DateTime)
+    last_result = Column(JSON)
+    updated_by = Column(Integer, ForeignKey('users.id', ondelete='SET NULL'))
+
+
+class AssignmentLMSLink(Base):
+    """The LMS assignment that mirrors a Cerbyl assignment, so re-syncs update it instead of duplicating."""
+    __tablename__ = 'assignment_lms_links'
+    assignment_id = Column(Integer, ForeignKey('assignments.id', ondelete='CASCADE'), primary_key=True)
+    external_course_id = Column(String(64), nullable=False)
+    external_assignment_id = Column(String(64), nullable=False)
+
+
 class OrganizationDomain(Base):
     """An email domain a school has claimed. SSO and directory sync only trust verified domains."""
     __tablename__ = 'organization_domains'
