@@ -101,12 +101,24 @@ def org_owns_domain(db, org_id: int, email: str) -> bool:
 
 # ---------------------------------------------------------------- secrets
 
-def _fernet() -> Fernet:
-    explicit = os.getenv('SSO_ENCRYPTION_KEY')
-    if explicit:
-        return Fernet(explicit.encode())
+def _legacy_fernet() -> Fernet:
     digest = hashlib.sha256(('cerbyl-sso-secret:' + os.environ['SECRET_KEY']).encode()).digest()
     return Fernet(base64.urlsafe_b64encode(digest))
+
+
+def _configured_key(name):
+    try:
+        return Fernet(os.environ[name].strip().encode())
+    except (ValueError, TypeError):
+        raise HTTPException(503, f'Invalid {name}. Contact the platform operator.') from None
+
+
+def _fernet() -> Fernet:
+    if os.getenv('SSO_ENCRYPTION_KEY'):
+        return _configured_key('SSO_ENCRYPTION_KEY')
+    if is_production():
+        raise HTTPException(503, 'Configure SSO_ENCRYPTION_KEY before saving school credentials.')
+    return _legacy_fernet()
 
 
 def encrypt_secret(value: str) -> str:
@@ -114,10 +126,17 @@ def encrypt_secret(value: str) -> str:
 
 
 def decrypt_secret(value: str) -> str:
-    try:
-        return _fernet().decrypt(value.encode()).decode()
-    except InvalidToken:
-        raise HTTPException(409, 'The saved client secret can no longer be read. Ask your school admin to enter it again.')
+    # Legacy rows remain readable during migration. New ciphertext always uses
+    # the active key. A previous dedicated key can be supplied for a rolling change.
+    for name in ('SSO_ENCRYPTION_KEY', 'SSO_PREVIOUS_ENCRYPTION_KEY', 'SECRET_KEY'):
+        if not os.getenv(name):
+            continue
+        cipher = _legacy_fernet() if name == 'SECRET_KEY' else _configured_key(name)
+        try:
+            return cipher.decrypt(value.encode()).decode()
+        except InvalidToken:
+            continue
+    raise HTTPException(409, 'School credentials cannot be read. Ask the platform operator to check the encryption keys.')
 
 
 # ---------------------------------------------------------------- HTTP (patched in tests)

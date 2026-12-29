@@ -75,7 +75,7 @@ def _build_area_payload(
         "flashcard_performance": {"is_weak": False, "struggling_cards": [], "total_cards": 0},
     }
 
-_SOURCE_GROUP = {"flashcard": "flashcard", "solo_quiz": "quiz", "question_bank": "quiz", "chat": "chat"}
+_SOURCE_GROUP = {"flashcard": "flashcard", "solo_quiz": "quiz", "question_bank": "quiz", "chat": "chat", "paper": "paper"}
 
 
 def _classify_score(score: float) -> str:

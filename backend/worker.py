@@ -294,11 +294,13 @@ def _process_legacy_file_route(payload: dict[str, Any]) -> dict[str, Any]:
     try:
         with tempfile.TemporaryDirectory() as temp_dir:
             files = []
-            for file_info in payload.get("files") or []:
+            for index, file_info in enumerate(payload.get("files") or []):
                 source_path = file_info["path"]
                 parsed = urlparse(source_path or "")
                 if parsed.scheme in {"s3", "r2"}:
-                    local_path = Path(temp_dir) / (file_info.get("filename") or Path(parsed.path).name or "upload")
+                    # Camera and clipboard uploads often share the same filename.
+                    # Keep each open file distinct until the multipart request is sent.
+                    local_path = Path(temp_dir) / f"attachment-{index}"
                     StorageService.get_storage().download_file(parsed.path.lstrip("/"), local_path)
                     source_path = str(local_path)
                 handle = open(source_path, "rb")

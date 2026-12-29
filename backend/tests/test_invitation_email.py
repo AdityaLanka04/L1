@@ -169,3 +169,21 @@ def test_delivery_migration_round_trips():
         assert not {'delivery', 'delivered_at', 'delivery_error'} & cols(conn)
         with Operations.context(MigrationContext.configure(conn)): module.upgrade()
         assert cols(conn) == set(models.Base.metadata.tables['organization_invites'].columns.keys())
+
+
+def test_large_batch_returns_queued_and_records_outcomes(world, smtp):
+    import models
+    db, users, c, login, org, sid, token = world
+    login(0)
+    db.get(models.OrganizationLicense, org).seat_limit = 300
+    db.commit()
+    smtp.refuse.add('new75@example.com')
+    r = invite(c, org, *[{'email': f'new{i}@example.com'} for i in range(200)])
+    assert r.status_code == 201, r.text
+    assert r.json()['queued'] == 200 and r.json()['emailed'] == 0
+    assert {row['delivery'] for row in r.json()['invitations']} == {'queued'}
+    # Starlette's test client waits for the background task after collecting the response.
+    assert len(smtp.sent) == 199
+    db.expire_all()
+    assert db.query(models.OrganizationInvite).filter_by(email='new75@example.com').one().delivery == 'failed'
+    assert db.query(models.OrganizationInvite).filter_by(email='new76@example.com').one().delivery == 'sent'

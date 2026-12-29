@@ -10,6 +10,12 @@ test('an unknown reset time is not fabricated', () => {
     .toContain('No reset time is available yet');
 });
 
+test('provider waits keep short cooldowns and partial hours visible', () => {
+  const provider = { code: 'ai_provider_limit_exceeded' };
+  expect(formatUsageLimitMessage({ ...provider, resetAfterSeconds: 47 })).toContain('47 seconds');
+  expect(formatUsageLimitMessage({ ...provider, resetAfterSeconds: 3660 })).toContain('1 hour 1 minute');
+});
+
 test('a missing hour estimate does not hide the actual seconds', () => {
   expect(formatUsageLimitMessage({ resetAfterHours: null, resetAfterSeconds: 7200 })).toContain('2 hours');
 });

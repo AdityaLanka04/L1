@@ -1,9 +1,11 @@
 import base64
 import logging
 import json
+import math
 import os
 import time
 from datetime import datetime, timedelta, timezone
+from email.utils import parsedate_to_datetime
 from typing import Optional
 
 import requests
@@ -14,8 +16,9 @@ from services.ai_usage import (
     extract_usage_from_openai_like,
     extract_usage_from_gemini_payload,
 )
-from services.api_key_pool import ApiKeyPool, ApiKeyPoolExhausted
+from services.api_key_pool import ApiKeyPool, ApiKeyPoolExhausted, provider_limit_exhausted
 from services.ai_result import AIProviderBusyError
+from services.vision_batches import vision_answer
 
 logger = logging.getLogger(__name__)
 
@@ -86,6 +89,13 @@ class UnifiedAIClient:
     def _has_pool(pool: ApiKeyPool = None) -> bool:
         return bool(pool and pool.enabled)
 
+    @property
+    def vision_image_limit(self) -> int:
+        # A vision call may fall back to Groq when Gemini is unavailable.
+        if self.primary_ai == "groq" and self.groq_vision_model == "qwen/qwen3.8-27b":
+            return 3
+        return 5
+
     @staticmethod
     def _env_int(name: str, default: int, minimum: int, maximum: int) -> int:
         try:
@@ -111,6 +121,8 @@ class UnifiedAIClient:
                 return self._call_groq(prompt, max_tokens, temperature)
             else:
                 raise Exception("No AI client available")
+        except AIProviderBusyError:
+            raise
         except ApiKeyPoolExhausted as e:
             logger.error(f"Primary AI ({self.primary_ai}) quota exhausted: {e}")
             try:
@@ -242,21 +254,23 @@ class UnifiedAIClient:
                 text = resp.choices[0].message.content.strip()
                 self._log_usage(usage, model=self.groq_model, provider="groq", prompt=prompt, completion=text)
                 return text
+            except ApiKeyPoolExhausted:
+                # reserve() already calculated the earliest viable retry.
+                raise
             except Exception as exc:
-                transient_limit = getattr(exc, "status_code", None) == 429 and not any(
-                    label in str(exc).lower() for label in ("per day", "daily", "insufficient_quota")
-                )
+                transient_limit = getattr(exc, "status_code", None) == 429 and not self._is_daily_quota_error(str(exc))
                 if json_mode and (transient_limit or "timeout" in type(exc).__name__.lower()):
                     self._release_key(self.groq_key_pool, lease)
-                    raise AIProviderBusyError() from exc
-                if self._is_quota_error(exc) and lease:
-                    self._mark_key_exhausted(self.groq_key_pool, lease)
-                    continue
+                    delay = self._retry_after(exc)
+                    if delay and delay > 60:
+                        raise provider_limit_exhausted("groq", cooldown_seconds=delay) from exc
+                    raise AIProviderBusyError(delay or 10) from exc
                 if self._is_quota_error(exc):
-                    raise self._provider_limit_error("groq") from exc
+                    self._groq_cooldown(exc, lease)
+                    continue
                 self._release_key(self.groq_key_pool, lease)
                 raise
-        raise Exception("Groq request failed after all configured keys were exhausted")
+        raise self.groq_key_pool.limit_error(self._estimate_tokens(prompt, max_tokens))
 
     def _call_openai_compat(self, prompt: str, max_tokens: int, temperature: float) -> str:
         url = f"{self.openai_compat_base_url}/chat/completions"
@@ -380,7 +394,37 @@ class UnifiedAIClient:
     @staticmethod
     def _is_daily_quota_error(response_text: str) -> bool:
         normalized = (response_text or "").lower().replace(" ", "")
-        return "perday" in normalized or "requestsperday" in normalized
+        return any(label in normalized for label in ("perday", "daily", "insufficient_quota", "(tpd)", "(rpd)"))
+
+    @staticmethod
+    def _retry_after(exc: Exception) -> int | None:
+        headers = getattr(getattr(exc, "response", None), "headers", {}) or {}
+        value = headers.get("retry-after") or headers.get("Retry-After")
+        if not value:
+            return None
+        try:
+            return max(1, math.ceil(float(value)))
+        except (TypeError, ValueError, OverflowError):
+            try:
+                target = parsedate_to_datetime(value)
+                return max(1, math.ceil((target - datetime.now(timezone.utc)).total_seconds()))
+            except (TypeError, ValueError, OverflowError):
+                return None
+
+    def _groq_cooldown(self, exc: Exception, lease) -> None:
+        """Honor a server-provided wait. A generic 429 does not imply a daily reset."""
+        delay = self._retry_after(exc)
+        if delay:
+            if lease:
+                self.groq_key_pool.release(lease)
+                self.groq_key_pool.mark_exhausted(lease, cooldown_seconds=delay)
+            raise provider_limit_exhausted("groq", cooldown_seconds=delay) from exc
+        if lease:
+            self._mark_key_exhausted(self.groq_key_pool, lease, str(exc))
+            return
+        if self._is_daily_quota_error(str(exc)):
+            raise self._provider_limit_error("groq") from exc
+        raise AIProviderBusyError() from exc
 
     def _pool_attempts(self, pool: ApiKeyPool) -> int:
         if self._has_pool(pool):
@@ -392,7 +436,9 @@ class UnifiedAIClient:
 
     def _is_quota_error(self, exc: Exception) -> bool:
         text = str(exc).lower()
-        return "429" in text or "quota" in text or "rate limit" in text or "rate_limit" in text
+        return getattr(exc, "status_code", None) == 429 or any(
+            marker in text for marker in ("429", "quota", "rate limit", "rate_limit")
+        )
 
     def _provider_limit_error(self, provider: str) -> ApiKeyPoolExhausted:
         reset_at = self._next_utc_midnight()
@@ -426,6 +472,15 @@ class UnifiedAIClient:
         if not images:
             return self.generate(prompt, max_tokens, temperature)
 
+        return vision_answer(
+            prompt, images, limit=self.vision_image_limit,
+            inspect_batch=self._generate_vision_batch, combine=self.generate,
+            max_tokens=max_tokens, temperature=temperature,
+        )
+
+    def _generate_vision_batch(
+        self, prompt: str, images: list[dict], max_tokens: int, temperature: float,
+    ) -> str:
         errors: list[str] = []
         usage_limit_error: ApiKeyPoolExhausted | None = None
         if self.gemini_api_key or self._has_pool(self.gemini_key_pool):
@@ -442,6 +497,8 @@ class UnifiedAIClient:
         if self.groq_client or self._has_pool(self.groq_key_pool):
             try:
                 return self._call_groq_vision(prompt, images, max_tokens, temperature)
+            except AIProviderBusyError:
+                raise
             except ApiKeyPoolExhausted as e:
                 usage_limit_error = e
                 errors.append(f"Groq: {e}")
@@ -474,8 +531,20 @@ class UnifiedAIClient:
         max_tokens: int,
         temperature: float,
     ) -> str:
+        if len(images) > self.vision_image_limit:
+            raise ValueError(f"{self.groq_vision_model} accepts at most {self.vision_image_limit} images per call")
+        # This Qwen model charged ~1,794 input tokens per photo even for
+        # 600×800 previews. Base64 length and picture dimensions both mislead.
+        image_tokens = 0
+        if self.groq_vision_model == "qwen/qwen3.8-27b" and self._has_pool(self.groq_key_pool):
+            image_tokens = 1820 * len(images) + 40
+            limit = getattr(self.groq_key_pool.entries[0], "daily_limit", None)
+            if limit:
+                # Budget the output against the full daily cap, never a nearly
+                # spent key. A partial allowance must not shorten a response.
+                max_tokens = min(max_tokens, max(1, limit - self._estimate_tokens(prompt, image_tokens)))
         content: list[dict] = [{"type": "text", "text": prompt}]
-        for img in images[:5]:
+        for img in images:
             b64 = base64.b64encode(img["data"]).decode("utf-8")
             content.append({
                 "type": "image_url",
@@ -493,7 +562,7 @@ class UnifiedAIClient:
                         self.groq_key_pool,
                         None,
                         prompt,
-                        max_tokens,
+                        max_tokens + image_tokens,
                     )
                     from groq import Groq
                     client = Groq(api_key=api_key)
@@ -519,16 +588,16 @@ class UnifiedAIClient:
                     completion=text,
                 )
                 return text
+            except ApiKeyPoolExhausted:
+                raise
             except Exception as exc:
-                if self._is_quota_error(exc) and lease:
-                    self._mark_key_exhausted(self.groq_key_pool, lease)
-                    continue
                 if self._is_quota_error(exc):
-                    raise self._provider_limit_error("groq") from exc
+                    self._groq_cooldown(exc, lease)
+                    continue
                 self._release_key(self.groq_key_pool, lease)
                 raise
 
-        raise RuntimeError("Groq vision request failed after all configured keys were exhausted")
+        raise self.groq_key_pool.limit_error(self._estimate_tokens(prompt, max_tokens + image_tokens))
 
     def _call_gemini_vision(
         self,

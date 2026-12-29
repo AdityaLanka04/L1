@@ -9,7 +9,7 @@ Last updated: 29 Dec 2026. Feature status lives in `Cerbyl-B2B-Features.xlsx` (2
 
 ### 1.1 Run the database migrations
 
-The six school migrations below join the class study branch at revision `j0m20261229`. Alembic applies any missing migrations from both branches.
+School migrations join the class study branch at revision `j0m20261229`. Apply the subsequent Canvas and Course Tutor revision before starting the updated app. Alembic applies any missing migrations from both branches.
 
 | Revision | Adds |
 |---|---|
@@ -20,13 +20,14 @@ The six school migrations below join the class study branch at revision `j0m2026
 | `h8p20261229` | Online licence payments |
 | `i9l20261229` | Canvas connection and grade sync links |
 | `j0m20261229` | Joins `i9l20261229` and `a7b20261225` without changing tables |
+| `j1c20261229` | Teacher OAuth grants, student matches and class-bound dashboard tutor chats |
 
 ```bash
 cd backend
 alembic upgrade head
 ```
 
-Verify that `alembic current` shows `j0m20261229 (head)`.
+Verify that `alembic current` shows `j1c20261229 (head)`.
 
 ### 1.2 Set environment variables
 
@@ -37,13 +38,25 @@ Add these to the production backend environment. All of them are documented in `
 | `ADMIN_EMAILS` | `/admin/schools` operator console | Comma-separated Cerbyl staff emails |
 | `SSO_REDIRECT_BASE_URL` | School SSO, links in emails | `https://cerbyl.com` |
 | `PUBLIC_API_URL` | SCIM base URL shown to admins | `https://api.cerbyl.com` |
-| `SSO_ENCRYPTION_KEY` | Encrypting SSO secrets and Canvas tokens | Optional. Without it the key comes from `SECRET_KEY`, so **rotating `SECRET_KEY` means schools must re-enter SSO secrets and Canvas tokens** |
+| `SSO_ENCRYPTION_KEY` | Encrypting SSO and Canvas credentials | Required to write credentials in production. Set a stable Fernet key in the secret manager for every instance. |
+| `SSO_PREVIOUS_ENCRYPTION_KEY` | Reading an older dedicated key during rotation | Remove after all rows have migrated. |
+| `CANVAS_ALLOWED_HOSTS` | Custom Canvas installations | Comma-separated hostnames approved by the platform operator. Canvas subdomains of instructure.com work by default. |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD`, `SMTP_FROM_EMAIL` | Invitation emails | Already used for sign-up codes. Without SMTP, owners copy links by hand |
 | `SCHOOL_SEAT_PRICE_MINOR` | Online school payments | Per seat per year in the smallest unit, e.g. `120000` = ₹1,200. `0` turns online payment off |
 | `SCHOOL_BILLING_CURRENCY` | Online school payments | `inr` |
 | `SCHOOL_MIN_SEATS` | Online school payments | `10` |
 | `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` | Online school payments | Already set for personal plans |
 | `AI_OCR_ENABLED`, `AI_OCR_MAX_PAGES` | Reading scans and photos | `true`, `40`. Caps AI cost per scanned document |
+
+### School credential rotation
+
+Keep the existing `SECRET_KEY` while migrating legacy rows. Make a protected backup of the database and keys. For an existing dedicated key, move it to `SSO_PREVIOUS_ENCRYPTION_KEY` and set the new value in `SSO_ENCRYPTION_KEY` on all instances. The development-only `backend/.env.school.local` file is ignored by Git and Docker. It must stay on the developer machine.
+
+From `backend/`, run `python scripts/rotate_school_secrets.py` to verify that every credential can be decrypted. Pause school credential writes for the migration. Run with `--apply`, then repeat the dry run and verify it reports zero. Only then retire the previous key or change the login signing secret. Missing decryption keys cause a rollback. If a key was already lost, restore it from backup or reconnect the affected service.
+
+### Class copy migration
+
+Run `python scripts/reconcile_class_copies.py` from `backend/` against a backup first. The dry run counts active, revoked and ambiguous copies. With `--apply`, the script tags uniquely identified active imports and removes confirmed former-class copies from ContextHub, including indexed passages and stored files. Check storage cleanup logs. Ambiguous documents are left for manual review. The script leaves personal uploads, submitted work, past answers and downloaded files alone.
 
 ### 1.3 Stripe dashboard
 
@@ -62,7 +75,7 @@ The existing webhook endpoint `https://api.cerbyl.com/api/subscription/webhook` 
 
 ## 2. Test with real services before telling schools
 
-Every one of these was tested only against a fake in the automated tests. Try each once on staging with a real account.
+Live checks on 29 December used a synthetic scan and SMTP connectivity only. The vision service returned all four lines, including the fraction 3/10. SMTP accepted EHLO, certificate-verified STARTTLS and NOOP. No login or delivery was attempted. The student, educator and owner screens rendered on an isolated iOS simulator with synthetic data. Complete the remaining checks on staging with authorised test accounts.
 
 ### School sign-in (SSO) and directory sync
 - [ ] Create an app in **Microsoft Entra ID** (or Google Workspace or Okta) with redirect URI `https://cerbyl.com/sso/callback`.
@@ -81,8 +94,10 @@ Every one of these was tested only against a fake in the automated tests. Try ea
 - [ ] Click **Resend** and check that the old link stops working.
 
 ### Canvas grade sync
-- [ ] Create a Canvas access token on a test course.
-- [ ] **LMS** tab → connect. Gradebook → link the course → **Send grades now**.
+- [ ] In **LMS**, copy the redirect URI. Have the Canvas administrator enable an [API developer key](https://developerdocs.instructure.com/services/canvas/oauth2/file.developer_keys) for that exact URI. Limit access to the course, student roster, assignment creation and updates, and grade submission endpoints used by Cerbyl.
+- [ ] Save the developer key ID and secret. Have two teachers separately choose **Sign in to Canvas** in their gradebooks. Verify each teacher can only use their own authorisation. Test expiry, refresh and disconnection using the [Canvas OAuth endpoints](https://developerdocs.instructure.com/services/canvas/oauth2/file.oauth_endpoints).
+- [ ] Link a test course. Choose **Review student matches**, confirm a different-email student against the Canvas roster and save. Check that duplicate or missing identities are skipped. Choose **Send grades now**. Verify both students in Canvas.
+- [ ] Existing shared-token connections still operate in legacy mode. After switching to teacher sign-in, revoke old shared tokens in Canvas. A school disconnect clears saved class links, student matches and local grants. Revoke any remaining grants in Canvas as well.
 - [ ] In Canvas, check for an assignment named "… (Cerbyl)" with the scores. Send again and check that it updates and doesn't duplicate.
 
 ### AI features
@@ -99,12 +114,13 @@ Every one of these was tested only against a fake in the automated tests. Try ea
 
 ---
 
-## 3. Known issues (not caused by this work)
+## 3. Regression checks and operating limits
 
-- **Frontend test `StudentLearningNavigation` fails.** It failed before these changes too.
-- **Backend full-suite collection errors.** `test_ai_workflow_safety` and `test_notification_delivery` replace `sys.modules['deps']` and break later imports. Run test files on their own or in small groups.
-- **`test_product_trust` + `test_chat_image_attachments` fail together** (3 tests) but pass separately. This is the same test-isolation problem.
-- **The local test environment was missing `langgraph`, `numpy`, `python-pptx` and `PyMuPDF`.** They are in `requirements.txt`; install them in any CI image that runs the backend tests.
+- Run `python -m pytest backend/tests` as one batch after installing `backend/requirements-dev.txt`. The queue tests use a local Redis server with a temporary Unix socket. The PostgreSQL learning path and live support-classifier checks have separate opt-ins.
+- Run `CI=true npm test -- --watch=false --runInBand`, `npm run build` and `cd mobile && node_modules/.bin/tsc --noEmit`.
+- Dashboard Course Tutor opens before importing up to 12 supported materials. Leave and reopen a chat to resume unfinished imports. Check a broken link alongside a working file. Remove a student and verify the class copy disappears while a personal upload with the same name remains.
+- Cerbyl AI Chat checks text overlap against open assignments, including substantial reordering. Rewording can bypass this check. Other AI services are outside the policy. Explain this to schools before an assessment.
+- Imports of three or more invitations queue email delivery after the request. Delivery uses an in-process background task. An interrupted worker can leave a queued invitation unconfirmed. After 15 minutes, check the recipient before using **Resend**. Resending invalidates the previous link.
 
 ---
 
@@ -114,7 +130,6 @@ Every one of these was tested only against a fake in the automated tests. Try ea
 - [ ] **Other LMSs.** Only Canvas grade sync exists. Moodle, Google Classroom and LTI 1.3 grade passback are not built.
 - [ ] **SAML SSO.** Only OpenID Connect is supported. Entra, Google and Okta all support it, but some older university systems only do SAML.
 - [ ] **Mobile depth.** The School screen covers daily use; submitting work, grading and editing still open the web pages.
-- [ ] **Fix the test-isolation problems in section 3** so the whole backend suite can run in one go in CI.
 
 ---
 

@@ -104,6 +104,26 @@ class OrganizationLMS(Base):
     updated_at = Column(DateTime, nullable=False, default=utc_now, onupdate=utc_now)
 
 
+class TeacherLMSGrant(Base):
+    __tablename__ = 'teacher_lms_grants'
+    organization_id = Column(Integer, ForeignKey('organization_lms.organization_id', ondelete='CASCADE'), primary_key=True)
+    user_id = Column(Integer, ForeignKey('users.id', ondelete='CASCADE'), primary_key=True)
+    credentials = Column(Text)
+    expires_at = Column(DateTime)
+    account_name = Column(String(200))
+    state_hash = Column(String(64), unique=True)
+    state_expires_at = Column(DateTime)
+    state_section_id = Column(Integer, ForeignKey('class_sections.id', ondelete='SET NULL'))
+
+
+class SectionLMSStudent(Base):
+    __tablename__ = 'section_lms_students'
+    __table_args__ = (UniqueConstraint('section_id', 'external_user_id', name='uq_section_canvas_student'),)
+    section_id = Column(Integer, ForeignKey('section_lms_links.section_id', ondelete='CASCADE'), primary_key=True)
+    student_id = Column(Integer, ForeignKey('users.id', ondelete='CASCADE'), primary_key=True)
+    external_user_id = Column(String(30), nullable=False)
+
+
 class SectionLMSLink(Base):
     """Which LMS course a Cerbyl class sends its grades to, and the last sync outcome."""
     __tablename__ = 'section_lms_links'
@@ -323,6 +343,7 @@ class CourseChat(Base):
     chat_id = Column(Integer, ForeignKey('chat_sessions.id', ondelete='CASCADE'), primary_key=True)
     section_id = Column(Integer, ForeignKey('class_sections.id', ondelete='CASCADE'), nullable=False)
     material_ids = Column(JSON, nullable=False)
+    use_context_hub = Column(Boolean, nullable=False, default=False, server_default='false')
     study_id = Column(Integer, ForeignKey('class_studies.id', ondelete='CASCADE'))
 
 

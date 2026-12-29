@@ -2,16 +2,10 @@
 import base64
 import hashlib
 import importlib.util
-import os
-import sys
 import time
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
-os.environ['CERBYL_NO_ENV_FILES'] = '1'
-os.environ['SECRET_KEY'] = 'b2b-test-secret-not-a-real-deployment'
-os.environ['DATABASE_URL'] = 'sqlite://'
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import pytest
 from cryptography.hazmat.primitives import serialization

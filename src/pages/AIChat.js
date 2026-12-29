@@ -1,5 +1,7 @@
+import { attachClassSources } from '../services/classSources';
 import { institution } from '../services/institutionService';
 import StudyContextBanner from '../components/StudyContextBanner';
+import PaperReview, { requestsPaperReview } from '../components/PaperReview';
 import SidebarBrandLink from '../components/SidebarBrandLink';
 import { isTopicExplanationRequest } from '../utils/chatStudyActions';
 import useFileDrop from '../hooks/useFileDrop';
@@ -711,6 +713,12 @@ const AIChat = ({ sharedMode = false }) => {
   const [folderToDelete, setFolderToDelete] = useState(null);
   
   const [selectedFiles, setSelectedFiles] = useState([]);
+  const [paperChoice, setPaperChoice] = useState(null);
+  const reviewListCount = selectedFiles.filter(file => /\.review\.txt$/i.test(file.name)).length;
+  const importingReview = reviewListCount > 0;
+  const focusedReview = importingReview && selectedFiles.length > reviewListCount;
+  const reviewPapers = selectedFiles.length > 0 && !courseScope && !sharedMode
+    && (importingReview || (paperChoice ?? (loading ? Boolean(messages[messages.length - 1]?.reviewingPapers) : requestsPaperReview(inputMessage))));
 
   const [contextPanelOpen, setContextPanelOpen] = useState(false);
   const [hsMode, setHsMode] = useState(() => localStorage.getItem('hs_mode_enabled') === 'true');
@@ -1109,6 +1117,8 @@ const AIChat = ({ sharedMode = false }) => {
   const SUPPORTED_TEXT_TYPES = ['text/plain', 'text/markdown', 'text/x-markdown'];
   const SUPPORTED_TEXT_EXTENSIONS = ['.txt', '.md', '.markdown'];
   const MAX_FILE_SIZE = 20 * 1024 * 1024; // 20 MB
+  const MAX_ATTACHMENTS = 50;
+  const MAX_DOCUMENTS = 10;
 
   const isImageFile = (file) => {
     const lowerName = (file?.name || '').toLowerCase();
@@ -1125,6 +1135,24 @@ const AIChat = ({ sharedMode = false }) => {
 
   const handleFileSelect = (rawFiles) => {
     const incoming = Array.from(rawFiles);
+    const combined = [...selectedFiles, ...incoming];
+    const lists = combined.filter(file => /\.review\.txt$/i.test(file.name)).length;
+    if (lists && lists !== combined.length && (lists !== 1 || combined.some(file => !isImageFile(file) && !/\.review\.txt$/i.test(file.name)))) {
+      alert('Pair one review list with photos only.');
+      return;
+    }
+    if (combined.length > MAX_ATTACHMENTS) {
+      alert('Attach up to 50 pictures or files per message.');
+      return;
+    }
+    if (combined.filter(file => !isImageFile(file)).length > MAX_DOCUMENTS) {
+      alert('Attach up to 10 documents per message. The remaining slots are for pictures.');
+      return;
+    }
+    if (combined.reduce((sum, file) => sum + file.size, 0) > 99 * 1024 * 1024) {
+      alert('Keep attachments under 99 MB in total. Send larger papers in smaller groups.');
+      return;
+    }
     const valid = [];
     for (const file of incoming) {
       const isImage = isImageFile(file);
@@ -1162,6 +1190,7 @@ const AIChat = ({ sharedMode = false }) => {
   const { dragActive, ...fileDropHandlers } = useFileDrop(handleFileSelect);
 
   const removeFile = (index) => {
+    if (selectedFiles.length === 1) setPaperChoice(null);
     setSelectedFiles(prev => {
       const next = [...prev];
       if (next[index]?._previewUrl) URL.revokeObjectURL(next[index]._previewUrl);
@@ -1173,18 +1202,23 @@ const AIChat = ({ sharedMode = false }) => {
   const clearAllFiles = () => {
     selectedFiles.forEach(f => { if (f._previewUrl) URL.revokeObjectURL(f._previewUrl); });
     setSelectedFiles([]);
+    setPaperChoice(null);
     setProcessedFiles([]);
   };
 
   const renderSelectedFilePreview = () => {
     if (selectedFiles.length === 0) return null;
+    const pictureCount = selectedFiles.filter(isImageFile).length;
+    const limit = pictureCount ? MAX_ATTACHMENTS : MAX_DOCUMENTS;
+    const kind = !pictureCount ? 'documents' : pictureCount === selectedFiles.length ? 'pictures' : 'files';
 
     return (
-      <div className="ac-file-preview" aria-label="Files ready to send">
+      <>
+      <div className={`ac-file-preview${pictureCount > 5 ? ' ac-many-pictures' : ''}`} aria-label="Files ready to send">
         {selectedFiles.map((file, index) => (
           isImageFile(file) && file._previewUrl ? (
             <div key={`${file.name}-${file.size}-${index}`} className="ac-img-thumb-wrap">
-              <img src={file._previewUrl} alt={file.name} className="ac-img-thumb" />
+              <img src={file._previewUrl} alt={file.name} className="ac-img-thumb" loading="lazy" decoding="async" />
               <button
                 type="button"
                 className="ac-img-thumb-remove"
@@ -1220,6 +1254,17 @@ const AIChat = ({ sharedMode = false }) => {
           </button>
         )}
       </div>
+      {!courseScope && !sharedMode && (
+        <label className="ac-paper-choice">
+          <input type="checkbox" checked={reviewPapers} disabled={loading || importingReview}
+            onChange={event => setPaperChoice(event.target.checked)} />
+          <span><strong>{focusedReview ? 'Review marked questions' : importingReview ? 'Import review notes' : 'Analyze question papers'}</strong> · {selectedFiles.length} of {limit} {kind}
+            <small>{focusedReview ? `AI checks marks in ${pictureCount} pictures and suggests a plan. Only listed questions are included. Confirm grades before saving.`
+              : importingReview ? 'No AI quota needed. Questions stay ungraded until you confirm them.' : 'Save marked mistakes to Weak Areas. Confirm AI estimates before saving.'}</small>
+          </span>
+        </label>
+      )}
+      </>
     );
   };
 
@@ -1533,9 +1578,12 @@ const AIChat = ({ sharedMode = false }) => {
     
     
     
-    const messageText = sanitizedMessage;
+    const isPaperReview = hasFiles && reviewPapers;
+    const messageText = sanitizedMessage || (isPaperReview
+      ? (focusedReview ? 'Review marked questions using my photos and question list.'
+        : importingReview ? 'Import my question review notes.' : 'Analyze my question papers and flag weak questions.') : '');
     const contextAwareMessage = buildContextAwareMessage(conversationContext, messageText);
-    const effectiveTutorMode = tutorMode || useOverride;
+    const effectiveTutorMode = !isPaperReview && (tutorMode || useOverride);
     const answeringComprehensionCheck = isAnsweringPreviousComprehensionCheck(messageText, messages);
     const answeringTutorStep = effectiveTutorMode && isAnsweringTutorStep(messageText, messages);
     const shouldUseGraphPrompt = !effectiveTutorMode && !answeringComprehensionCheck && !answeringTutorStep;
@@ -1584,6 +1632,7 @@ const AIChat = ({ sharedMode = false }) => {
       id: `user_${Date.now()}`,
       type: 'user',
       content: messageText || '',
+      reviewingPapers: isPaperReview,
       timestamp: new Date().toISOString(),
       files: messagedFiles.map(file => ({
         name: file.name,
@@ -1620,6 +1669,7 @@ const AIChat = ({ sharedMode = false }) => {
       formData.append('user_id', userName);
       formData.append('question', messageForModel || 'Please analyze the uploaded files.');
       formData.append('original_question', messageText || 'Please analyze the uploaded files.');
+      if (isPaperReview) formData.append('paper_review', 'true');
       formData.append('chat_id', currentChatId.toString());
       formData.append('use_hs_context', hsMode.toString());
       formData.append('tutor_mode', effectiveTutorMode.toString());
@@ -1643,6 +1693,7 @@ const AIChat = ({ sharedMode = false }) => {
             user_id: userName,
             question: messageForModel || 'Please analyze the uploaded files.',
             original_question: messageText || 'Please analyze the uploaded files.',
+            ...(isPaperReview ? { paper_review: 'true' } : {}),
             chat_id: currentChatId.toString(),
             use_hs_context: hsMode.toString(),
             tutor_mode: effectiveTutorMode.toString(),
@@ -1703,7 +1754,7 @@ const AIChat = ({ sharedMode = false }) => {
         .flatMap((m) => (Array.isArray(m.smartActions) ? m.smartActions.map((action) => action.id) : []));
       const responseTutorMode = data.tutor_mode || effectiveTutorMode;
       const chatActionContext = getChatActionContext([...messages, userMessage], currentChatId);
-      const smartActions = responseTutorMode ? [] : pickSmartActions({
+      const smartActions = responseTutorMode || data.paper_review ? [] : pickSmartActions({
         userMessage: messageText,
         aiResponse: aiAnswerContent,
         recentActionIds,
@@ -1718,6 +1769,7 @@ const AIChat = ({ sharedMode = false }) => {
         message_id: data.message_id,
         sources: data.sources || [],
         weaknessFocus: data.weakness_focus || [],
+        paper_review: data.paper_review,
         type: 'ai',
         content: aiAnswerContent,
         timestamp: new Date().toISOString(),
@@ -1760,7 +1812,7 @@ const AIChat = ({ sharedMode = false }) => {
       }
       
       
-      if (isNewChat || messageText.trim()) {
+      if (!(isPaperReview && importingReview) && (isNewChat || messageText.trim())) {
         const currentChat = chatSessions.find(chat => chat.id === currentChatId);
         if (!currentChat || currentChat.title === 'New Chat') {
           await autoRenameChat(currentChatId, messageText);
@@ -1777,7 +1829,7 @@ const AIChat = ({ sharedMode = false }) => {
       if (requestVersion !== conversationVersionRef.current) return;
       const usageLimit = getUsageLimitFromError(error);
       const errorText = error?.message || 'The request could not be completed.';
-      if (error.retryable) setInputMessage(current => current || messageText);
+      if (error.retryable || isPaperReview) setInputMessage(current => current || messageText);
       const isAttachmentError = /(?:received|process|analy[sz]e).*(?:image|attachment)|(?:image|attachment).*(?:received|process|analy[sz]e)/i.test(errorText);
       const errorMessage = {
         id: `error_${Date.now()}`,
@@ -1785,11 +1837,12 @@ const AIChat = ({ sharedMode = false }) => {
         isError: true,
         content: usageLimit
           ? formatUsageLimitMessage(usageLimit)
-          : isAttachmentError || error.retryable
+          : isAttachmentError || error.retryable || isPaperReview
           ? errorText
           : `Sorry, I encountered an error: ${errorText}. Please try again.`,
         timestamp: new Date().toISOString(),
         usageLimit: Boolean(usageLimit),
+        paperLimit: Boolean(usageLimit && isPaperReview && !importingReview),
       };
       setMessages(prev => [...prev, errorMessage]);
     } finally {
@@ -2631,7 +2684,7 @@ const AIChat = ({ sharedMode = false }) => {
 
   useEffect(() => {
     let active = true;
-    // Dashboard chats use private ContextHub copies. Studio chats recheck class access on the server.
+    // Older dashboard chats kept their scope in session storage.
     let scope = location.state?.courseScope;
     if (!scope && chatId && !sharedMode) {
       try { scope = JSON.parse(sessionStorage.getItem(`ai_chat_course:${chatId}`) || 'null'); }
@@ -2639,10 +2692,27 @@ const AIChat = ({ sharedMode = false }) => {
     }
     setCourseScope(sharedMode ? null : scope || null);
     if (!scope && chatId && !sharedMode) {
-      institution(`/tutor/${chatId}`).then(scope => {
-        if (active) setCourseScope(scope);
+      institution(`/tutor/${chatId}`).then(async binding => {
+        if (!active) return;
+        if (!binding?.autoAttach) {
+          setCourseScope(binding);
+          return;
+        }
+        const attached = new Set();
+        setCourseScope({ ...binding, attachedCount: 0, remaining: binding.materials.length });
+        await attachClassSources(binding.sectionId, (ids, remaining, failed) => {
+          ids.forEach(id => attached.add(id));
+          if (ids.length) {
+            const selected = loadContextSelection(binding.id);
+            saveContextSelection([binding.id, binding.uid], [...selected, ...ids]);
+            setContextSelectionRevision(value => value + 1);
+          }
+          setCourseScope({ ...binding, attachedCount: attached.size, remaining, failed });
+        }, () => active);
       }).catch(error => {
-        if (active && error.status === 404) setCourseScope({ unavailable: true });
+        if (!active) return;
+        if ([401, 403, 404].includes(error.status)) setCourseScope({ unavailable: true });
+        else setCourseScope(current => current ? { ...current, remaining: 0, failed: 1 } : null);
       });
     }
     return () => { active = false; };
@@ -3372,11 +3442,17 @@ const AIChat = ({ sharedMode = false }) => {
           {courseScope && <aside className="ci-chat-sources" aria-label="Course context">
             {courseScope.unavailable ? <p role="alert">This class or source is no longer available. Start a new chat to continue.</p> :
               <details>
-                <summary>{courseScope.label} · {courseScope.materials.length ? `${courseScope.materials.length} class source${courseScope.materials.length === 1 ? '' : 's'}` : 'No published sources'}</summary>
+                <summary>{courseScope.label} · {courseScope.materials.length ? `${courseScope.materials.length} class source${courseScope.materials.length === 1 ? '' : 's'}` : 'No published sources'}
+                  {courseScope.autoAttach && <span role="status"> · {courseScope.attachedCount} attached
+                    {courseScope.remaining > 0 && ` · Preparing ${courseScope.remaining}`}
+                    {courseScope.failed > 0 && ` · ${courseScope.failed} unavailable`}
+                  </span>}
+                </summary>
                 <p>{courseScope.attachedCount == null
                   ? 'Your questions stay private. Course Tutor looks for relevant passages each time you ask.'
                   : courseScope.attachedCount
                     ? `${courseScope.attachedCount} class ${courseScope.attachedCount === 1 ? 'source is' : 'sources are'} attached from your ContextHub, so answers can quote them.`
+                    : courseScope.remaining ? 'You can ask now. Answers can use each file as soon as it is ready.'
                     : 'Only material titles are available. Attach material content for source-specific answers.'}</p>
                 <ul>{courseScope.materials.map((item, index) => <li key={item.id ?? index}>{item.title ?? item}</li>)}</ul>
               </details>}
@@ -3439,7 +3515,7 @@ const AIChat = ({ sharedMode = false }) => {
                     style={{ display: 'none' }}
                   />
                   {renderSelectedFilePreview()}
-                  {renderTutorControls()}
+                  {!reviewPapers && renderTutorControls()}
                   <div className="ac-input-row">
                     <button
                       type="button"
@@ -3518,8 +3594,25 @@ const AIChat = ({ sharedMode = false }) => {
                       <div className="ac-message-content">
                         {message.type === 'user' ? message.content : renderMessageContent(message.content)}
                       </div>
+                      {message.paperLimit && !sharedMode && (
+                        <details className="ac-paper-report">
+                          <summary>Review questions without AI quota</summary>
+                          <p>Keep this tab open to retry the photos later. To import ungraded questions now, open a new chat and attach a text file ending in .review.txt.</p>
+                          <p>Attach the list alone to use no AI quota. Adding pictures requests an AI revision plan focused on the listed questions.</p>
+                          <small>Use this JSON format with up to 100 questions per file. Only confirmed grades affect Weak Areas.</small>
+                          <code>{JSON.stringify({ questions: [{ number: 'Q1', topic: 'Algebra', text: 'Solve x + 2 = 5.', note: 'Check the sign.' }] })}</code>
+                        </details>
+                      )}
+                      {message.paper_review && !sharedMode && (
+                        <PaperReview review={message.paper_review} messageId={message.message_id}
+                          onUpdate={({ paper_review, answer }) => setMessages(previous => previous.map(item =>
+                            item.id === message.id ? { ...item, paper_review, content: answer } : item
+                          ))} />
+                      )}
 
-                      {message.files && message.files.length > 0 && (
+                      {message.files?.length > 5 && message.files.every(file => file.isImage) ? (
+                        <div className="ac-msg-attachments">{message.files.length} pictures attached</div>
+                      ) : message.files && message.files.length > 0 && (
                         <div className="ac-msg-attachments">
                           {message.files.map((file, index) => (
                             file.isImage && file.previewUrl ? (
@@ -3663,6 +3756,9 @@ const AIChat = ({ sharedMode = false }) => {
                         <div className="ac-pulse-square ac-pulse-2"></div>
                         <div className="ac-pulse-square ac-pulse-3"></div>
                       </div>
+                      {messages[messages.length - 1]?.reviewingPapers && (
+                        <p role="status">Checking questions and marks across your papers. This can take a few minutes.</p>
+                      )}
                     </div>
                   </div>
                 )}
@@ -3724,7 +3820,7 @@ const AIChat = ({ sharedMode = false }) => {
               />
 
               {renderSelectedFilePreview()}
-              {renderTutorControls()}
+              {!reviewPapers && renderTutorControls()}
               
               <div className="ac-input-row">
                 <button

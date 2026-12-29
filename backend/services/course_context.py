@@ -123,6 +123,10 @@ def course_reference(db, uid, binding, question):
     if not db.query(m.ChatSession).filter_by(id=binding.chat_id, user_id=uid).first():
         raise HTTPException(404, 'Conversation not found.')
     section = _accessible_section(db, binding.section_id, db.get(m.User, uid))
+    if binding.use_context_hub:
+        return ('Published class context: ' + json.dumps([section.course.title, section.name]) +
+                '. Cite attached material for class-specific claims. When a file is unavailable, '
+                'say so and distinguish any general explanation from class material.')
     materials, studies, lessons = course_sources(db, section, binding.material_ids, binding.study_id)
     sources, unavailable = [], []
     for material in materials:

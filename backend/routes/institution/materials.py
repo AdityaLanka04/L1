@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session
 import models
 from database import get_db
 from deps import get_current_user
+from services import class_copies
 from services.access_control import require_account_role
 from services.storage_service import StorageService
 
@@ -137,6 +138,9 @@ async def copy_to_context(
     prior = db.query(models.ContextDocument).filter(
         models.ContextDocument.user_id == user.id,
         models.ContextDocument.scope == "private",
+        models.ContextDocument.source_type.is_(None),
+        func.coalesce(models.ContextDocument.license, "") != "Class material",
+        ~func.coalesce(models.ContextDocument.source_url, "").like("/api/institution/files/sections/%"),
         models.ContextDocument.status == "ready",
         func.lower(models.ContextDocument.filename) == material.original_filename.lower(),
     ).first()
@@ -145,11 +149,13 @@ async def copy_to_context(
         if original == raw:
             return {"doc_id": prior.doc_id}
     file = UploadFile(filename=material.original_filename, file=BytesIO(raw))
-    return await upload_document(
+    result = await upload_document(
         background_tasks=background_tasks, file=file, subject="", grade_level="", scope="private",
         folder_id=None, source_url=source, source_name=material.title, license="",
         db=db, current_user=user,
     )
+    _finish_copy(db, user, section_id, material_id, result["doc_id"])
+    return result
 
 
 @router.get("/files/sections/{section_id}/materials/{material_id}", name="download_course_material")
@@ -196,18 +202,34 @@ def _file_name(material) -> str:
     return base if base.lower().endswith(extension) else base + extension
 
 
-def _existing_copy(db, user, material):
-    """The user's ready ContextHub copy of this material, if they already have one."""
-    query = db.query(models.ContextDocument).filter(models.ContextDocument.user_id == user.id, models.ContextDocument.status == "ready")
-    if material.storage_path:
-        return query.filter(func.lower(models.ContextDocument.filename) == _file_name(material).lower()).first()
-    return query.filter(models.ContextDocument.source_url == (material.source_url or "").strip()[:500]).first()
+def _existing_copy(db, user, section, material):
+    return db.query(models.ContextDocument).filter_by(
+        user_id=user.id, status="ready", scope="private",
+        source_type=class_copies.marker(section.id, material.id),
+    ).first()
+
+
+def _finish_copy(db, user, sid, mid, doc_id):
+    # The student could have left during a download or OCR.
+    doc = db.query(models.ContextDocument).filter_by(user_id=user.id, doc_id=doc_id).first()
+    if not doc:
+        raise HTTPException(404, "Class copy unavailable.")
+    try:
+        _accessible_section(db, sid, user)
+    except HTTPException:
+        class_copies.discard(db, doc)
+        db.commit()
+        raise
+    doc.source_type = class_copies.marker(sid, mid)
+    db.commit()
 
 
 def copy_material(db, user, section, material, folder=None) -> dict:
     from routes.context import _download_url, _is_safe_url, ingest_context_document, name_for_download
     if not contexthub_ready(material):
         raise HTTPException(status_code=422, detail="This file type can't be added to ContextHub. Download it instead.")
+    if _existing_copy(db, user, section, material):
+        raise HTTPException(409, "This class material is already in ContextHub.")
     teacher = _display_name(section.instructor) if section.instructor else "your teacher"
     source_name = f"{section.course.code} · {teacher}"
     if material.storage_path:
@@ -223,10 +245,20 @@ def copy_material(db, user, section, material, folder=None) -> dict:
             raise HTTPException(status_code=422, detail="This link can't be imported. Open it instead.")
         file_bytes, content_type, hint = _download_url(source_url)
         filename = name_for_download(source_url, file_bytes, content_type, hint, fallback_title=material.title)
+    sid, mid = section.id, material.id
+    if db.query(models.ContextDocument).filter(
+        models.ContextDocument.user_id == user.id,
+        func.lower(models.ContextDocument.filename) == filename.lower(),
+        models.ContextDocument.status.in_(("processing", "ready")),
+    ).first():
+        stem, _, extension = filename.rpartition(".")
+        filename = f"{stem[:180]} (class {sid}-{mid}).{extension}"
     result = ingest_context_document(
         db, user, file_bytes=file_bytes, filename=filename, content_type=content_type,
         source_url=source_url, source_name=source_name, license="Class material", folder=folder,
+        source_type=class_copies.marker(sid, mid),
     )
+    _finish_copy(db, user, sid, mid, result["doc_id"])
     return {"doc_id": result["doc_id"], "filename": result["filename"], "chunk_count": result["chunk_count"], "subject": result.get("subject", "")}
 
 
@@ -260,6 +292,8 @@ CLASS_SOURCE_LIMIT = 12
 @router.post("/sections/{section_id}/class-sources")
 def sync_class_sources(
     section_id: int,
+    manifest: bool = False,
+    material_id: int | None = None,
     current_user: models.User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
@@ -268,6 +302,19 @@ def sync_class_sources(
     Materials already copied are reused; only new ones are imported."""
     section = _accessible_section(db, section_id, current_user)
     materials = [m for m in _published_materials(db, section).order_by(models.CourseMaterial.created_at.desc()).limit(50) if contexthub_ready(m)][:CLASS_SOURCE_LIMIT]
+    if material_id is not None:
+        materials = [m for m in materials if m.id == material_id]
+        if not materials:
+            raise HTTPException(404, "This class source is no longer available.")
+    if manifest:
+        ready, pending = [], []
+        for material in materials:
+            doc = _existing_copy(db, current_user, section, material)
+            if doc:
+                ready.append(doc.doc_id)
+            else:
+                pending.append(material.id)
+        return {"doc_ids": ready, "pending": pending}
     folder_name = f"Class · {section.course.code} · {section.name}"[:255]
     folder = db.query(models.ContextFolder).filter_by(user_id=current_user.id, name=folder_name).first()
     if materials and not folder:
@@ -275,7 +322,7 @@ def sync_class_sources(
         db.add(folder); db.commit(); db.refresh(folder)
     doc_ids, added, skipped = [], 0, []
     for material in materials:
-        existing = _existing_copy(db, current_user, material)
+        existing = _existing_copy(db, current_user, section, material)
         if existing:
             doc_ids.append(existing.doc_id)
             continue
@@ -283,7 +330,10 @@ def sync_class_sources(
             doc_ids.append(copy_material(db, current_user, section, material, folder)["doc_id"])
             added += 1
         except HTTPException as exc:
-            if exc.status_code == 409:  # same filename already in the library under another source
-                continue
+            if exc.status_code == 409:
+                existing = _existing_copy(db, current_user, section, material)
+                if existing:
+                    doc_ids.append(existing.doc_id)
+                    continue
             skipped.append({"title": material.title, "reason": exc.detail if isinstance(exc.detail, str) else "Could not be imported."})
     return {"doc_ids": doc_ids, "added": added, "skipped": skipped, "folder_id": folder.id if folder else None, "folder_name": folder_name}

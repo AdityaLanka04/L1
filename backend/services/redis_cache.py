@@ -123,9 +123,13 @@ def set_embeddings_batch(text_vector_pairs: list[tuple[str, list[float]]]) -> No
     for text, vector in text_vector_pairs:
         set_embedding(text, vector)
 
+def _search_prefix(user_id: str) -> str:
+    return "search:" + hashlib.sha256(str(user_id).encode()).hexdigest()[:24]
+
+
 def _search_key(query: str, user_id: str, **kwargs: Any) -> str:
     params = json.dumps(kwargs, sort_keys=True)
-    return _make_key("search", query, str(user_id), params)
+    return _make_key(_search_prefix(user_id), query, params)
 
 def get_search(query: str, user_id: str, **kwargs: Any) -> list[dict] | None:
     key = _search_key(query, user_id, **kwargs)
@@ -144,9 +148,10 @@ def set_search(query: str, user_id: str, results: list[dict], **kwargs: Any) -> 
         _fallback_set(key, results, SEARCH_TTL)
 
 def invalidate_user_search(user_id: str) -> None:
+    prefix = f"bw:{_search_prefix(user_id)}:"
     if _redis_client:
         try:
-            pattern = "bw:search:*"
+            pattern = prefix + "*"
             keys = list(_redis_client.scan_iter(pattern, count=200))
             if keys:
                 _redis_client.delete(*keys)
@@ -155,9 +160,37 @@ def invalidate_user_search(user_id: str) -> None:
             logger.debug("Cache invalidate_user_search failed: %s", e)
     else:
         with _lock:
-            search_keys = [k for k in list(_fallback.keys()) if k.startswith("bw:search:")]
+            search_keys = [k for k in list(_fallback.keys()) if k.startswith(prefix)]
             for k in search_keys:
                 del _fallback[k]
+
+def get_paper_batch(key: str) -> Any | None:
+    cache_key = _make_key("paper-batch", key)
+    return _redis_get(cache_key) if _redis_client else _fallback_get(cache_key)
+
+
+def set_paper_batch(key: str, result: Any) -> None:
+    cache_key = _make_key("paper-batch", key)
+    if _redis_client:
+        _redis_set(cache_key, result, 3600)
+    else:
+        _fallback_set(cache_key, result, 3600)
+
+
+def clear_paper_batches(keys: set[str]) -> None:
+    cache_keys = [_make_key("paper-batch", key) for key in keys]
+    if not cache_keys:
+        return
+    if _redis_client:
+        try:
+            _redis_client.delete(*cache_keys)
+        except Exception as exc:
+            logger.debug("Paper batch cleanup failed: %s", exc)
+    else:
+        with _lock:
+            for key in cache_keys:
+                _fallback.pop(key, None)
+
 
 ANALYTICS_TTL: int = 300
 

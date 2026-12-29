@@ -1,14 +1,15 @@
 from __future__ import annotations
 
+import hashlib
 import io
 import json
 import logging
-import mimetypes
 import os
 import re
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import List, Optional
+from typing import List, Literal, Optional
+from uuid import uuid4
 from urllib.parse import urlparse
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile
@@ -24,6 +25,13 @@ from deps import (
     get_current_user,
     get_db,
 )
+from services import chat_papers
+from services.chat_attachments import (
+    IMAGE_TYPES as _SUPPORTED_IMAGE_TYPES,
+    MAX_FILE_BYTES,
+    upload_mime as _normalized_upload_mime,
+    validate_chat_files,
+)
 from services.chat_starter_prompts import generate_chat_starter_prompts
 from services.chat_links import prepare_chat_links
 from services.document_processor import extract_text_from_pdf_detailed
@@ -35,12 +43,9 @@ from uid_utils import resolve_by_id_or_uid
 CHAT_UPLOAD_DIR = Path("uploads/chat_images")
 CHAT_UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
 
-_SUPPORTED_IMAGE_TYPES = {"image/jpeg", "image/png", "image/gif", "image/webp"}
 _SUPPORTED_DOCX_TYPES = {"application/vnd.openxmlformats-officedocument.wordprocessingml.document"}
 _SUPPORTED_TEXT_EXTENSIONS = (".txt", ".md", ".markdown")
 _SUPPORTED_TEXT_TYPES = {"text/plain", "text/markdown", "text/x-markdown"}
-_MAX_IMAGE_BYTES = 20 * 1024 * 1024
-_MAX_IMAGES_PER_MESSAGE = 10
 _TUTOR_VISIBLE_OPTION_RE = re.compile(r"(?im)^\s*([A-F])[\).:-]\s+(.{2,220})\s*$")
 _TUTOR_ANSWER_FIELD_RE = re.compile(r'(?is)"answer"\s*:\s*"(.*?)"\s*,\s*"tutor_state"\s*:')
 _TUTOR_STATE_FIELD_RE = re.compile(r'(?is)"tutor_state"\s*:\s*(\{.*?\})\s*,\s*"options"\s*:')
@@ -130,17 +135,6 @@ def _load_test_answer(question: str) -> str:
         "Active recall helps memory because it makes you retrieve an idea instead of only rereading it. "
         f"For this load-test prompt, focus on the core idea, a quick example, and one self-check: {prompt[:180]}"
     )
-
-
-def _normalized_upload_mime(content_type: Optional[str], filename: str) -> str:
-    mime = (content_type or "").split(";", 1)[0].strip().lower()
-    if mime == "image/jpg":
-        return "image/jpeg"
-
-    guessed, _ = mimetypes.guess_type(filename or "")
-    if not mime or mime == "application/octet-stream":
-        mime = (guessed or "").lower()
-    return "image/jpeg" if mime == "image/jpg" else mime
 
 
 def _is_person_identity_request(question: str) -> bool:
@@ -1657,6 +1651,110 @@ async def ask_simple(
         raise HTTPException(status_code=503, detail={"code": "ai_generation_failed", "message": "AI is temporarily unavailable. Please retry."}) from e
 
 
+class PaperGrade(BaseModel):
+    action: Literal["missed", "correct", "confirm_estimates"]
+    paper_id: Optional[int] = None
+    index: Optional[int] = None
+
+
+@router.post("/chat/paper-reviews/{message_id}/grade")
+def confirm_paper_grade(
+    message_id: int,
+    choice: PaperGrade,
+    db: Session = Depends(get_db),
+    current_user: models.User = Depends(get_current_user),
+):
+    return chat_papers.confirm(db, current_user.id, message_id, choice)
+
+
+def _paper_document(name, mime, raw):
+    from services import document_processor
+
+    warning = ""
+    if name.lower().endswith(".review.txt"):
+        if len(raw) > 512 * 1024:
+            raise HTTPException(422, "Keep each question list under 512 KB.")
+        try:
+            text = raw.decode("utf-8-sig").strip()
+        except UnicodeDecodeError:
+            raise HTTPException(422, "Save the question list as UTF-8 text.")
+        return {"filename": name[:255], "text": text, "review_list": True,
+                "digest": hashlib.sha256(b"review-list-v1\0" + raw).hexdigest()}
+    if mime == "application/pdf" or name.lower().endswith(".pdf"):
+        extraction = _extract_pdf_text_details(raw)
+        text = extraction.get("text") or ""
+        pages = extraction.get("page_count") or 0
+        readable = extraction.get("non_empty_pages", pages)
+        if not text.strip():
+            scans = document_processor.extract_pages_from_pdf(raw)
+            text = "\n".join(p["text"] for p in scans)
+            readable = sum(bool(p["text"]) for p in scans)
+        if readable < pages or any("limited to" in w for w in extraction.get("warnings", [])):
+            warning = "Some pages may be blank or unreadable. Check the extracted questions."
+    elif mime in _SUPPORTED_DOCX_TYPES or name.lower().endswith(".docx"):
+        text = _extract_docx_text(raw)
+    elif mime in _SUPPORTED_TEXT_TYPES or name.lower().endswith(_SUPPORTED_TEXT_EXTENSIONS):
+        text = raw.decode("utf-8", errors="replace")
+    else:
+        raise HTTPException(422, f"Unsupported paper format for {name}.")
+    return {"filename": name[:255], "text": text.strip(), "digest": hashlib.sha256(raw).hexdigest(), "warning": warning}
+
+
+async def _review_papers(db, user, session, question, files):
+    from services.document_processor import ai_transcribe_images
+
+    progress = chat_papers.ReviewProgress(user.id, session.id)
+    documents, images = [], []
+    for upload in files:
+        name = upload.filename or "Paper"
+        raw = await upload.read()
+        if not raw or len(raw) > MAX_FILE_BYTES:
+            raise HTTPException(422, f"{name} must be a non-empty file of at most 20 MB.")
+        mime = _normalized_upload_mime(upload.content_type, name)
+        if mime in _SUPPORTED_IMAGE_TYPES and not name.lower().endswith(".review.txt"):
+            digest = hashlib.sha256(raw).hexdigest()
+            images.append({"data": raw, "mime_type": mime, "position": len(documents), "digest": digest})
+            documents.append({"filename": name[:255], "digest": digest, "image": True})
+        else:
+            documents.append(await run_in_threadpool(_paper_document, name, mime, raw))
+
+    review_lists = [doc for doc in documents if doc.get("review_list")]
+    focused = bool(images and review_lists)
+    if focused:
+        documents = review_lists
+    elif images:
+        # OCR owns batching so groups can span the entire upload in file order.
+        pages = await run_in_threadpool(ai_transcribe_images, images, strict=True, run_batch=progress.ocr_batch)
+        if pages is None:
+            raise HTTPException(503, "Picture analysis is unavailable. Please retry later.")
+        for i, image in enumerate(images):
+            doc = documents[image["position"]]
+            text = pages[i].strip() if i < len(pages) else ""
+            if not text and len(images) > 1:
+                retry = await run_in_threadpool(ai_transcribe_images, [image], strict=True, run_batch=progress.ocr_batch)
+                text = retry[0].strip() if retry else ""
+            if not text:
+                raise HTTPException(422, f"Could not read {doc['filename']}. Replace that picture and try again.")
+            doc["text"] = text
+    refs, review = await run_in_threadpool(chat_papers.analyse, db, user, documents, progress,
+                                          photos=images if focused else None)
+    message = models.ChatMessage(
+        chat_session_id=session.id, user_id=user.id, user_message=question,
+        ai_response=chat_papers.summary(review), image_metadata=json.dumps(refs),
+    )
+    db.add(message)
+    session.updated_at = datetime.now(timezone.utc)
+    _apply_fallback_chat_title(session, question)
+    db.commit()
+    await run_in_threadpool(progress.clear)
+    return {
+        "answer": message.ai_response, "message_id": message.id, "paper_review": review,
+        "query_type": "paper_review", "files_processed": len(files),
+        "images_analyzed": len(images),
+        "tutor_mode": False, "topics_discussed": [t["topic"] for t in review["topics"]],
+    }
+
+
 @router.post("/ask_with_files/")
 async def ask_with_files(
     user_id: str = Form(...),
@@ -1669,6 +1767,7 @@ async def ask_with_files(
     tutor_reply_style: str = Form("guided"),
     tutor_choice: Optional[str] = Form(None),
     files: List[UploadFile] = File(default=[]),
+    paper_review: bool = Form(False),
     db: Session = Depends(get_db),
     current_user: models.User = Depends(get_current_user),
 ):
@@ -1685,10 +1784,6 @@ async def ask_with_files(
         class_policy = class_ai_policy.check(db, user, user_question or model_question)
         if class_policy and class_policy.policy == "restricted":
             return _class_policy_blocked(db, user, chat_id_int, user_question or model_question, class_policy)
-        chapter_reference = ""
-        if chat_id_int:
-            from services.study import chat_context
-            chapter_reference = await run_in_threadpool(chat_context, db, user.id, chat_id_int, user_question or question)
         if chat_id_int:
             chat_session = db.query(models.ChatSession).filter(
                 models.ChatSession.id == chat_id_int,
@@ -1697,21 +1792,40 @@ async def ask_with_files(
             if not chat_session:
                 raise HTTPException(status_code=404, detail="Chat session not found")
 
-        image_payloads: list[dict] = []
-        text_extracts: list[str] = []
-        extraction_errors: list[str] = []
-        saved_metadata: list[dict] = []
-        storage = StorageService.get_storage()
-        storage_type = getattr(storage, "storage_type", "local")
-
         if not files:
             raise HTTPException(
                 status_code=422,
                 detail="No attachment reached the server. Please reattach the file and try again.",
             )
 
+        validate_chat_files(files)
+        lists = sum((f.filename or "").lower().endswith(".review.txt") for f in files)
+        if lists and lists != len(files):
+            if lists != 1 or any(not (f.filename or "").lower().endswith(".review.txt")
+                                 and _normalized_upload_mime(f.content_type, f.filename) not in _SUPPORTED_IMAGE_TYPES
+                                 for f in files):
+                raise HTTPException(422, "Pair one review list with photos only.")
+        if lists and paper_review is not True:
+            raise HTTPException(422, "Select Analyze question papers to import review notes.")
+        if paper_review is True:
+            if not chat_id_int:
+                raise HTTPException(422, "Open a chat before reviewing papers.")
+            if class_policy:
+                raise HTTPException(403, "This assignment allows guided help only. Ask the class tutor for guidance.")
+            return await _review_papers(db, user, chat_session, user_question, files)
+
+        chapter_reference = ""
+        if chat_id_int:
+            from services.study import chat_context
+            chapter_reference = await run_in_threadpool(chat_context, db, user.id, chat_id_int, user_question or question)
+        image_payloads: list[dict] = []
+        text_extracts: list[str] = []
+        extraction_errors: list[str] = []
+        saved_metadata: list[dict] = []
+        storage = StorageService.get_storage()
+        storage_type = getattr(storage, "storage_type", "local")
         unsupported_files: list[str] = []
-        for upload in files[:_MAX_IMAGES_PER_MESSAGE]:
+        for upload in files:
             raw = await upload.read()
             if not raw:
                 unsupported_files.append(f"{upload.filename or 'upload'}: empty file")
@@ -1722,7 +1836,7 @@ async def ask_with_files(
             mime = _normalized_upload_mime(upload.content_type, fname)
 
             if mime in _SUPPORTED_IMAGE_TYPES:
-                if len(raw) > _MAX_IMAGE_BYTES:
+                if len(raw) > MAX_FILE_BYTES:
                     unsupported_files.append(f"{fname}: image exceeds the 20 MB limit")
                     continue
                 safe_name = _safe_filename(user.id, fname)
@@ -1852,7 +1966,6 @@ async def ask_with_files(
 
         response_text = ""
         ai_provider = "AI"
-        vision_error = ""
 
         from deps import unified_ai as _unified_ai
         from services.ai_utils import NoVisionProviderError
@@ -1871,26 +1984,17 @@ async def ask_with_files(
             try:
                 response_text = (
                     await run_in_threadpool(
-                        ai_client.generate_with_images,
-                        enriched_question,
-                        image_payloads,
-                        # Modern Gemini vision models spend a chunk of maxOutputTokens on
-                        # internal "thinking" before writing the visible answer, so a
-                        # detailed image analysis needs real headroom to avoid truncation.
-                        4000,
-                        0.7,
+                        ai_client.generate_with_images, enriched_question, image_payloads, 4000, 0.7,
                     )
                     or ""
                 ).strip()
                 ai_provider = "vision"
             except NoVisionProviderError as exc:
-                vision_error = str(exc) or "No vision-capable AI provider is configured"
                 logger.warning(
-                    "No vision provider configured; image response will not fall back to chat history"
+                    "Vision analysis unavailable (%s). Skipping chat history fallback.", exc
                 )
             except Exception as e:
                 _raise_if_usage_limit_error(e)
-                vision_error = f"Image analysis failed: {e}"
                 logger.warning(
                     "Vision call failed (%s); image response will not fall back to chat history",
                     e,
@@ -2053,9 +2157,8 @@ async def ask_with_files(
 
 
 def _safe_filename(user_id: int, original: str) -> str:
-    ts = int(datetime.now(timezone.utc).timestamp() * 1000)
     clean = re.sub(r"[^\w.\-]", "_", original)
-    return f"{user_id}_{ts}_{clean}"
+    return f"{user_id}_{uuid4().hex}_{clean}"
 
 def _store_chat_upload(storage, raw: bytes, storage_key: str, safe_name: str, content_type: str) -> str:
     if getattr(storage, "storage_type", "local") == "local":
@@ -2231,6 +2334,7 @@ def get_chat_messages(
         .first()
     )
     tutor_state_payload = _tutor_state_row_to_payload(tutor_state_row)
+    reviews = chat_papers.load_reports(db, current_user.id, messages)
 
     result = []
     for msg in messages:
@@ -2245,13 +2349,16 @@ def get_chat_messages(
             "message_id": msg.id,
             "sources": msg.source_metadata or [],
             "type": "ai",
-            "content": msg.ai_response,
+            "content": chat_papers.summary(reviews[msg.id]) if msg.id in reviews else msg.ai_response,
+            **({"paper_review": reviews[msg.id]} if msg.id in reviews else {}),
             "timestamp": msg.timestamp.isoformat() + "Z",
             "aiConfidence": 0.85,
         })
     if tutor_state_payload:
         for entry in reversed(result):
             if entry.get("type") == "ai":
+                if entry.get("paper_review"):
+                    break
                 entry["tutorMode"] = True
                 entry["tutorReplyMode"] = tutor_state_row.reply_style or "guided"
                 entry["tutorState"] = tutor_state_payload

@@ -1,12 +1,7 @@
 """Check the frozen B2B revisions against a database with existing data."""
 import importlib.util
-import os
-import sys
 from datetime import date
 from pathlib import Path
-
-os.environ['DATABASE_URL'] = 'sqlite://'
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from alembic.migration import MigrationContext
 from alembic.operations import Operations
@@ -16,6 +11,7 @@ import models
 
 B2B_TABLES = {
     'class_studies', 'class_study_progress', 'course_chats', 'course_material_text',
+    'teacher_lms_grants', 'section_lms_students',
     'organization_licenses', 'organization_invites', 'organization_audit', 'learning_lessons',
     'lesson_completions', 'learning_checkpoints', 'checkpoint_attempts', 'learning_interventions',
     'submission_revisions', 'checkpoint_retries',
@@ -40,6 +36,7 @@ def test_b2b_revision_keeps_existing_users_and_matches_runtime_tables():
     tables = [table for table in models.Base.metadata.sorted_tables if table.name not in B2B_TABLES]
     models.Base.metadata.create_all(engine, tables=tables)
     company_learning = revision('b2b20260911a_company_learning.py')
+    teacher_access = revision('j1c20261229_class_sources_and_canvas.py')
     delivery = revision('f6i20261228_invitation_delivery.py')
     study = revision('a7b20261225_class_study.py')
     pilot = revision('f6a20261224_coaching_pilot.py')
@@ -58,10 +55,12 @@ def test_b2b_revision_keeps_existing_users_and_matches_runtime_tables():
             pilot.upgrade()
             study.upgrade()
             delivery.upgrade()
+            teacher_access.upgrade()
         for name in B2B_TABLES:
             assert {column['name'] for column in inspect(conn).get_columns(name)} == set(models.Base.metadata.tables[name].columns.keys())
         assert conn.exec_driver_sql('select score_percent from checkpoint_attempts where id=1').scalar() == 75
         with Operations.context(MigrationContext.configure(conn)):
+            teacher_access.downgrade()
             delivery.downgrade()
             study.downgrade()
             pilot.downgrade()

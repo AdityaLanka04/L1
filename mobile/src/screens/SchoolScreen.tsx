@@ -174,7 +174,8 @@ function TeacherView({ s, theme, reloadKey }: { s: Styles; theme: Theme; reloadK
       </HapticTouchable>)}
     </Card>
     {lms?.school_connected && <Card s={s} kicker="CANVAS" title={lms.link ? (lms.link.course_name || `Course ${lms.link.course_id}`) : 'Not linked'}>
-      {lms.link ? <>
+      {lms.teacher_login && !lms.account_name ? <HapticTouchable haptic="light" onPress={() => openWeb(`/educator/gradebook?section=${sectionId}`)}><Text style={s.link}>Sign in to Canvas in the gradebook</Text></HapticTouchable> : lms.link ? <>
+        <HapticTouchable haptic="light" onPress={() => openWeb(`/educator/gradebook?section=${sectionId}`)}><Text style={s.link}>Review student matches</Text></HapticTouchable>
         {lms.link.last_result && <Text style={s.body}>Last sent: {lms.link.last_result.grades} grades across {lms.link.last_result.assignments} assignments.</Text>}
         <HapticTouchable haptic="medium" style={[s.primaryBtn, syncing && { opacity: 0.5 }]} disabled={syncing} onPress={sync}><Text style={s.primaryBtnText}>{syncing ? 'Sending…' : 'Send grades to Canvas'}</Text></HapticTouchable>
       </> : <HapticTouchable haptic="light" onPress={() => openWeb(`/educator/gradebook?section=${sectionId}`)}><Text style={s.link}>Link a Canvas course in the gradebook</Text></HapticTouchable>}

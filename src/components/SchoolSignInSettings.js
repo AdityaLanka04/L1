@@ -86,7 +86,9 @@ export default function SchoolSignInSettings({ org, onNotice, onError }) {
           <CopyField label="Record type" value="TXT" onCopied={onNotice} />
           <CopyField label="Name (host)" value={d.txt_name} onCopied={onNotice} />
           <CopyField label="Value" value={d.txt_value} onCopied={onNotice} />
-          <small>DNS changes can take up to an hour to appear.</small>
+          <CopyField label="Request for school IT" onCopied={onNotice}
+            value={`Please add a TXT record for Cerbyl sign-in at ${d.txt_name} with value ${d.txt_value}. If the DNS host adds ${d.domain} automatically, enter only ${d.txt_name.split('.')[0]} as the name. Keep existing TXT records and let me know when it is published.`} />
+          <small>You can leave this page while IT adds the record. Return here and select Check DNS after the change has propagated.</small>
         </div>}
       </article>)}</div>
       {!data.domains.length && <p className="b2b-empty">No domains yet.</p>}

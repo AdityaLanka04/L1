@@ -400,7 +400,12 @@ def search_context(
     cleaned = [{k: v for k, v in r.items() if not k.startswith("_")} for r in ranked[:top_k]]
 
     try:
-        redis_cache.set_search(query, user_id, cleaned, **_cache_kwargs)
+        # A worker's local fallback cache cannot be purged by a different worker
+        # that removes a class enrolment. Never cache revocable class passages.
+        if not any(r["metadata"].get("license") == "Class material" or
+                   (r["metadata"].get("source_url") or "").startswith("/api/institution/files/sections/")
+                   for r in cleaned):
+            redis_cache.set_search(query, user_id, cleaned, **_cache_kwargs)
     except Exception:
         pass
 

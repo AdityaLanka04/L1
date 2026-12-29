@@ -1,11 +1,4 @@
 """Real classroom routes and database, no AI calls or real environment files."""
-import os
-import sys
-from pathlib import Path
-os.environ['CERBYL_NO_ENV_FILES'] = '1'
-os.environ['SECRET_KEY'] = 'b2b-test-secret-not-a-real-deployment'
-os.environ['DATABASE_URL'] = 'sqlite://'
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import pytest
 from sqlalchemy import create_engine, event
 from sqlalchemy.orm import sessionmaker

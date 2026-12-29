@@ -17,7 +17,7 @@ import models
 
 logger = logging.getLogger(__name__)
 
-WORD = re.compile(r"[a-z0-9]+(?:'[a-z]+)?")
+WORD = re.compile(r"[^\W_]+(?:'[^\W_]+)?")
 SHINGLE = 4            # words per overlapping sequence
 MIN_SHARED = 3         # sequences that must match
 MIN_SHARE_OF_MESSAGE = 0.35
@@ -77,9 +77,18 @@ def check(db, user, message: str):
         best = None
         for assignment, teacher in open_assignments(db, user):
             text = "\n".join(filter(None, [assignment.title, assignment.description]))
-            shared = len(message_shingles & _shingles(text))
+            source = _shingles(text)
+            shared = len(message_shingles & source)
             score = shared / len(message_shingles)
-            if shared >= MIN_SHARED and score >= MIN_SHARE_OF_MESSAGE:
+            # Require substantial overlap on both sides for reordered questions.
+            # Complete pasted prompts also count when surrounded by unrelated text.
+            terms = {word for phrase in message_shingles for word in phrase}
+            target = {word for phrase in source for word in phrase}
+            common = len(terms & target)
+            reordered = common >= 8 and common >= .7 * len(terms) and common >= .6 * len(target)
+            pasted = shared >= MIN_SHARED and (score >= MIN_SHARE_OF_MESSAGE or shared >= .75 * len(source))
+            if reordered or pasted:
+                score = max(score, common / len(terms) if reordered else 0)
                 candidate = Match(assignment.ai_policy, assignment.id, assignment.title,
                                   assignment.section.course.code if assignment.section and assignment.section.course else "", teacher, score)
                 rank = (candidate.policy == "restricted", score)

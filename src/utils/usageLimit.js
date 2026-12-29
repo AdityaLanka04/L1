@@ -21,10 +21,13 @@ export const formatUsageLimitMessage = (limit = {}) => {
     : "You've reached your account's AI usage limit.";
   if (delay === null) return `${message} No reset time is available yet.`;
   if (delay <= 0) return `${message} You can retry now.`;
+  const duration = (count, unit) => `${count} ${unit}${count === 1 ? '' : 's'}`;
+  if (delay < 60) return `${message} Try again in ${duration(Math.ceil(delay), 'second')}.`;
   const minutes = Math.ceil(delay / 60);
-  const count = delay < 3600 ? minutes : Math.ceil(delay / 3600);
-  const unit = delay < 3600 ? 'minute' : 'hour';
-  return `${message} Try again in ${count} ${unit}${count === 1 ? '' : 's'}.`;
+  const parts = [];
+  if (minutes >= 60) parts.push(duration(Math.floor(minutes / 60), 'hour'));
+  if (minutes % 60) parts.push(duration(minutes % 60, 'minute'));
+  return `${message} Try again in ${parts.join(' ')}.`;
 };
 
 const normalizeLimitPayload = (payload = {}, headers = null) => {

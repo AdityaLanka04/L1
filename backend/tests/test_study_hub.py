@@ -443,15 +443,15 @@ def test_unit_weighting_matches_official_unit_totals(env):
 
 
 def test_pdf_retains_unicode_math(env):
-    from pypdf import PdfReader
-    import io
+    import fitz
 
     db, c, *_ = env
     pid = paper(
         env, [dict(question(), text="Given x₁ = 3 and x₂ = 5, find their sum.")]
     )
     pdf = c.get(f"/api/study/papers/{pid}/pdf")
-    text = "".join(p.extract_text() for p in PdfReader(io.BytesIO(pdf.content)).pages)
+    with fitz.open(stream=pdf.content, filetype="pdf") as document:
+        text = "".join(page.get_text() for page in document)
     assert "x₁" in text and "x₂" in text
 
 
@@ -906,7 +906,7 @@ def test_question_quality_rejects_equivalent_distractors_and_flags_wrong_keys(en
 
 def test_pdf_round_trip_preserves_math_and_original_figure(env):
     import io
-    from pypdf import PdfReader
+    import fitz
     from reportlab.pdfgen.canvas import Canvas
 
     db, client, learner, _, sid, _ = env
@@ -931,10 +931,10 @@ def test_pdf_round_trip_preserves_math_and_original_figure(env):
     assert client.get(f"/api/study/materials/{mid}/pages/2").status_code == 404
     exported = client.get(f"/api/study/papers/{paper['paper_id']}/pdf")
     assert exported.status_code == 200, exported.text[:200]
-    pages = PdfReader(io.BytesIO(exported.content)).pages
-    text = "".join(page.extract_text() for page in pages)
-    assert "√2 − x" in text and "x ≠ 0" in text and "180 minutes" in text
-    assert any(page.images for page in pages)
+    with fitz.open(stream=exported.content, filetype="pdf") as document:
+        text = "".join(page.get_text() for page in document)
+        assert "√2 − x" in text and "x ≠ 0" in text and "180 minutes" in text
+        assert any(page.get_image_info() for page in document)
 
 
 def test_ai_fill_respects_each_unit_and_verifies_draft_keys(env, monkeypatch):

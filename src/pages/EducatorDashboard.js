@@ -237,6 +237,7 @@ export function AssignmentDialog({ sections, onClose, onCreated }) {
                   <option value="restricted">Restricted</option>
                 </select>
                 <small>{{ guided: 'Students’ Cerbyl AI Chat gives hints only for this work.', open: 'Students may use AI freely.', restricted: 'Students’ Cerbyl AI Chat refuses to answer or draft this work.' }[form.ai_policy]}</small>
+                {form.ai_policy !== 'open' && <small>Cerbyl AI Chat checks for matching assignment text. Reworded questions can slip through. This policy does not cover other AI services.</small>}
               </label>
               <label>Attempts
                 <input type="number" min="1" max="20" value={form.max_attempts} onChange={(event) => setForm({ ...form, max_attempts: event.target.value })} />

@@ -13,6 +13,7 @@ it('connects Canvas and never shows the token again', async () => {
   const notice = jest.fn();
   render(<SchoolLMSSettings org="1" onNotice={notice} onError={jest.fn()} />);
   fireEvent.change(await screen.findByLabelText('Canvas address'), { target: { value: 'northstar.instructure.com' } });
+  fireEvent.change(screen.getByLabelText('Connection method'), { target: { value: 'token' } });
   fireEvent.change(screen.getByLabelText('Access token'), { target: { value: '1234~secret-token' } });
   expect(screen.getByLabelText('Access token')).toHaveAttribute('type', 'password');
   fireEvent.click(screen.getByRole('button', { name: 'Connect Canvas' }));
@@ -31,7 +32,7 @@ it('lets a teacher link a course from its address and send grades', async () => 
   fireEvent.click(screen.getByRole('button', { name: 'Link course' }));
   await waitFor(() => expect(institution).toHaveBeenCalledWith('/educator/sections/4/lms', { course_id: '777' }, 'PUT'));
   expect(await screen.findByRole('link', { name: 'Physics 11' })).toHaveAttribute('href', 'https://northstar.instructure.com/courses/777');
-  expect(screen.getByText(/41 grades across 2 assignments/)).toHaveTextContent('Not in the Canvas course: new@northstar.edu');
+  expect(screen.getByText(/41 grades across 2 assignments/)).toHaveTextContent('Unmatched students: new@northstar.edu');
   fireEvent.click(screen.getByRole('button', { name: 'Send grades now' }));
   await waitFor(() => expect(institution).toHaveBeenCalledWith('/educator/sections/4/lms/sync', {}));
   expect(await screen.findByRole('status')).toHaveTextContent('Sent 41 grades to Canvas.');
@@ -41,4 +42,39 @@ it('tells the teacher to ask the owner when the school has no LMS', async () => 
   institution.mockResolvedValue({ school_connected: false, base_url: null, link: null });
   render(<ClassLMSSync sectionId={4} />);
   expect(await screen.findByText(/has not connected Canvas yet/)).toBeInTheDocument();
+});
+
+
+it('defaults school setup to individual sign-in and displays the configured redirect', async () => {
+  institution.mockImplementation(async path => path.endsWith('/oauth')
+    ? { redirect_uri: 'https://demo.test/canvas/callback' } : { connected: false });
+  render(<SchoolLMSSettings org="3" onError={jest.fn()} onNotice={jest.fn()} />);
+  expect(await screen.findByLabelText('Connection method')).toHaveValue('teacher');
+  expect(screen.getByLabelText('Redirect URI')).toHaveValue('https://demo.test/canvas/callback');
+  expect(screen.queryByLabelText('Access token')).toBeNull();
+});
+
+it('requires teacher authorization before linking a Canvas class', async () => {
+  institution.mockResolvedValue({ school_connected: true, teacher_login: true, account_name: null });
+  render(<ClassLMSSync sectionId={4} />);
+  expect(await screen.findByText('Sign in to Canvas')).toBeInTheDocument();
+  expect(screen.queryByText('Send grades now')).toBeNull();
+});
+
+it('saves a different-email match before allowing grade sync', async () => {
+  const path = '/educator/sections/5/lms';
+  const roster = { course_id: '777', students: [{ student_id: 8, email: 'personal@example.com', matched_id: null, external_user_id: null }],
+    canvas_students: [{ id: '502', email: 'school@example.com', name: 'Sample' }] };
+  institution.mockImplementation(async (url, body, method) => {
+    if (url === path) return { school_connected: true, link: { course_id: '777', course_name: 'Algebra' } };
+    if (method === 'PUT') return { ...roster, students: [{ ...roster.students[0], matched_id: '502', external_user_id: '502' }] };
+    return roster;
+  });
+  render(<ClassLMSSync sectionId={5} />);
+  fireEvent.click(await screen.findByRole('button', { name: 'Review student matches' }));
+  fireEvent.change(await screen.findByRole('combobox'), { target: { value: '502' } });
+  expect(screen.getByText('Send grades now')).toBeDisabled();
+  fireEvent.click(screen.getByText('Save matches'));
+  await waitFor(() => expect(screen.getByText('Send grades now')).toBeEnabled());
+  expect(institution).toHaveBeenCalledWith(path + '/roster', { course_id: '777', students: [{ student_id: 8, external_user_id: '502' }] }, 'PUT');
 });

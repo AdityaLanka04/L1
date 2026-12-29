@@ -733,6 +733,9 @@ async def upload_document(
             chunk_pages=result.get("chunk_pages") or None,
         )
 
+        if (source_url or "").startswith("/api/institution/files/sections/"):
+            from services.class_copies import check_index_target
+            check_index_target(db, current_user.id, doc_id, storage_info["storage_path"])
         doc_record.chunk_count = stored
         doc_record.subject = final_subject[:100] if final_subject else ""
         doc_record.grade_level = final_grade[:20] if final_grade else ""
@@ -805,6 +808,7 @@ def ingest_context_document(
     scope: str = "private",
     folder=None,
     extra: Optional[dict] = None,
+    source_type: Optional[str] = None,
 ) -> dict:
     """Store, extract, chunk and index one document into the user's ContextHub library.
     filename must already carry a supported extension (.html is accepted for web pages)."""
@@ -836,6 +840,7 @@ def ingest_context_document(
         scope=scope,
         folder_id=folder.id if folder else None,
         source_url=(source_url or "")[:500],
+        source_type=source_type,
         source_name=clean_source[:200],
         license=clean_license[:80],
         status="processing",
@@ -898,6 +903,9 @@ def ingest_context_document(
             chunk_pages=result.get("chunk_pages") or None,
         )
 
+        if source_type and source_type.startswith("class:"):
+            from services.class_copies import check_index_target
+            check_index_target(db, user.id, doc_id, storage_info["storage_path"])
         doc_record.chunk_count = stored
         doc_record.subject = final_subject[:100] if final_subject else ""
         doc_record.grade_level = final_grade[:20] if final_grade else ""

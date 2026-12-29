@@ -29,7 +29,8 @@ class FakeCanvas:
         # Two pages of students; one Cerbyl student (peer) is not enrolled in Canvas.
         self.students = [{'id': 501, 'name': 'Student', 'email': 'student@example.com'}, {'id': 502, 'name': 'Other', 'login_id': 'someone@else.test'}]
 
-    def request(self, method, url, headers=None, timeout=None, params=None, data=None):
+    def request(self, method, url, headers=None, timeout=None, params=None, data=None, allow_redirects=False):
+        assert not allow_redirects
         self.calls.append((method, url, params, data))
         if headers.get('Authorization') != f'Bearer {TOKEN}':
             return Resp(401, {'errors': [{'message': 'Invalid access token.'}]})
@@ -62,6 +63,7 @@ class FakeCanvas:
 
 @pytest.fixture
 def canvas(world, monkeypatch):
+    monkeypatch.setenv('CANVAS_ALLOWED_HOSTS', 'northstar.instructure.test')
     fake = FakeCanvas()
     monkeypatch.setattr(lms_sync.requests, 'request', fake.request)
     return fake
@@ -165,3 +167,136 @@ def test_lms_migration_round_trips():
             assert {c['name'] for c in inspect(conn).get_columns(name)} == set(models.Base.metadata.tables[name].columns.keys())
         with Operations.context(MigrationContext.configure(conn)): module.downgrade()
         assert not names & set(inspect(conn).get_table_names())
+
+
+def test_mismatched_emails_can_be_linked_without_guessing_or_duplicating_grades(world, canvas):
+    db, users, c, login, org, sid, token = world
+    login(0)
+    c.put(f'/api/institution/companies/{org}/lms', json={'base_url': BASE, 'token': TOKEN})
+    graded_assignment(c, login, db, sid, users)
+    url = f'/api/institution/educator/sections/{sid}/lms'
+    login(1)
+    c.put(url, json={'course_id': '777'})
+    canvas.students[1]['login_id'] = canvas.students[0]['email']
+    preview = c.get(url + '/roster').json()
+    assert not any(r['matched_id'] for r in preview['students'])
+    body = {'course_id': '777', 'students': [
+        {'student_id': users[2].id, 'external_user_id': '501'},
+        {'student_id': users[4].id, 'external_user_id': '501'}]}
+    assert c.put(url + '/roster', json=body).status_code == 422
+    body['students'][1]['external_user_id'] = '999'
+    assert c.put(url + '/roster', json=body).status_code == 422
+    body['students'][1]['external_user_id'] = '502'
+    assert c.put(url + '/roster', json=body).status_code == 200
+    login(2)
+    assert c.get(url + '/roster').status_code == 403
+    login(1)
+    assert c.post(url + '/sync').json()['link']['last_result']['grades'] == 2
+    assert next(iter(canvas.grades.values()))['grade_data[502][posted_grade]'] == '6'
+    canvas.students.pop()
+    assert c.post(url + '/sync').json()['link']['last_result']['unmatched'] == ['peer@example.com']
+    c.delete(url)
+    assert db.query(models.SectionLMSStudent).count() == 0
+
+
+def test_teacher_authorization_code_is_one_use_and_refresh_is_teacher_scoped(world, canvas, monkeypatch):
+    from urllib.parse import parse_qs
+    from services.school_sso import decrypt_secret
+    db, users, c, login, org, sid, token = world
+    login(0)
+    school = f'/api/institution/companies/{org}/lms'
+    key = dict(base_url=BASE, client_id='123', client_secret='fake-developer-key')
+    config = c.put(school + '/oauth', json=key)
+    assert config.status_code == 200 and key['client_secret'] not in config.text
+    url = f'/api/institution/educator/sections/{sid}/lms'
+    login(1)
+    assert c.put(url, json={'course_id': '777'}).status_code == 409
+    start = c.post(url + '/oauth')
+    params = parse_qs(urlparse(start.json()['url']).query)
+    state = params['state'][0]
+    assert len(params['scope']) == 1 and len(params['scope'][0].split()) == 5
+    assert 'url:POST|/api/v1/courses/:course_id/assignments/:assignment_id/submissions/update_grades' in params['scope'][0]
+    assert key['client_secret'] not in start.text
+    callback = '/api/institution/educator/canvas/callback'
+    payload = dict(state=state, code='temporary')
+    calls = []
+    def exchange(url, data, timeout, allow_redirects):
+        assert url == BASE + '/login/oauth2/token' and not allow_redirects
+        assert data['client_secret'] == key['client_secret']
+        calls.append(data['grant_type'])
+        if data['grant_type'] == 'refresh_token':
+            assert data['refresh_token'] == 'example-refresh'
+            return Resp(200, {'access_token': TOKEN, 'expires_in': 3600})
+        return Resp(200, {'access_token': TOKEN, 'refresh_token': 'example-refresh', 'user': {'name': 'Teacher'}})
+    monkeypatch.setattr(lms_sync.requests, 'post', exchange)
+    login(2)
+    assert c.post(callback, json=payload).status_code == 403
+    login(1)
+    assert c.post(callback, json={**payload, 'state': 'x' * 43}).status_code == 400
+    assert c.post(callback, json=payload).json() == {'section_id': sid}
+    assert c.post(callback, json=payload).status_code == 400
+    grant = db.get(models.TeacherLMSGrant, (org, users[1].id))
+    assert TOKEN not in grant.credentials
+    assert c.get(url).json()['account_name'] == 'Teacher'
+    grant.expires_at = datetime.utcnow() - timedelta(minutes=2)
+    db.commit()
+    assert c.put(url, json={'course_id': '777'}).status_code == 200
+    assert 'example-refresh' in decrypt_secret(grant.credentials)
+    assert calls == ['authorization_code', 'refresh_token']
+    from fastapi import HTTPException
+    with pytest.raises(HTTPException):
+        lms_sync.client_for(db, org, users[0])
+    monkeypatch.setattr(lms_sync.requests, 'delete', lambda *args, **kwargs: Resp(200, {}))
+    assert c.delete(url + '/oauth').json()['revoked']
+    assert c.post(url + '/sync').status_code == 409
+
+
+def test_legacy_school_keys_rotate_before_changing_signing_secret(world, canvas, monkeypatch):
+    from cryptography.fernet import Fernet
+    from services.school_sso import decrypt_secret, encrypt_secret
+    from scripts.rotate_school_secrets import rotate
+    db, users, c, login, org, sid, token = world
+    monkeypatch.setenv('ENVIRONMENT', 'development')
+    login(0)
+    c.put(f'/api/institution/companies/{org}/lms', json={'base_url': BASE, 'token': TOKEN})
+    old = db.get(models.OrganizationLMS, org).token_encrypted
+    new_key = Fernet.generate_key().decode()
+    monkeypatch.setenv('SSO_ENCRYPTION_KEY', new_key)
+    assert decrypt_secret(old) == TOKEN
+    assert rotate(db) == 1 and db.get(models.OrganizationLMS, org).token_encrypted == old
+    assert rotate(db, apply=True) == 1
+    db.commit()
+    monkeypatch.setenv('SECRET_KEY', 'new-signing-secret')
+    assert decrypt_secret(db.get(models.OrganizationLMS, org).token_encrypted) == TOKEN
+    monkeypatch.setenv('SSO_PREVIOUS_ENCRYPTION_KEY', new_key)
+    monkeypatch.setenv('SSO_ENCRYPTION_KEY', Fernet.generate_key().decode())
+    assert rotate(db, apply=True) == 1
+    db.commit()
+    monkeypatch.delenv('SSO_PREVIOUS_ENCRYPTION_KEY')
+    assert decrypt_secret(db.get(models.OrganizationLMS, org).token_encrypted) == TOKEN
+    assert rotate(db) == 0
+    monkeypatch.setenv('ENVIRONMENT', 'production')
+    monkeypatch.delenv('SSO_ENCRYPTION_KEY')
+    from fastapi import HTTPException
+    with pytest.raises(HTTPException):
+        encrypt_secret('new-secret')
+
+
+def test_teacher_grant_migration_roundtrip():
+    from alembic.migration import MigrationContext
+    from alembic.operations import Operations
+    engine = create_engine('sqlite://')
+    file = Path(__file__).resolve().parents[1] / 'alembic/versions/j1c20261229_class_sources_and_canvas.py'
+    spec = importlib.util.spec_from_file_location('revision', file)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    with engine.begin() as conn:
+        conn.exec_driver_sql('CREATE TABLE course_chats (chat_id INTEGER PRIMARY KEY)')
+        conn.exec_driver_sql('INSERT INTO course_chats VALUES (1)')
+        with Operations.context(MigrationContext.configure(conn)):
+            module.upgrade()
+            for name in ('teacher_lms_grants', 'section_lms_students'):
+                assert {c['name'] for c in inspect(conn).get_columns(name)} == set(models.Base.metadata.tables[name].columns.keys())
+            assert conn.exec_driver_sql('SELECT use_context_hub FROM course_chats').scalar() == 0
+            module.downgrade()
+            assert set(inspect(conn).get_table_names()) == {'course_chats'}

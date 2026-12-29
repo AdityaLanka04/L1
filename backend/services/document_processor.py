@@ -9,6 +9,9 @@ import os
 import re
 import shutil
 from dataclasses import dataclass
+from functools import partial
+
+from services.vision_batches import image_batches
 
 logger = logging.getLogger(__name__)
 
@@ -40,15 +43,21 @@ def _vision_client():
         return None
 
 
-def ai_transcribe_images(images: list[dict]) -> list[str] | None:
+def ai_transcribe_images(images: list[dict], *, strict: bool = False, run_batch=None) -> list[str] | None:
     """Transcribe page images ({data, mime_type}) with the configured vision model.
-    Returns one text per image, or None when no vision provider is available."""
+    Strict reviews stop on provider failure. Best-effort scan imports keep blank pages."""
     client = _vision_client()
     if client is None or not images:
         return None
     texts: list[str] = []
-    for start in range(0, len(images), AI_OCR_BATCH):
-        batch = images[start:start + AI_OCR_BATCH]
+    # Split before constructing page markers. OCR must keep exact transcriptions
+    # per picture, without passing them through a chat summary.
+    try:
+        limit = min(AI_OCR_BATCH, getattr(client, "vision_image_limit", AI_OCR_BATCH))
+    except (ImportError, ValueError) as exc:  # Lazy client with no provider configured
+        logger.warning("AI OCR unavailable: %s", exc)
+        return None
+    for batch in image_batches(images, limit):
         prompt = (
             f"You are an OCR engine. Transcribe all readable text from the {len(batch)} page image(s) exactly as written, "
             "in reading order, including headings, lists, table cells (separate cells with ' | '), equations and handwriting. "
@@ -57,8 +66,11 @@ def ai_transcribe_images(images: list[dict]) -> list[str] | None:
             "If a page has no text, write the marker and leave it empty."
         )
         try:
-            raw = client.generate_with_images(prompt, batch, 6000, 0.0) or ""
+            generate = partial(client.generate_with_images, prompt, batch, 6000, 0.0)
+            raw = (run_batch(batch, generate) if run_batch else generate()) or ""
         except Exception as exc:
+            if strict:
+                raise
             logger.warning("AI OCR batch failed: %s", exc)
             texts.extend([""] * len(batch))
             continue

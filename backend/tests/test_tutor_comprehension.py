@@ -1,8 +1,6 @@
 from __future__ import annotations
 
 import sys
-import types
-import importlib
 import asyncio
 from pathlib import Path
 
@@ -11,35 +9,7 @@ import pytest
 BACKEND_DIR = Path(__file__).parent.parent
 sys.path.insert(0, str(BACKEND_DIR))
 
-try:
-    import starlette.concurrency  # noqa: F401
-except ImportError:
-    starlette_pkg = types.ModuleType("starlette")
-    starlette_concurrency_stub = types.ModuleType("starlette.concurrency")
-
-    async def _run_in_threadpool_stub(func, *args, **kwargs):
-        return func(*args, **kwargs)
-
-    starlette_concurrency_stub.run_in_threadpool = _run_in_threadpool_stub
-    starlette_pkg.concurrency = starlette_concurrency_stub
-    sys.modules.setdefault("starlette", starlette_pkg)
-    sys.modules.setdefault("starlette.concurrency", starlette_concurrency_stub)
-
-tutor_pkg = types.ModuleType("tutor")
-tutor_pkg.__path__ = [str(BACKEND_DIR / "tutor")]
-sys.modules["tutor"] = tutor_pkg
-
-evaluator_stub = types.ModuleType("tutor.evaluator")
-evaluator_stub.evaluate = lambda **kwargs: None
-sys.modules["tutor.evaluator"] = evaluator_stub
-
-chroma_stub = types.ModuleType("tutor.chroma_store")
-chroma_stub.available = lambda: False
-chroma_stub.retrieve_important = lambda *args, **kwargs: []
-chroma_stub.retrieve_episodes = lambda *args, **kwargs: []
-sys.modules["tutor.chroma_store"] = chroma_stub
-
-nodes = importlib.import_module("tutor.nodes")
+from tutor import nodes
 
 
 def test_detects_answer_to_previous_comprehension_check():

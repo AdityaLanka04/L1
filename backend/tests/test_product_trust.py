@@ -1,28 +1,15 @@
-"""Run independently. Real DB/ASGI; no environment files or provider calls."""
+"""Real DB/ASGI; no environment files or provider calls."""
 import asyncio
 import importlib
 import json
 import os
 import sys
-import tempfile
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from types import ModuleType, SimpleNamespace
 from unittest.mock import Mock
 import pytest
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-_scratch = tempfile.TemporaryDirectory(prefix="cerbyl-product-test-")
-os.environ["DATABASE_URL"] = f"sqlite:///{_scratch.name}/test.db"
-os.environ["SECRET_KEY"] = "isolated-product-test-secret"
-os.environ["ADMIN_EMAILS"] = "admin@example.test"
-env = ModuleType('env_loader'); env.load_backend_env = lambda: None; sys.modules['env_loader'] = env
-# Avoid initialization of providers; all generated responses in this suite are explicit fixtures.
-class FakeAI:
-    def __init__(self, *args, **kwargs): self.generate = Mock()
-ai = ModuleType('services.ai_utils'); ai.UnifiedAIClient = FakeAI; sys.modules['services.ai_utils'] = ai
-groq = ModuleType('groq'); groq.Groq = FakeAI; sys.modules['groq'] = groq
-import database
 import models
 import deps
 from fastapi import FastAPI, HTTPException

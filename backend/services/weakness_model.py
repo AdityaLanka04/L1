@@ -52,6 +52,7 @@ SOURCE_PARAMS = {
     "quiz": (0.08, 0.22),       # server-graded, mostly 4-option MCQ
     "practice": (0.08, 0.22),
     "chat": (0.10, 0.15),       # tutor-verified free response
+    "paper": (0.10, 0.30),      # transcribed marks or student-confirmed answers
 }
 DEFAULT_SOURCE = "quiz"
 

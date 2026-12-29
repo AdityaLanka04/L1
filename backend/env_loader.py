@@ -11,6 +11,8 @@ def load_backend_env() -> None:
     backend_dir = Path(__file__).resolve().parent
     load_dotenv()
     load_dotenv(backend_dir / ".env.ai.local", override=True)
+    if (os.getenv("ENVIRONMENT") or os.getenv("ENV") or "").strip().lower() != "production":
+        load_dotenv(backend_dir / ".env.school.local")
     _set_single_key_from_pool("GROQ_API_KEY", "GROQ_API_KEYS")
     _set_single_key_from_pool("GOOGLE_GENERATIVE_AI_KEY", "GOOGLE_GENERATIVE_AI_KEYS", "GEMINI_API_KEYS")
     _set_single_key_from_pool("GEMINI_API_KEY", "GEMINI_API_KEYS", "GOOGLE_GENERATIVE_AI_KEYS")

@@ -52,10 +52,11 @@ const CATEGORY = {
   improving: { label: 'Improving', tone: 'green' },
 };
 
-const SCORE_SOURCE_LABELS = { flashcard: 'flashcards', quiz: 'quizzes', chat: 'tutor chat' };
+const SCORE_SOURCE_LABELS = { flashcard: 'flashcards', quiz: 'quizzes', chat: 'tutor chat', paper: 'exam papers' };
 const TREND_LABELS = { improving: 'improving', slipping: 'slipping', steady: 'holding steady' };
 
 const MISTAKE_SOURCES = {
+  paper: { label: 'Exam paper', icon: BookOpen },
   question_bank: { label: 'Practice', icon: BookOpen },
   solo_quiz: { label: 'Quiz', icon: BookOpen },
   flashcard: { label: 'Flashcard', icon: Layers3 },
@@ -724,7 +725,7 @@ const MistakeExplanationModal = ({ state, onClose }) => {
           {mistake.user_answer ? (
             <dl className="wa-modal-answers">
               <div><dt>Your answer</dt><dd><MathRenderer content={mistake.user_answer} /></dd></div>
-              {mistake.correct_answer ? <div><dt>Correct answer</dt><dd><MathRenderer content={mistake.correct_answer} /></dd></div> : null}
+              {mistake.correct_answer ? <div><dt>{mistake.source === 'paper' ? 'Suggested answer' : 'Correct answer'}</dt><dd><MathRenderer content={mistake.correct_answer} /></dd></div> : null}
             </dl>
           ) : null}
           {loading ? (

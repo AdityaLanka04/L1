@@ -99,3 +99,12 @@ def test_guided_work_reaches_the_model_with_coaching_instructions(setup, monkeyp
     asyncio.run(chat.ask_simple(user_id=student.username, question='What is projectile motion?', original_question=None, chat_id=None, use_hs_context=True,
                                 context_doc_ids=None, tutor_mode=False, tutor_reply_style='guided', tutor_choice=None, db=db, current_user=student))
     assert seen[1] == 'What is projectile motion?'
+
+
+def test_reordered_and_padded_work_still_matches(setup):
+    (db, users, *_), essay, physics = setup
+    student = db.get(models.User, users[2].id)
+    reordered = 'Reliability of two primary sources, relationship of ordinary citizens with monarchy, French Revolution changed how? From reading pack.'
+    assert class_ai_policy.check(db, student, reordered).assignment_id == essay
+    assert class_ai_policy.check(db, student, ESSAY + ' '.join(str(i) for i in range(100))).assignment_id == essay
+    assert class_ai_policy.check(db, student, 'What is the impact of the French Revolution on education?') is None

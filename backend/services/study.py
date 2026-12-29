@@ -244,7 +244,7 @@ def validate_questions(items, chapter_ids, *, reviewed=False):
     return result
 
 
-def ai_json(db, uid, prompt, max_tokens=8000):
+def ai_json(db, uid, prompt, max_tokens=8000, *, tool_name="study_hub"):
     from deps import unified_ai
     from services.token_limits import get_token_limit_state, token_limit_error_payload
     from activity_context import set_activity_context, clear_activity_context
@@ -254,7 +254,7 @@ def ai_json(db, uid, prompt, max_tokens=8000):
     if not state.get("allowed", True):
         raise HTTPException(429, token_limit_error_payload(state))
     token = set_activity_context(
-        {"user_id": uid, "activity_type": "study_hub", "tool_name": "study_hub"}
+        {"user_id": uid, "activity_type": tool_name, "tool_name": tool_name}
     )
     try:
         for retry in range(3):
@@ -279,7 +279,7 @@ def ai_json(db, uid, prompt, max_tokens=8000):
         clear_activity_context(token)
 
 
-def paper_chunks(text):
+def paper_chunks(text, *, max_blocks=None):
     """Keep numbered questions intact and repeat a supplied key within each batch."""
     marker = re.search(
         r"(?im)^\s*(?:marking key|marking scheme|answer key)\s*[:\n]", text
@@ -295,15 +295,20 @@ def paper_chunks(text):
         blocks = re.split(r"\n\s*\n", body)
     batches = []
     current = ""
+    count = 0
     for block in blocks:
+        if not block.strip():
+            continue
         if len(block) + len(key) > 18000:
             fail(
                 "A question or passage is too long to extract safely. Upload a smaller section or paste its questions for review."
             )
-        if current and len(current) + len(block) > 6000:
+        if current and (len(current) + len(block) > 6000 or (max_blocks and count >= max_blocks)):
             batches.append(current + "\n" + key)
             current = ""
+            count = 0
         current += block + "\n"
+        count += 1
     if current.strip():
         batches.append(current + "\n" + key)
     return batches

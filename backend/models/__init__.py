@@ -25,6 +25,7 @@ from models.user import (
 from models.chat import (
     ChatSession,
     ChatMessage,
+    ChatPaper,
     ChatTutorState,
     ChatFolder,
     ConversationMemory,
@@ -213,7 +214,7 @@ if __name__ == "__main__":
 from models.product import ProductEvent, AnswerReport, PracticeDelivery, BillingEvent
 from models.b2b import (
     OrganizationLicense, OrganizationInvite, OrganizationAudit, OrganizationGroup,
-    SectionTeacher, GroupTeacher, OrganizationPayment, OrganizationLMS, SectionLMSLink,
+    SectionTeacher, GroupTeacher, OrganizationPayment, OrganizationLMS, SectionLMSLink, TeacherLMSGrant, SectionLMSStudent,
     AssignmentLMSLink, OrganizationDomain, OrganizationSSO, OrganizationIdentity,
     SSOLoginState, OrganizationScimToken, LearningLesson, LessonCompletion,
     LearningCheckpoint, CheckpointAttempt, CheckpointRetry, LearningIntervention,

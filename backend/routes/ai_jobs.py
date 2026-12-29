@@ -22,6 +22,7 @@ from services.ai_job_queue import (
     retry_queue_depth,
 )
 from services.ai_semantic_cache import semantic_cache_status
+from services.chat_attachments import validate_chat_files
 from services.storage_service import StorageService
 
 logger = logging.getLogger(__name__)
@@ -343,6 +344,12 @@ async def create_legacy_file_route_job(
     except Exception as exc:
         raise HTTPException(status_code=400, detail="form_body must be valid JSON") from exc
 
+    chat_files = path.rstrip("/") == "/api/ask_with_files"
+    if chat_files:
+        validate_chat_files(files)
+    paper_review = chat_files and str(parsed_form.get("paper_review")).lower() == "true"
+    long_review = paper_review or (chat_files and len(files) > 10)
+
     job = models.AIJob(
         user_id=current_user.id,
         job_type="legacy_file_route",
@@ -357,7 +364,7 @@ async def create_legacy_file_route_job(
         },
         progress_percent=0,
         progress_message="Queued",
-        timeout_seconds=_timeout_for_path(path),
+        timeout_seconds=int(os.getenv("AI_JOB_PAPER_REVIEW_TIMEOUT_SECONDS", "1200")) if long_review else _timeout_for_path(path),
         queued_at=datetime.now(timezone.utc),
     )
     db.add(job)

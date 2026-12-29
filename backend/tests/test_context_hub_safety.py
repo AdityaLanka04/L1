@@ -1,17 +1,7 @@
-import sys
-from types import ModuleType
 from unittest.mock import patch
 
 import pytest
 from fastapi import HTTPException
-
-# Route helpers are pure, but the route module also imports the runtime AI stack,
-# which requires the production Python version. Keep this focused audit isolated.
-deps_stub = ModuleType("deps")
-deps_stub.get_db = lambda: None
-deps_stub.get_current_user = lambda: None
-deps_stub.call_ai = lambda *args, **kwargs: ""
-sys.modules.setdefault("deps", deps_stub)
 
 from routes.context import (
     _download_url,

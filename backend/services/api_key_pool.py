@@ -1,5 +1,6 @@
 import hashlib
 import logging
+import math
 import os
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
@@ -106,9 +107,13 @@ class ApiKeyPool:
                         reserved_tokens=reserve_tokens,
                     )
 
-        reset_at = self.next_available_at(reserve_tokens)
-        raise ApiKeyPoolExhausted(
-            f"All {self.provider} API keys are over daily quota",
+        raise self.limit_error(reserve_tokens)
+
+    def limit_error(self, estimated_tokens: int) -> ApiKeyPoolExhausted:
+        """Report when a request of this size can run, including short cooldowns."""
+        reset_at = self.next_available_at(estimated_tokens)
+        return ApiKeyPoolExhausted(
+            f"No {self.provider} API key currently has enough available quota",
             provider=self.provider,
             reset_at=reset_at,
             reset_after_seconds=_seconds_until(reset_at),
@@ -646,6 +651,6 @@ def _seconds_until(reset_at: str | None) -> int | None:
         target = datetime.fromisoformat(str(reset_at).replace("Z", "+00:00"))
         if target.tzinfo is None:
             target = target.replace(tzinfo=timezone.utc)
-        return max(0, int((target.astimezone(timezone.utc) - datetime.now(timezone.utc)).total_seconds()))
+        return max(0, math.ceil((target.astimezone(timezone.utc) - datetime.now(timezone.utc)).total_seconds()))
     except Exception:
         return None

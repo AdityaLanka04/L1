@@ -296,17 +296,10 @@ function StudentDashboard() {
     if (label !== 'Course Tutor') { navigate(route); return; }
     if (!selectedSectionId) { navigate('/student/classes'); return; }
     try {
-      const section = await apiRequest(`/institution/sections/${selectedSectionId}`);
-      const materials = section.materials || [];
-      // Copy the class's readable materials into ContextHub (only new ones) and attach them.
-      let sources = { doc_ids: [] };
-      try { sources = await apiRequest(`/institution/sections/${selectedSectionId}/class-sources`, { method: 'POST' }); } catch { /* fall back to titles only */ }
-      const contextDocIds = sources.doc_ids || [];
-      const courseScope = { sectionId: selectedSectionId, label: `${section.course_code} · ${section.course_title}`, materials, attachedCount: contextDocIds.length };
-      const conversationContext = contextDocIds.length
-        ? `Course: ${courseScope.label}. Section: ${section.name}. The class materials are attached as context documents; ground answers in them and cite them.`
-        : `Course: ${courseScope.label}. Section: ${section.name}. Published course material references: ${materials.map(item => `${item.title} (${item.source_url || 'classroom file'})`).join('; ') || 'None available'}. These are references only; do not claim to have read material contents that were not supplied. Ask the student to provide the relevant material before source-specific answers.`;
-      navigate(route, { state: { courseScope, conversationContext, contextDocIds } });
+      const chat = await apiRequest(`/institution/sections/${selectedSectionId}/tutor`, {
+        method: 'POST', body: JSON.stringify({ use_context_hub: true }),
+      });
+      navigate(`${route}/${chat.id}`);
     } catch { window.alert('Course context could not be loaded. Try opening Course Tutor again.'); }
   };
 

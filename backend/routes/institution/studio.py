@@ -76,6 +76,7 @@ class Generate(Body):
 
 
 class Tutor(Body):
+    use_context_hub: bool = False
     material_ids: list[StrictInt] = Field(default_factory=list, max_length=20)
     study_id: int | None = Field(default=None, gt=0)
 
@@ -260,7 +261,11 @@ def copy(section_id: int, item_id: int, user=Depends(student), db: Session = Dep
 @router.post('/sections/{section_id}/tutor', status_code=201)
 def tutor(section_id: int, payload: Tutor, user=Depends(get_current_user), db: Session = Depends(get_db)):
     section = _accessible_section(db, section_id, user)
-    course_sources(db, section, payload.material_ids, payload.study_id)
+    if payload.use_context_hub:
+        if payload.study_id or payload.material_ids:
+            raise HTTPException(422, 'Choose either the class library or specific resources.')
+    else:
+        course_sources(db, section, payload.material_ids, payload.study_id)
     chat = m.ChatSession(user_id=user.id, title=f'{section.course.code} · {section.name}'[:255])
     db.add(chat)
     db.flush()
@@ -277,6 +282,12 @@ def tutor_details(token: str, user=Depends(get_current_user), db: Session = Depe
     if not row:
         return None
     section = _accessible_section(db, row.section_id, user)
+    if row.use_context_hub:
+        from .materials import CLASS_SOURCE_LIMIT, _published_materials, contexthub_ready
+        files = _published_materials(db, section).order_by(m.CourseMaterial.created_at.desc()).limit(50)
+        return dict(sectionId=section.id, label=f'{section.course.code} · {section.course.title}',
+                    materials=[r.title for r in files if contexthub_ready(r)][:CLASS_SOURCE_LIMIT],
+                    autoAttach=True, id=row.chat_id, uid=db.get(m.ChatSession, row.chat_id).public_token)
     groups = course_sources(db, section, row.material_ids, row.study_id)
     return dict(sectionId=section.id, label=f'{section.course.title} · {section.name}',
                 materials=[r.title for group in groups for r in group])

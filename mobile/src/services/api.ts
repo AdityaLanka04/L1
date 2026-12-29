@@ -369,10 +369,10 @@ export async function askAI(
   return data; // { answer, tutor state, intent metadata, ... }
 }
 
-export async function askAIWithFile(
+export async function askAIWithFiles(
   userId: string,
   question: string,
-  file: { uri: string; name: string; type: string },
+  files: { uri: string; name: string; type: string }[],
   chatId?: number,
   useHsContext: boolean = false,
   docIds: string[] = []
@@ -384,7 +384,9 @@ export async function askAIWithFile(
   body.append('use_hs_context', String(useHsContext));
   if (chatId) body.append('chat_id', String(chatId));
   if (docIds.length) body.append('context_doc_ids', docIds.join(','));
-  body.append('files', { uri: file.uri, name: file.name, type: file.type } as any);
+  for (const file of files) {
+    body.append('files', { uri: file.uri, name: file.name, type: file.type } as any);
+  }
 
   const res = await fetch(`${API_URL}/ask_with_files/`, {
     method: 'POST',
@@ -3181,7 +3183,7 @@ export type SchoolSection = { id: number; name: string; course_code: string; cou
 export type SchoolMessage = { id: number; section_id: number; subject: string; body: string; created_at: string; is_mine: boolean; sender: SchoolPerson; recipient: SchoolPerson; read_at?: string | null };
 export type ClassHealth = { section_id: number; section_name: string; organization_name: string; course_code: string; course_title: string; students: number; average_mastery: number; on_track_percent: number };
 export type ReviewItem = { assignment_id: number; title: string; course_code: string; submitted: number; total_students: number; needs_review: number; due_at?: string | null };
-export type ClassLMS = { school_connected: boolean; base_url: string | null; link: null | { course_id: string; course_name?: string | null; course_url?: string | null; last_synced_at?: string | null; last_result?: { assignments: number; grades: number; students_matched: number; unmatched: string[] } | null } };
+export type ClassLMS = { school_connected: boolean; teacher_login?: boolean; account_name?: string | null; base_url: string | null; link: null | { course_id: string; course_name?: string | null; course_url?: string | null; last_synced_at?: string | null; last_result?: { assignments: number; grades: number; students_matched: number; unmatched: string[] } | null } };
 export type SchoolDetail = { id: number; name: string; license: { plan: string; seat_limit: number; active: number; reserved: number; expires_at: string | null }; members: { id: number; role: string; status: string; user: SchoolPerson & { email?: string } }[]; sections: { id: number; status: string }[]; invitations: { id: number; email: string; role: string; status: string }[]; email_delivery?: boolean };
 
 async function school<T>(path: string, init: { method?: string; body?: unknown } = {}): Promise<T> {

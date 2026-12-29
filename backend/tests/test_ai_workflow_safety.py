@@ -1,40 +1,18 @@
-"""Run independently: isolates provider dependencies, uses real ASGI/SQLAlchemy/LangGraph."""
+"""Exercise real ASGI, SQLAlchemy and LangGraph with per-test provider mocks."""
 from __future__ import annotations
 
 import asyncio
-import os
 import sys
-import tempfile
 from datetime import timedelta
-from pathlib import Path
 from types import ModuleType, SimpleNamespace
 from unittest.mock import Mock, AsyncMock
 
 import pytest
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-_scratch = tempfile.TemporaryDirectory(prefix="cerbyl-ai-safety-")
-os.environ["DATABASE_URL"] = f"sqlite:///{_scratch.name}/test.db"
-os.environ["SECRET_KEY"] = "test-only-secret-not-used-to-contact-any-service"
-
-import database
 import models
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
-
-# No production env loader or paid provider initialization is involved.
-deps = ModuleType("deps")
-deps.get_db = database.get_db
-deps.get_current_user = lambda: None
-deps.call_ai = Mock(return_value="A source-grounded answer")
-deps.call_ai_async = AsyncMock(return_value="answer")
-deps.unified_ai = None
-deps.hs_context_ai = None
-sys.modules["deps"] = deps
-style_model = ModuleType("dkt.style_bandit")
-style_model.STYLE_INSTRUCTIONS = {}
-sys.modules["dkt.style_bandit"] = style_model
 
 from fastapi import FastAPI, HTTPException
 from fastapi.testclient import TestClient

@@ -81,6 +81,7 @@ const InstitutionTools = lazyRoute(() => import('./pages/InstitutionTools'));
 const InstitutionLearning = lazyRoute(() => import('./pages/InstitutionLearning'));
 const InstitutionBatchSetup = lazyRoute(() => import('./pages/InstitutionBatchSetup'));
 const JoinCompany = lazyRoute(() => import('./pages/JoinCompany'));
+const CanvasCallback = lazyRoute(() => import('./pages/CanvasCallback'));
 const SsoCallback = lazyRoute(() => import('./pages/SsoCallback'));
 const Profile = lazyRoute(() => import('./pages/ProfileNew'));
 const InstitutionProfile = lazyRoute(() => import('./pages/InstitutionProfile'));
@@ -332,6 +333,7 @@ function App() {
                   {['student', 'educator'].map(role => <Route key={role} path={`/${role}/tools`} element={<ProtectedRoute><RoleProtectedRoute role={role}><InstitutionTools role={role}/></RoleProtectedRoute></ProtectedRoute>} />)}
                   <Route path="/company"  element={<ProtectedRoute><CompanyWorkspace /></ProtectedRoute>} />
                   <Route path="/join-company" element={<JoinCompany />} />
+                  <Route path="/canvas/callback" element={<ProtectedRoute><RoleProtectedRoute role="educator"><CanvasCallback /></RoleProtectedRoute></ProtectedRoute>} />
                   <Route path="/sso/callback" element={<SsoCallback />} />
                   <Route path="/educator/learning" element={<ProtectedRoute><RoleProtectedRoute role="educator"><InstitutionLearning role="educator" /></RoleProtectedRoute></ProtectedRoute>} />
                   <Route path="/educator/batch-setup" element={<ProtectedRoute><RoleProtectedRoute role="educator"><InstitutionBatchSetup /></RoleProtectedRoute></ProtectedRoute>} />

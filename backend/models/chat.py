@@ -1,4 +1,4 @@
-from sqlalchemy import Column, Integer, String, Text, DateTime, ForeignKey, Boolean, Float, JSON, Date
+from sqlalchemy import Column, Integer, String, Text, DateTime, ForeignKey, Boolean, Float, JSON, Date, UniqueConstraint
 from sqlalchemy.orm import relationship
 from datetime import datetime, timezone
 from database import Base
@@ -36,6 +36,20 @@ class ChatMessage(Base):
     source_metadata = Column(JSON, nullable=True)
 
     chat_session = relationship("ChatSession", back_populates="messages")
+
+
+class ChatPaper(Base):
+    """One private review per file. Reposting it must not retrain mastery."""
+    __tablename__ = "chat_papers"
+
+    id = Column(Integer, primary_key=True)
+    user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    digest = Column(String(64), nullable=False)
+    filename = Column(String(255), nullable=False)
+    questions = Column(JSON, nullable=False)
+    coverage_warning = Column(Boolean, nullable=False, default=False)
+
+    __table_args__ = (UniqueConstraint("user_id", "digest", name="uq_chat_papers_owner_digest"),)
 
 
 class ChatTutorState(Base):

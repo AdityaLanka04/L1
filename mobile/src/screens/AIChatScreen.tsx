@@ -18,7 +18,7 @@ import ContextSelector from '../components/ContextSelector';
 import ContextPanel from '../components/ContextPanel';
 import { AuthUser } from '../services/auth';
 import {
-  createChatSession, askAI, askAIWithFile, getChatSessions, getChatMessages, getSearchHubSuggestions,
+  createChatSession, askAI, askAIWithFiles, getChatSessions, getChatMessages, getSearchHubSuggestions,
   getConversationStarters,
   renameChatSession, deleteChatSession, submitChatFeedback, getFriends, shareContent, getChatShareLink, WEB_URL,
   createChatFolder, getChatFolders, deleteChatFolder, moveChatToFolder, ChatFolder, Citation, WeaknessFocus,
@@ -31,7 +31,8 @@ import { useResponsiveLayout } from '../hooks/useResponsiveLayout';
 
 const EDGE_SWIPE_WIDTH = 20;
 
-type ChatAttachment = { uri: string; name: string; type: string };
+const MAX_PICTURES = 50;
+type ChatAttachment = { uri: string; name: string; type: string; size: number };
 type Msg = { id: string; role: 'user' | 'ai'; text: string; attachmentUri?: string; sources?: Citation[]; weaknessFocus?: WeaknessFocus[] };
 type Session = { id: number; title: string; updated_at: string | null; folder_id?: number | null };
 // initialPrompt: a message handed over from another screen (e.g. Weak Areas'
@@ -157,7 +158,7 @@ function preprocessText(text: string): string {
 function attachmentFromImageAsset(asset: ImagePicker.ImagePickerAsset, fallbackName: string): ChatAttachment {
   const name = asset.fileName || asset.uri.split('/').pop() || fallbackName;
   const type = asset.mimeType || (name.toLowerCase().endsWith('.png') ? 'image/png' : 'image/jpeg');
-  return { uri: asset.uri, name, type };
+  return { uri: asset.uri, name, type, size: asset.fileSize ?? 0 };
 }
 
 function buildPromptItems(messages: Msg[]): PromptItem[] {
@@ -180,7 +181,7 @@ export default function AIChatScreen({ user, initialPrompt }: Props) {
   const [messages, setMessages] = useState<Msg[]>([]);
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
-  const [attachment, setAttachment] = useState<ChatAttachment | null>(null);
+  const [attachments, setAttachments] = useState<ChatAttachment[]>([]);
   const [chatId, setChatId] = useState<number | undefined>();
   const conversationVersionRef = useRef(0);
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -325,6 +326,7 @@ export default function AIChatScreen({ user, initialPrompt }: Props) {
     closeSidebar();
     setLoading(true);
     setMessages([]);
+    setAttachments([]);
     setChatId(session.id);
     try {
       const rawMessages: any[] = await getChatMessages(session.id);
@@ -536,19 +538,19 @@ export default function AIChatScreen({ user, initialPrompt }: Props) {
   const send = async (text: string = input, opts: { fresh?: boolean } = {}) => {
     const version = conversationVersionRef.current;
     const trimmed = text.trim();
-    const currentAttachment = opts.fresh ? null : attachment;
-    if ((!trimmed && !currentAttachment) || (loading && !opts.fresh)) return;
+    const pictures = opts.fresh ? [] : attachments;
+    if ((!trimmed && !pictures.length) || (loading && !opts.fresh)) return;
 
-    const questionText = trimmed || 'Please analyze the attached image.';
+    const questionText = trimmed || 'Please analyze all attached pictures.';
     const userMessage: Msg = {
       id: Date.now().toString(),
       role: 'user',
-      text: trimmed || 'Sent an image',
-      attachmentUri: currentAttachment?.uri,
+      text: pictures.length > 1 ? [trimmed, `${pictures.length} pictures attached`].filter(Boolean).join('\n') : trimmed || 'Sent an image',
+      attachmentUri: pictures.length === 1 ? pictures[0].uri : undefined,
     };
     setMessages((current) => [...current, userMessage]);
     setInput('');
-    setAttachment(null);
+    setAttachments([]);
     setLoading(true);
 
     try {
@@ -559,8 +561,8 @@ export default function AIChatScreen({ user, initialPrompt }: Props) {
         if (version !== conversationVersionRef.current) return;
         setChatId(currentChatId);
       }
-      const data = currentAttachment
-        ? await askAIWithFile(user.username, questionText, currentAttachment, currentChatId, hsMode, selectedDocIds)
+      const data = pictures.length
+        ? await askAIWithFiles(user.username, questionText, pictures, currentChatId, hsMode, selectedDocIds)
         : await askAI(user.username, questionText, currentChatId, hsMode, selectedDocIds);
       if (version !== conversationVersionRef.current) return;
       setMessages((current) => [
@@ -576,6 +578,10 @@ export default function AIChatScreen({ user, initialPrompt }: Props) {
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Something went wrong. Please try again.';
       if (version !== conversationVersionRef.current) return;
+      if (pictures.length) {
+        setAttachments(current => current.length ? current : pictures);
+        setInput(current => current || trimmed);
+      }
       setMessages((current) => [
         ...current,
         { id: String(Date.now() + 1), role: 'ai', text: message },
@@ -589,7 +595,7 @@ export default function AIChatScreen({ user, initialPrompt }: Props) {
     setMessages([]);
     conversationVersionRef.current += 1;
     setChatId(undefined);
-    setInput(''); setAttachment(null); setLoading(false);
+    setInput(''); setAttachments([]); setLoading(false);
   };
 
   const handledPromptKey = useRef<number | null>(null);
@@ -602,7 +608,17 @@ export default function AIChatScreen({ user, initialPrompt }: Props) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [initialPrompt?.key]);
 
+  const addPictures = (assets: ImagePicker.ImagePickerAsset[]) => {
+    const added = assets.map((asset, i) => attachmentFromImageAsset(asset, `photo-${attachments.length + i + 1}.jpg`));
+    const next = [...attachments, ...added];
+    if (next.length > MAX_PICTURES) return Alert.alert('Attach up to 50 pictures per message.');
+    if (added.some(file => file.size > 20 * 1024 * 1024)) return Alert.alert('Each picture must be 20 MB or smaller.');
+    if (next.reduce((size, file) => size + file.size, 0) > 99 * 1024 * 1024) return Alert.alert('Keep pictures under 99 MB in total.');
+    setAttachments(next);
+  };
+
   const pickAttachment = async () => {
+    if (attachments.length >= MAX_PICTURES) return Alert.alert('Attach up to 50 pictures per message.');
     const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
     if (!permission.granted) {
       Alert.alert('Permission needed', 'Allow photo access to attach an image.');
@@ -610,13 +626,16 @@ export default function AIChatScreen({ user, initialPrompt }: Props) {
     }
     const result = await ImagePicker.launchImageLibraryAsync({
       mediaTypes: ['images'],
+      allowsMultipleSelection: true,
+      selectionLimit: MAX_PICTURES - attachments.length,
       quality: 0.7,
     });
     if (result.canceled || !result.assets?.length) return;
-    setAttachment(attachmentFromImageAsset(result.assets[0], 'photo.jpg'));
+    addPictures(result.assets);
   };
 
   const takePhoto = async () => {
+    if (attachments.length >= MAX_PICTURES) return Alert.alert('Attach up to 50 pictures per message.');
     const permission = await ImagePicker.requestCameraPermissionsAsync();
     if (!permission.granted) {
       Alert.alert('Permission needed', 'Allow camera access to take a photo for AI chat.');
@@ -628,10 +647,8 @@ export default function AIChatScreen({ user, initialPrompt }: Props) {
       quality: 0.72,
     });
     if (result.canceled || !result.assets?.length) return;
-    setAttachment(attachmentFromImageAsset(result.assets[0], `camera-${Date.now()}.jpg`));
+    addPictures(result.assets);
   };
-
-  const removeAttachment = () => setAttachment(null);
 
   const onMicPress = () => {
     Alert.alert('Voice input', 'Voice input is coming soon.');
@@ -910,13 +927,19 @@ export default function AIChatScreen({ user, initialPrompt }: Props) {
         ) : null}
 
         <View style={s.composerWrap}>
-          {attachment ? (
+          {attachments.length > 0 ? (
             <View style={s.attachmentPreview}>
-              <Image accessibilityLabel="Attachment preview" source={{ uri: attachment.uri }} style={s.attachmentThumb} />
-              <Text style={s.attachmentName} numberOfLines={1}>{attachment.name}</Text>
-              <HapticTouchable accessibilityLabel="Remove attachment" onPress={removeAttachment} style={s.attachmentRemove} haptic="light">
-                <Ionicons name="close" size={13} color={selectedTheme.textPrimary} />
-              </HapticTouchable>
+              <Text style={s.attachmentCount}>{attachments.length}/{MAX_PICTURES}</Text>
+              <ScrollView horizontal style={{ flex: 1 }} showsHorizontalScrollIndicator={false}>
+                {attachments.map((picture, index) => (
+                  <HapticTouchable key={`${picture.uri}-${index}`} accessibilityLabel={`Remove picture ${index + 1}`}
+                    onPress={() => setAttachments(current => current.filter((_, i) => i !== index))}
+                    style={s.attachmentRemove} haptic="light">
+                    <Image source={{ uri: picture.uri }} style={s.attachmentThumb} />
+                    <Ionicons name="close-circle" size={16} color={selectedTheme.textPrimary} />
+                  </HapticTouchable>
+                ))}
+              </ScrollView>
             </View>
           ) : null}
           <View style={s.composerCard}>
@@ -938,10 +961,10 @@ export default function AIChatScreen({ user, initialPrompt }: Props) {
               <Ionicons name="mic-outline" size={19} color={selectedTheme.textSecondary} />
             </HapticTouchable>
             <HapticTouchable accessibilityLabel="Send message"
-              style={[s.sendBtn, ((!input.trim() && !attachment) || loading) && s.sendDisabled]}
+              style={[s.sendBtn, ((!input.trim() && !attachments.length) || loading) && s.sendDisabled]}
               onPress={() => send()}
               activeOpacity={0.85}
-              disabled={(!input.trim() && !attachment) || loading}
+              disabled={(!input.trim() && !attachments.length) || loading}
               haptic="medium"
             >
               <LinearGradient colors={[selectedTheme.accentHover, selectedTheme.accent]} style={s.sendGrad}>
@@ -1635,8 +1658,8 @@ function createStyles(
     paddingHorizontal: 8, paddingVertical: 8, marginBottom: 6,
   },
   attachmentThumb: { width: 32, height: 32, borderRadius: 8 },
-  attachmentName: { flex: 1, fontFamily: 'Inter_400Regular', fontSize: 12, color: DIM },
-  attachmentRemove: { width: 24, height: 24, alignItems: 'center', justifyContent: 'center' },
+  attachmentCount: { fontFamily: 'Inter_400Regular', fontSize: 12, color: DIM },
+  attachmentRemove: { flexDirection: 'row', gap: 2, marginRight: 12, alignItems: 'center' },
 
   overlay: { flex: 1, flexDirection: 'row', backgroundColor: 'rgba(0,0,0,0.58)' },
   sidebar: {

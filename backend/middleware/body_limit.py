@@ -20,7 +20,9 @@ _UPLOAD_PREFIXES = (
 
 class BodySizeLimitMiddleware(BaseHTTPMiddleware):
     async def dispatch(self, request: Request, call_next: RequestResponseEndpoint) -> Response:
-        is_upload = any(request.url.path.startswith(p) for p in _UPLOAD_PREFIXES)
+        is_upload = request.url.path.startswith(_UPLOAD_PREFIXES) or request.url.path.rstrip("/") in {
+            "/api/ask_with_files", "/api/ai/file-route-jobs",
+        }
         limit = _UPLOAD_MAX if is_upload else _DEFAULT_MAX
         content_length = request.headers.get("content-length")
         if content_length is not None:
