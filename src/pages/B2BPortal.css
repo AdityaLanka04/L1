@@ -247,3 +247,4 @@
   .ops-table td[data-label]::before { content: attr(data-label); display: block; color: var(--ci-accent); font-size: 11px; font-weight: 700; margin-bottom: 2px; }
   .ops-table td:last-child { text-align: left; padding-top: 10px; }
 }
+.b2b-pill.is-warn { border-color: color-mix(in srgb, #f08a7a 50%, transparent); color: #f3a093; background: color-mix(in srgb, #f08a7a 8%, transparent); }

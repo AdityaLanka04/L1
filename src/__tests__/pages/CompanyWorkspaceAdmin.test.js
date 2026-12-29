@@ -101,3 +101,56 @@ it('deactivates a member after confirmation and filters the audit log', async ()
   expect(screen.getByText('Group created')).toBeInTheDocument();
   expect(screen.queryByText('Members invited')).not.toBeInTheDocument();
 });
+
+describe('invitation emails', () => {
+  const withInvites = (emailDelivery) => {
+    calls = [];
+    institution.mockImplementation((path, body, method) => {
+      calls.push([path, body, method]);
+      if (path === '/companies') return Promise.resolve([{ id: 1, name: 'Example School', role: 'owner' }]);
+      if (path === '/companies/1' && body === undefined) return Promise.resolve({ ...school(), email_delivery: emailDelivery, invitations: [
+        { id: 3, email: 'late@example.com', role: 'student', status: 'expired', delivery: 'sent', delivered_at: '2026-12-01T10:00:00' },
+        { id: 2, email: 'pending@example.com', role: 'educator', status: 'pending', delivery: 'sent', delivered_at: '2026-12-20T10:00:00' },
+      ] });
+      if (path === '/companies/1/invitations') return Promise.resolve({ emailed: 1, failed: 1, invitations: [
+        { email: 'a@example.com', path: '/join-company?invite=aaa', delivery: 'sent', email_error: null },
+        { email: 'b@example.com', path: '/join-company?invite=bbb', delivery: 'failed', email_error: 'The mail server refused this address.' },
+      ] });
+      if (path.endsWith('/resend')) return Promise.resolve({ email: 'late@example.com', path: '/join-company?invite=new', delivery: emailDelivery ? 'sent' : 'link' });
+      return Promise.resolve({});
+    });
+    render(<MemoryRouter><CompanyWorkspace /></MemoryRouter>);
+  };
+
+  it('emails invitations and offers links only for the ones that could not be sent', async () => {
+    withInvites(true); await tab('Invitations');
+    expect(screen.getByText(/Cerbyl emails each person their link/)).toBeInTheDocument();
+    expect(screen.getByLabelText('Email the invitations now')).toBeChecked();
+    fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'a@example.com' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Send invitations for Example School' }));
+    await waitFor(() => expect(calls).toContainEqual(['/companies/1/invitations', { send_email: true, entries: [{ email: 'a@example.com', role: 'student', section_id: null }] }, undefined]));
+    expect(await screen.findByText('Emailed')).toBeInTheDocument();
+    expect(screen.getByText('Not emailed')).toBeInTheDocument();
+    expect(screen.getByText(/refused this address. Share the link below instead./)).toBeInTheDocument();
+    expect(screen.getAllByRole('button', { name: 'Copy invitation' })).toHaveLength(1);
+    expect(screen.getByText(/emailed 20 Dec|emailed Dec 20/)).toBeInTheDocument();
+  });
+
+  it('resends pending and expired invitations', async () => {
+    withInvites(true); await tab('Invitations');
+    const row = screen.getByText('late@example.com').closest('.b2b-row');
+    expect(within(row).queryByRole('button', { name: 'Revoke' })).not.toBeInTheDocument();
+    fireEvent.click(within(row).getByRole('button', { name: 'Resend' }));
+    await waitFor(() => expect(calls).toContainEqual(['/companies/1/invitations/3/resend', {}, undefined]));
+    expect(await screen.findByRole('status')).toHaveTextContent('A new link was sent to late@example.com');
+  });
+
+  it('falls back to copyable links when the server cannot send email', async () => {
+    withInvites(false); await tab('Invitations');
+    expect(screen.getByText(/email is not set up on this server/)).toBeInTheDocument();
+    expect(screen.queryByLabelText('Email the invitations now')).not.toBeInTheDocument();
+    fireEvent.click(within(screen.getByText('late@example.com').closest('.b2b-row')).getByRole('button', { name: 'New link' }));
+    expect(await screen.findByText('Link to share')).toBeInTheDocument();
+    expect(screen.getByText(/join-company\?invite=new/)).toBeInTheDocument();
+  });
+});

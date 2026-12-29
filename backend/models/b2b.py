@@ -25,6 +25,10 @@ class OrganizationInvite(Base):
     expires_at = Column(DateTime, nullable=False)
     created_by = Column(Integer, ForeignKey('users.id'), nullable=False)
     created_at = Column(DateTime, nullable=False, default=utc_now)
+    # How the link reached the person: 'link' (shared by hand), 'sent' or 'failed'.
+    delivery = Column(String(20), nullable=False, default='link', server_default='link')
+    delivered_at = Column(DateTime)
+    delivery_error = Column(String(200))
 
 
 class OrganizationAudit(Base):

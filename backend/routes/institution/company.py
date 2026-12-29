@@ -12,6 +12,7 @@ from sqlalchemy.orm import Session
 import models
 from database import get_db
 from deps import get_current_user
+from services import mailer
 from .helpers import _user_summary
 
 router = APIRouter()
@@ -89,6 +90,7 @@ class InviteEntry(BaseModel):
 
 class InviteBatch(BaseModel):
     entries: list[InviteEntry] = Field(min_length=1, max_length=200)
+    send_email: bool = True
 
 
 class AcceptInvite(BaseModel):
@@ -180,7 +182,9 @@ def company_detail(org_id: int, user=Depends(get_current_user), db: Session = De
         'groups': [{'id': g.id, 'name': g.name, 'status': g.status,
             'section_ids': [s.id for s in sections if s.group_id == g.id],
             'students': len({e.student_id for s in sections if s.group_id == g.id and s.status == 'active' for e in s.enrollments if e.status == 'active'})} for g in groups],
-        'invitations': [{'id': i.id, 'email': i.email, 'role': i.role, 'status': 'expired' if i.status == 'pending' and i.expires_at < now() else i.status, 'expires_at': i.expires_at} for i in invites],
+        'email_delivery': mailer.email_configured(),
+        'invitations': [{'id': i.id, 'email': i.email, 'role': i.role, 'status': 'expired' if i.status == 'pending' and i.expires_at < now() else i.status, 'expires_at': i.expires_at,
+            'delivery': i.delivery, 'delivered_at': i.delivered_at, 'email_error': i.delivery_error} for i in invites],
         'audit': [{'id': a.id, 'action': a.action, 'detail': a.detail, 'created_at': a.created_at,
             'actor': _user_summary(actors[a.actor_id])['display_name'] if a.actor_id in actors else None} for a in log]}
 
@@ -264,13 +268,65 @@ def invite(org_id: int, payload: InviteBatch, user=Depends(get_current_user), db
         if e.section_id:
             s = db.query(models.ClassSection).join(models.Course).filter(models.ClassSection.id == e.section_id, models.Course.organization_id == org_id, models.ClassSection.status == 'active').first()
             if not s or e.role != 'student': raise HTTPException(422, 'Student invitations must reference an active cohort in this company.')
-    result = []
+    result, rows = [], []
     for e, email in zip(payload.entries, emails):
         token = secrets.token_urlsafe(32)
-        db.add(models.OrganizationInvite(organization_id=org_id, email=email, role=e.role, section_id=e.section_id, token_hash=hashlib.sha256(token.encode()).hexdigest(), expires_at=now()+timedelta(days=7), created_by=user.id))
+        row = models.OrganizationInvite(organization_id=org_id, email=email, role=e.role, section_id=e.section_id, token_hash=hashlib.sha256(token.encode()).hexdigest(), expires_at=now()+timedelta(days=7), created_by=user.id)
+        db.add(row); rows.append(row)
         result.append({'email': email, 'token': token, 'path': '/join-company?invite=' + token})
-    audit(db, org_id, user, 'members_invited', f'Reserved {len(result)} seats. Invitation links were generated for manual sharing.')
-    db.commit(); return {'invitations': result}
+    emailing = payload.send_email and mailer.email_configured()
+    audit(db, org_id, user, 'members_invited', f'Reserved {len(result)} seats. ' + ('Invitations were emailed.' if emailing else 'Invitation links were generated for manual sharing.'))
+    db.commit()
+    if emailing:
+        deliver_invitations(db, user, list(zip(rows, (r['token'] for r in result))))
+    for r, row in zip(result, rows):
+        r['delivery'], r['email_error'] = row.delivery, row.delivery_error
+    return {'invitations': result, 'emailed': sum(row.delivery == 'sent' for row in rows), 'failed': sum(row.delivery == 'failed' for row in rows)}
+
+
+def deliver_invitations(db, inviter, pairs):
+    """Email (invite, raw token) pairs and record the outcome on each invitation.
+    Seats and links already exist, so a mail failure never undoes the invitation."""
+    from services.school_sso import active_sso_for_domain, email_domain
+    messages = []
+    for row, token in pairs:
+        section = db.get(models.ClassSection, row.section_id) if row.section_id else None
+        sso = active_sso_for_domain(db, email_domain(row.email))
+        messages.append(mailer.invitation_email(
+            to=row.email, school=db.get(models.Organization, row.organization_id).name,
+            inviter=_user_summary(inviter)['display_name'], role=row.role,
+            link=f'{mailer.app_base_url()}/join-company?invite={token}', expires_at=row.expires_at,
+            class_name=f'{section.course.code} · {section.name}' if section else None,
+            school_sign_in=bool(sso and sso.organization_id == row.organization_id)))
+    outcome = mailer.send_batch(messages)
+    for row, _ in pairs:
+        error = outcome.get(row.email)
+        row.delivery, row.delivery_error = ('failed', error) if error else ('sent', None)
+        if not error: row.delivered_at = now()
+    db.commit()
+
+
+@router.post('/companies/{org_id}/invitations/{invite_id}/resend')
+def resend_invite(org_id: int, invite_id: int, user=Depends(get_current_user), db: Session = Depends(get_db)):
+    """Issue a fresh seven-day link for a pending or expired invitation and email it when possible.
+    The previous link stops working because only a hash of the newest token is stored."""
+    member(db, org_id, user, owner=True); locked_company(db, org_id)
+    row = db.query(models.OrganizationInvite).filter_by(id=invite_id, organization_id=org_id, status='pending').first()
+    if not row: raise HTTPException(404, 'Pending invitation not found. Revoked or accepted invitations cannot be resent.')
+    if db.query(models.OrganizationMembership).join(models.User).filter(models.OrganizationMembership.organization_id == org_id, func.lower(models.User.email) == row.email).first():
+        raise HTTPException(409, f'{row.email} is already a member. Revoke this invitation instead.')
+    if row.expires_at < now():
+        require_capacity(db, org_id)  # an expired invitation no longer holds a seat
+    if row.section_id and db.get(models.ClassSection, row.section_id).status != 'active':
+        raise HTTPException(409, 'This cohort is archived. Revoke this invitation and invite them to an active cohort.')
+    token = secrets.token_urlsafe(32)
+    row.token_hash, row.expires_at = hashlib.sha256(token.encode()).hexdigest(), now() + timedelta(days=7)
+    row.delivery, row.delivery_error, row.delivered_at = 'link', None, None
+    audit(db, org_id, user, 'invitation_resent', row.email)
+    db.commit()
+    if mailer.email_configured():
+        deliver_invitations(db, user, [(row, token)])
+    return {'email': row.email, 'token': token, 'path': '/join-company?invite=' + token, 'delivery': row.delivery, 'email_error': row.delivery_error}
 
 
 @router.delete('/companies/{org_id}/invitations/{invite_id}')

@@ -231,11 +231,8 @@ def pkce_pair() -> tuple[str, str]:
 
 
 def redirect_uri() -> str:
-    base = os.getenv('SSO_REDIRECT_BASE_URL') or os.getenv('FRONTEND_URL')
-    if not base:
-        origins = [o.strip() for o in os.getenv('ALLOWED_ORIGINS', '').split(',') if o.strip() and o.strip() != '*']
-        base = origins[0] if origins else ('https://cerbyl.com' if is_production() else 'http://localhost:3000')
-    return base.rstrip('/') + '/sso/callback'
+    from services.mailer import app_base_url
+    return app_base_url() + '/sso/callback'
 
 
 def safe_return_to(value) -> str | None:
