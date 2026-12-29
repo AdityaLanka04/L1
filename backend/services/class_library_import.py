@@ -161,6 +161,10 @@ def library(db, user) -> dict:
         "flashcard_sets": [{"id": f.id, "title": f.title, "cards": len(f.flashcards)} for f in db.query(models.FlashcardSet).filter_by(user_id=user.id).order_by(models.FlashcardSet.updated_at.desc()).limit(100)],
         "notes": [{"id": n.id, "title": n.title or "Untitled note"} for n in db.query(models.Note).filter(models.Note.user_id == user.id, models.Note.is_deleted.isnot(True)).order_by(models.Note.updated_at.desc()).limit(100)],
         "documents": [{"id": d.doc_id, "title": d.filename} for d in db.query(models.ContextDocument).filter_by(user_id=user.id, status="ready").order_by(models.ContextDocument.id.desc()).limit(100)],
+        "learning_paths": [{"id": p.id, "title": p.title, "steps": len(p.nodes)} for p in db.query(models.LearningPath).filter_by(user_id=user.id).order_by(models.LearningPath.updated_at.desc()).limit(100)],
+        "knowledge_maps": [{"id": m.id, "title": m.title, "topics": m.total_nodes or 0} for m in db.query(models.KnowledgeRoadmap).filter_by(user_id=user.id).order_by(models.KnowledgeRoadmap.updated_at.desc()).limit(100)],
+        "slide_decks": [{"id": d.id, "title": d.original_filename or d.filename} for d in db.query(models.UploadedSlide).filter(models.UploadedSlide.user_id == user.id, models.UploadedSlide.extracted_text.isnot(None)).order_by(models.UploadedSlide.id.desc()).limit(100)],
+        "study_files": [{"id": d.id, "title": d.filename} for d in db.query(models.UploadedDocument).filter(models.UploadedDocument.user_id == user.id, models.UploadedDocument.content.isnot(None)).order_by(models.UploadedDocument.id.desc()).limit(100)],
     }
 
 
@@ -180,9 +184,92 @@ def build_drafts(db, user, source_type: str, source_id: str) -> dict:
         if row:
             chunks = context_store.get_document_chunks(str(user.id), [row.doc_id], max_chunks_per_doc=40, max_chars_per_chunk=4000)
             return from_context_document(row, chunks)
+    elif source_type == "learning_path":
+        row = db.query(models.LearningPath).filter_by(id=str(source_id), user_id=user.id).first()
+        if row: return from_learning_path(row)
+    elif source_type == "knowledge_map":
+        row = db.query(models.KnowledgeRoadmap).filter_by(id=_int(source_id), user_id=user.id).first()
+        if row: return from_knowledge_map(db, row)
+    elif source_type == "slide_deck":
+        row = db.query(models.UploadedSlide).filter_by(id=_int(source_id), user_id=user.id).first()
+        if row:
+            title = (row.original_filename or row.filename or "Slides").rsplit(".", 1)[0]
+            return {"skipped": [], "lesson": lesson_draft(title, f"Work through the slides on {title}.", row.extracted_text or "", f"Slides · {row.original_filename}")}
+    elif source_type == "study_file":
+        row = db.query(models.UploadedDocument).filter_by(id=_int(source_id), user_id=user.id).first()
+        if row:
+            title = (row.filename or "Study file").rsplit(".", 1)[0]
+            return {"skipped": [], "lesson": lesson_draft(title, f"Read and understand {title}.", row.content or "", f"Study Workspace · {row.filename}")}
     else:
-        raise HTTPException(422, "Choose a Question Bank set, flashcard set, note or ContextHub document.")
+        raise HTTPException(422, "Choose an item type from your library.")
     raise HTTPException(404, "That item is not in your library.")
+
+
+def _text(value) -> str:
+    """Flatten the JSON-ish fields personal tools store (strings, lists, dicts) into readable text."""
+    if not value:
+        return ""
+    if isinstance(value, str):
+        try:
+            parsed = json.loads(value)
+        except (TypeError, ValueError):
+            return value.strip()
+        return _text(parsed) if not isinstance(parsed, str) else parsed.strip()
+    if isinstance(value, dict):
+        parts = []
+        for key in ("title", "heading", "content", "text", "body", "explanation", "points", "items", "bullets"):
+            if value.get(key):
+                parts.append(_text(value[key]))
+        return "\n".join(p for p in parts if p)
+    if isinstance(value, list):
+        return "\n".join(("- " + _text(v)) if isinstance(v, str) else _text(v) for v in value if v)
+    return str(value)
+
+
+MAX_LESSONS = 30
+
+
+def lessons_draft(title, steps, source):
+    lessons, skipped = [], []
+    for position, (step_title, objective, content) in enumerate(steps, start=1):
+        try:
+            if len(lessons) >= MAX_LESSONS:
+                raise HTTPException(422, f"At most {MAX_LESSONS} lessons are imported at once.")
+            lessons.append({**lesson_draft(step_title, objective or f"Understand {step_title}.", content, source), "position": position})
+        except HTTPException as exc:
+            skipped.append({"prompt": step_title[:200], "reason": exc.detail})
+    if not lessons:
+        raise HTTPException(422, "None of the steps have enough text to become lessons.")
+    return {"skipped": skipped, "lessons": lessons, "sequence_title": title}
+
+
+def from_learning_path(path) -> dict:
+    steps = []
+    for node in sorted(path.nodes, key=lambda n: n.order_index or 0):
+        content = "\n\n".join(p for p in [_text(node.introduction), _text(node.core_sections), _text(node.summary), (node.description or "").strip()] if p)
+        steps.append((node.title or "Step", (node.description or "")[:480], content))
+    return lessons_draft(path.title, steps, f"Learning path · {path.title}")
+
+
+def from_knowledge_map(db, roadmap) -> dict:
+    """Order a Knowledge Map's explored topics breadth-first from the root into a lesson sequence."""
+    nodes = db.query(models.KnowledgeNode).filter_by(roadmap_id=roadmap.id).all()
+    children = {}
+    for n in nodes:
+        children.setdefault(n.parent_node_id, []).append(n)
+    root = next((n for n in nodes if n.id == roadmap.root_node_id), None) or next((n for n in nodes if n.parent_node_id is None), None)
+    order, queue = [], [root] if root else []
+    while queue:
+        n = queue.pop(0)
+        order.append(n)
+        queue.extend(sorted(children.get(n.id, []), key=lambda c: c.id))
+    steps = []
+    for n in order:
+        content = "\n\n".join(p for p in [_text(n.ai_explanation), _text(n.key_concepts) and "Key ideas:\n" + _text(n.key_concepts),
+                                         _text(n.real_world_examples) and "Examples:\n" + _text(n.real_world_examples),
+                                         _text(n.why_important) and "Why it matters: " + _text(n.why_important), (n.description or "").strip()] if p)
+        steps.append((n.topic_name, (n.description or "")[:480], content))
+    return lessons_draft(roadmap.title, steps, f"Knowledge Map · {roadmap.title}")
 
 
 def _int(value):

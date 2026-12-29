@@ -114,3 +114,42 @@ def test_only_your_own_library_and_your_own_classes(world):
     teacher_set = qset(db, users[1], [('true_false', 'Electrons flow from negative to positive.', None, 'True', 'Conventional current is the opposite.')])
     login(0)  # the owner does not teach this class
     assert c.post(f'/api/institution/educator/sections/{sid}/library-import', json={'source_type': 'question_set', 'source_id': str(teacher_set.id)}).status_code in {403, 404}
+
+
+def test_learning_paths_knowledge_maps_slides_and_study_files_become_lessons(world):
+    db, users, c, login, org, sid, token = world
+    teacher = users[1]
+    path = models.LearningPath(user_id=teacher.id, title='Mechanics basics', topic_prompt='mechanics')
+    db.add(path); db.flush()
+    db.add_all([
+        models.LearningPathNode(path_id=path.id, order_index=2, title='Newton\u2019s second law', description='Relate force and acceleration.',
+                                introduction='Force equals mass times acceleration for a body of constant mass.', core_sections=json.dumps([{'title': 'Units', 'content': 'Force is measured in newtons, mass in kilograms.'}])),
+        models.LearningPathNode(path_id=path.id, order_index=1, title='Forces', introduction='A force is a push or a pull that can change motion.', summary=['Forces have size and direction.']),
+        models.LearningPathNode(path_id=path.id, order_index=3, title='Empty step'),
+    ])
+    roadmap = models.KnowledgeRoadmap(user_id=teacher.id, title='Cells', root_topic='Cells'); db.add(roadmap); db.flush()
+    root = models.KnowledgeNode(user_id=teacher.id, roadmap_id=roadmap.id, topic_name='Cells', ai_explanation='Cells are the basic units of life in every organism.')
+    db.add(root); db.flush(); roadmap.root_node_id = root.id
+    db.add(models.KnowledgeNode(user_id=teacher.id, roadmap_id=roadmap.id, parent_node_id=root.id, topic_name='Mitochondria', ai_explanation='Mitochondria release energy from glucose during respiration.', key_concepts=json.dumps(['ATP', 'aerobic respiration'])))
+    slides = models.UploadedSlide(user_id=teacher.id, filename='s.pptx', original_filename='Waves lecture.pptx', file_path='x', file_size=1, file_type='pptx', extracted_text='Slide 1: Waves transfer energy without transferring matter.')
+    study = models.UploadedDocument(user_id=teacher.id, filename='Revision sheet.pdf', content='Electric current is the rate of flow of charge through a conductor.')
+    db.add_all([slides, study]); db.commit()
+    login(1)
+    lib = c.get('/api/institution/educator/library').json()
+    assert lib['learning_paths'] == [{'id': path.id, 'title': 'Mechanics basics', 'steps': 3}]
+    assert lib['knowledge_maps'][0]['title'] == 'Cells' and lib['slide_decks'][0]['title'] == 'Waves lecture.pptx' and lib['study_files'][0]['title'] == 'Revision sheet.pdf'
+
+    out = drafts(c, sid, 'learning_path', path.id)
+    assert out['sequence_title'] == 'Mechanics basics'
+    assert [(l['title'], l['position']) for l in out['lessons']] == [('Forces', 1), ('Newton\u2019s second law', 2)]
+    assert 'Force is measured in newtons' in out['lessons'][1]['content'] and '- Forces have size and direction.' in out['lessons'][0]['content']
+    assert out['skipped'][0]['prompt'] == 'Empty step'
+    for lesson in out['lessons']:
+        assert c.post(f'/api/institution/educator/sections/{sid}/lessons', json=lesson).status_code == 201
+
+    out = drafts(c, sid, 'knowledge_map', roadmap.id)
+    assert [l['title'] for l in out['lessons']] == ['Cells', 'Mitochondria'] and 'Key ideas:\n- ATP' in out['lessons'][1]['content']
+    assert 'Waves transfer energy' in drafts(c, sid, 'slide_deck', slides.id)['lesson']['content']
+    assert drafts(c, sid, 'study_file', study.id)['lesson']['title'] == 'Revision sheet'
+    login(2)
+    assert c.post(f'/api/institution/educator/sections/{sid}/library-import', json={'source_type': 'learning_path', 'source_id': path.id}).status_code == 403

@@ -342,7 +342,7 @@ def resolve_checkpoint_report(report_id: int, payload: ReportResolution, user=De
 
 
 class LibraryImport(BaseModel):
-    source_type: str = Field(pattern='^(question_set|flashcard_set|note|document)$')
+    source_type: str = Field(pattern='^(question_set|flashcard_set|note|document|learning_path|knowledge_map|slide_deck|study_file)$')
     source_id: str = Field(min_length=1, max_length=64)
 
 

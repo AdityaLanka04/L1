@@ -66,3 +66,21 @@ it('renders diagrams and images, and edits figures', () => {
   fireEvent.change(screen.getByLabelText('Figure for question 1'), { target: { value: 'diagram' } });
   expect(onChange).toHaveBeenCalledWith({ kind: 'diagram', content: '', alt: '' });
 });
+
+it('adds a learning path as ordered draft lessons', async () => {
+  const onSaved = jest.fn(), onNotice = jest.fn();
+  const lessons = [{ title: 'Forces', objective: 'o', content: 'c'.repeat(30), position: 1, minutes: 5, status: 'draft' }, { title: 'Newton’s second law', objective: 'o', content: 'c'.repeat(30), position: 2, minutes: 5, status: 'draft' }];
+  institution.mockImplementation((path) => Promise.resolve(path === '/educator/library' ? { ...library, learning_paths: [{ id: 'p1', title: 'Mechanics', steps: 2 }] } : path.endsWith('/library-import') ? { lessons, sequence_title: 'Mechanics', skipped: [] } : { id: 1 }));
+  render(<ClassLibraryImport section="1" onCheckpoint={jest.fn()} onLesson={jest.fn()} onNotice={onNotice} onError={jest.fn()} onSaved={onSaved} />);
+  fireEvent.click(screen.getByText('Import from my library'));
+  fireEvent.change(await screen.findByLabelText('Type'), { target: { value: 'learning_path' } });
+  fireEvent.change(screen.getByLabelText('Learning path'), { target: { value: 'p1' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Prepare drafts' }));
+  expect(await screen.findByText('Mechanics · 2 lessons in order')).toBeInTheDocument();
+  expect(screen.getByText('Forces → Newton’s second law')).toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: 'Add as draft lessons' }));
+  await waitFor(() => expect(onSaved).toHaveBeenCalled());
+  expect(institution).toHaveBeenCalledWith('/educator/sections/1/lessons', lessons[0]);
+  expect(institution).toHaveBeenCalledWith('/educator/sections/1/lessons', lessons[1]);
+  expect(onNotice).toHaveBeenCalledWith('2 draft lessons added in order. Review each one, then publish.');
+});
