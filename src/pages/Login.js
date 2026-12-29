@@ -2,7 +2,7 @@ import { consumeReturnPath } from '../utils/returnPath';
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import axios from 'axios';
-import { ChevronLeft, Eye, EyeOff } from 'lucide-react';
+import { ChevronLeft, Eye, EyeOff, School } from 'lucide-react';
 import { signInWithPopup } from 'firebase/auth';
 import { auth, googleProvider } from '../firebase/config';
 import LoadingSpinner from '../components/LoadingSpinner';
@@ -20,6 +20,7 @@ import {
 import { clearBackendSession } from '../utils/backendSession';
 import { fetchAccountSession } from '../utils/institutionSession';
 import { setLearnDestination } from '../utils/workspace';
+import { beginSchoolSignIn, isSsoRequiredError, ssoErrorMessage } from '../services/schoolSso';
 
 function Login() {
   const [username, setUsername] = useState('');
@@ -39,7 +40,40 @@ function Login() {
     newPassword: '',
     confirmPassword: ''
   });
+  const [schoolOpen, setSchoolOpen] = useState(false);
+  const [schoolEmail, setSchoolEmail] = useState('');
+  const [schoolLoading, setSchoolLoading] = useState(false);
+  const [schoolStatus, setSchoolStatus] = useState('');
   const navigate = useNavigate();
+
+  const openSchoolSignIn = (email = '', message = '') => {
+    setSchoolOpen(true);
+    if (email.includes('@')) setSchoolEmail(email);
+    setSchoolStatus(message);
+  };
+
+  const handleSchoolSignIn = async (e) => {
+    e.preventDefault();
+    const email = schoolEmail.trim().toLowerCase();
+    if (!email.includes('@')) {
+      setSchoolStatus('Enter your school email address.');
+      return;
+    }
+    setSchoolLoading(true);
+    setSchoolStatus('');
+    try {
+      const returnTo = sessionStorage.getItem('cerbyl.auth.returnTo');
+      const result = await beginSchoolSignIn(email, returnTo);
+      if (!result.sso) {
+        setSchoolStatus('Your school has not set up single sign-on with Cerbyl. Sign in with your password or Google instead.');
+        setSchoolLoading(false);
+      }
+      // On success the browser is already leaving for the school's sign-in page.
+    } catch (err) {
+      setSchoolStatus(ssoErrorMessage(err));
+      setSchoolLoading(false);
+    }
+  };
 
   const exchangeGoogleSession = async (user) => {
     const idToken = await user.getIdToken();
@@ -133,11 +167,13 @@ function Login() {
 
   const handleGoogleSignIn = async () => {
     setGoogleLoading(true);
+    let googleEmail = '';
     try {
       await signOutAppSession();
       if (!auth) throw new Error('Google sign-in is not configured. Please use email sign-in.');
       const result = await signInWithPopup(auth, googleProvider);
       const user = result.user;
+      googleEmail = user.email || '';
       const userData = await exchangeGoogleSession(user);
       enableGoogleAutoSignIn();
       
@@ -146,7 +182,10 @@ function Login() {
       await checkAndRedirect(userData.email);
     } catch (error) {
             
-      if (error.code === 'auth/popup-blocked') {
+      if (isSsoRequiredError(error)) {
+        await signOutAppSession();
+        openSchoolSignIn(googleEmail, error.response.data.detail);
+      } else if (error.code === 'auth/popup-blocked') {
         alert('Popup was blocked. Please allow popups for this site and try again.');
       } else if (error.code !== 'auth/popup-closed-by-user') {
         alert('Google sign-in failed: ' + (error.message || 'Unknown error'));
@@ -222,7 +261,11 @@ function Login() {
       
       await checkAndRedirect(username.trim());
     } catch (err) {
-            alert('Login failed: ' + (err.response?.data?.detail || 'Unknown error'));
+      if (isSsoRequiredError(err)) {
+        openSchoolSignIn(username.trim(), err.response.data.detail);
+      } else {
+        alert('Login failed: ' + (err.response?.data?.detail || 'Unknown error'));
+      }
     }
     setLoading(false);
   };
@@ -331,6 +374,42 @@ function Login() {
                 </>
               )}
             </button>
+
+            <button
+              type="button"
+              className="lg-google-btn lg-school-btn"
+              aria-expanded={schoolOpen}
+              aria-controls="lg-school-panel"
+              onClick={() => { setSchoolOpen(v => !v); setSchoolStatus(''); }}
+              disabled={googleLoading || loading}
+            >
+              <School size={18} aria-hidden="true" className="lg-google-icon" />
+              <span>Sign in with your school</span>
+            </button>
+
+            {schoolOpen && (
+              <form id="lg-school-panel" className="lg-form lg-school-panel" onSubmit={handleSchoolSignIn}>
+                <div className="lg-field">
+                  <label className="lg-label" htmlFor="lg-school-email">School email</label>
+                  <input
+                    id="lg-school-email"
+                    type="email"
+                    autoComplete="email"
+                    value={schoolEmail}
+                    onChange={e => setSchoolEmail(e.target.value)}
+                    className="lg-input"
+                    placeholder="you@yourschool.edu"
+                    required
+                    autoFocus
+                    disabled={schoolLoading}
+                  />
+                </div>
+                <button type="submit" className="lg-submit" disabled={schoolLoading}>
+                  {schoolLoading ? 'Opening your school sign-in…' : 'Continue'}
+                </button>
+                {schoolStatus && <p role="status" className="lg-reset-status">{schoolStatus}</p>}
+              </form>
+            )}
 
             <div className="lg-divider"><span>or</span></div>
 

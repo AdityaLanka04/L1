@@ -165,7 +165,7 @@ const AIChatDock = () => {
 
   const shouldShow = useMemo(() => {
     if (!token || !dock?.enabled || !chatId) return false;
-    const hiddenRoutes = ['/ai-chat', '/login', '/register'];
+    const hiddenRoutes = ['/ai-chat', '/login', '/register', '/sso'];
     return !hiddenRoutes.some((prefix) => location.pathname.startsWith(prefix));
   }, [chatId, dock?.enabled, location.pathname, token]);
 

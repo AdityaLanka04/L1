@@ -79,6 +79,7 @@ const InstitutionClassroomPage = lazyRoute(() => import('./pages/InstitutionClas
 const CompanyWorkspace = lazyRoute(() => import('./pages/CompanyWorkspace'));
 const InstitutionLearning = lazyRoute(() => import('./pages/InstitutionLearning'));
 const JoinCompany = lazyRoute(() => import('./pages/JoinCompany'));
+const SsoCallback = lazyRoute(() => import('./pages/SsoCallback'));
 const Profile = lazyRoute(() => import('./pages/ProfileNew'));
 const InstitutionProfile = lazyRoute(() => import('./pages/InstitutionProfile'));
 const ProfileEntry = lazyRoute(() => import('./components/ProfileEntry'));
@@ -254,7 +255,7 @@ function AIChatDockMount() {
   }, []);
 
   const token = localStorage.getItem('token');
-  const hiddenRoutes = ['/ai-chat', '/login', '/register'];
+  const hiddenRoutes = ['/ai-chat', '/login', '/register', '/sso'];
   const shouldLoad =
     Boolean(token && dock?.enabled && dock?.chatId) &&
     !hiddenRoutes.some((prefix) => location.pathname.startsWith(prefix));
@@ -326,6 +327,7 @@ function App() {
                   <Route path="/answer-reports" element={<ProtectedRoute><AnswerReports /></ProtectedRoute>} />
                   <Route path="/company" element={<ProtectedRoute><CompanyWorkspace /></ProtectedRoute>} />
                   <Route path="/join-company" element={<JoinCompany />} />
+                  <Route path="/sso/callback" element={<SsoCallback />} />
                   <Route path="/educator/learning" element={<ProtectedRoute><RoleProtectedRoute role="educator"><InstitutionLearning role="educator" /></RoleProtectedRoute></ProtectedRoute>} />
                   <Route path="/student/learning" element={<ProtectedRoute><RoleProtectedRoute role="student"><InstitutionLearning role="student" /></RoleProtectedRoute></ProtectedRoute>} />
                   <Route path="/workspace" element={<ProtectedRoute><WorkspaceSelect /></ProtectedRoute>} />
