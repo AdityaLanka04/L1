@@ -154,3 +154,57 @@ describe('invitation emails', () => {
     expect(screen.getByText(/join-company\?invite=new/)).toBeInTheDocument();
   });
 });
+
+describe('class and group teachers', () => {
+  const staffed = () => {
+    const base = school();
+    base.members.push(person(6, 'Nisha', 'educator'));
+    base.sections[0] = { ...base.sections[0], instructor_id: 2, co_teacher_ids: [6] };
+    base.sections[1] = { ...base.sections[1], instructor_id: 2, co_teacher_ids: [] };
+    base.groups[0] = { ...base.groups[0], teacher_ids: [1] };
+    return base;
+  };
+  const mountStaffed = () => {
+    calls = [];
+    institution.mockImplementation((path, body, method) => {
+      calls.push([path, body, method]);
+      if (path === '/companies') return Promise.resolve([{ id: 1, name: 'Example School', role: 'owner' }]);
+      if (path === '/companies/1' && body === undefined) return Promise.resolve(staffed());
+      return Promise.resolve({});
+    });
+    render(<MemoryRouter><CompanyWorkspace /></MemoryRouter>);
+  };
+
+  it('adds and removes co-teachers and changes the lead', async () => {
+    mountStaffed(); await tab('Cohorts');
+    const math = screen.getByText('MATH11 · Maths').closest('article');
+    fireEvent.click(within(math).getByText(/^Teachers \(2 \+ Class 11 group\)/));
+    expect(within(math).getByText('Co-teacher · same access as the lead')).toBeInTheDocument();
+    expect(within(math).getByText('Teaches the whole Class 11 group')).toBeInTheDocument();
+    const coRow = within(math).getByText('Co-teacher · same access as the lead').closest('li');
+    fireEvent.click(within(coRow).getByRole('button', { name: 'Remove' }));
+    fireEvent.click(within(coRow).getByRole('button', { name: 'Remove from MATH11' }));
+    await waitFor(() => expect(calls).toContainEqual(['/companies/1/sections/7/teachers', { lead_id: 2, co_teacher_ids: [] }, 'PUT']));
+
+    const phys = screen.getByText('PHYS11 · Physics').closest('article');
+    fireEvent.change(within(phys).getByLabelText('Add a co-teacher'), { target: { value: '6' } });
+    fireEvent.click(within(phys).getByRole('button', { name: 'Add co-teacher' }));
+    await waitFor(() => expect(calls).toContainEqual(['/companies/1/sections/8/teachers', { lead_id: 2, co_teacher_ids: [6] }, 'PUT']));
+    // Promoting a co-teacher to lead drops them from the co-teacher list.
+    fireEvent.change(within(math).getByLabelText('Lead teacher for MATH11 · A'), { target: { value: '6' } });
+    await waitFor(() => expect(calls).toContainEqual(['/companies/1/sections/7/teachers', { lead_id: 6, co_teacher_ids: [] }, 'PUT']));
+    expect(await screen.findByRole('status')).toHaveTextContent('Nisha now leads MATH11 · A.');
+  });
+
+  it('assigns teachers to a whole group', async () => {
+    mountStaffed(); await tab('Groups');
+    expect(screen.getByText(/including cohorts added to the group later/)).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('Assign a teacher to Class 11'), { target: { value: '6' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Assign to group' }));
+    await waitFor(() => expect(calls).toContainEqual(['/companies/1/groups/5/teachers', { user_id: 6 }, undefined]));
+    expect(await screen.findByRole('status')).toHaveTextContent('Nisha now teaches every Class 11 cohort.');
+    fireEvent.click(screen.getAllByRole('button', { name: 'Remove' })[0]);
+    fireEvent.click(screen.getByRole('button', { name: 'Remove from Class 11' }));
+    await waitFor(() => expect(calls).toContainEqual(['/companies/1/groups/5/teachers/1', {}, 'DELETE']));
+  });
+});

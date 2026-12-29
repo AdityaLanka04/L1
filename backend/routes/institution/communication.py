@@ -6,7 +6,7 @@ from database import get_db
 from deps import get_current_user
 from services.access_control import normalize_account_role
 
-from .helpers import _active_section_ids, _accessible_section, _display_name, _notify, _user_summary
+from .helpers import _active_section_ids, _accessible_section, _display_name, _notify, _section_teachers, _user_summary
 from .schemas import ClassroomMessageCreate
 
 router = APIRouter()
@@ -102,9 +102,10 @@ def create_classroom_message(
     active_student_ids = {
         row.student_id for row in section.enrollments if row.status == "active"
     }
+    teacher_ids = {t["id"] for t in _section_teachers(db, section)}
     if role == "student":
-        if payload.recipient_id != section.instructor_id:
-            raise HTTPException(status_code=422, detail="Students can message the assigned educator for this class.")
+        if payload.recipient_id not in teacher_ids:
+            raise HTTPException(status_code=422, detail="Students can message a teacher of this class.")
     elif role == "educator":
         if payload.recipient_id not in active_student_ids:
             raise HTTPException(status_code=422, detail="Choose a student enrolled in this class.")
@@ -132,7 +133,7 @@ def create_classroom_message(
         f"New message · {payload.subject.strip()}",
         f"{section.course.code}: {_display_name(current_user)} sent you a private message.",
         "class_message",
-        action_url=f"/{'educator' if payload.recipient_id == section.instructor_id else 'student'}/messages?section={section.id}", source_id=section.id,
+        action_url=f"/{'educator' if payload.recipient_id in teacher_ids else 'student'}/messages?section={section.id}", source_id=section.id,
     )
     db.commit()
     db.refresh(message)

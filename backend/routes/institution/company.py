@@ -124,6 +124,15 @@ class SectionGroup(BaseModel):
     group_id: int | None = None
 
 
+class SectionTeachers(BaseModel):
+    lead_id: int
+    co_teacher_ids: list[int] = Field(default_factory=list, max_length=10)
+
+
+class GroupTeacherAdd(BaseModel):
+    user_id: int
+
+
 def org_group(db, org_id, group_id, active=False):
     q = db.query(models.OrganizationGroup).filter_by(id=group_id, organization_id=org_id)
     if active: q = q.filter_by(status='active')
@@ -136,6 +145,17 @@ def org_section(db, org_id, section_id, active=False):
     q = db.query(models.ClassSection).join(models.Course).filter(models.ClassSection.id == section_id, models.Course.organization_id == org_id)
     if active: q = q.filter(models.ClassSection.status == 'active')
     return q.first()
+
+
+def staff_ids(db, org_id):
+    return {m.user_id for m in db.query(models.OrganizationMembership).filter(
+        models.OrganizationMembership.organization_id == org_id, models.OrganizationMembership.status == 'active',
+        models.OrganizationMembership.role.in_(['owner', 'educator']))}
+
+
+def display(db, user_id):
+    user = db.get(models.User, user_id)
+    return _user_summary(user)['display_name'] if user else 'Unknown'
 
 
 def active_student(db, org_id, student_id):
@@ -173,13 +193,19 @@ def company_detail(org_id: int, user=Depends(get_current_user), db: Session = De
     log = db.query(models.OrganizationAudit).filter_by(organization_id=org_id).order_by(models.OrganizationAudit.id.desc()).limit(200).all()
     actors = {u.id: u for u in db.query(models.User).filter(models.User.id.in_({a.actor_id for a in log if a.actor_id})).all()}
     groups = db.query(models.OrganizationGroup).filter_by(organization_id=org_id).order_by(models.OrganizationGroup.name).all()
+    co = {}
+    for r in db.query(models.SectionTeacher).filter(models.SectionTeacher.section_id.in_([s.id for s in sections] or [0])).order_by(models.SectionTeacher.id):
+        co.setdefault(r.section_id, []).append(r.user_id)
+    group_teachers = {}
+    for r in db.query(models.GroupTeacher).filter(models.GroupTeacher.group_id.in_([g.id for g in groups] or [0])).order_by(models.GroupTeacher.id):
+        group_teachers.setdefault(r.group_id, []).append(r.user_id)
     def roster(s):
         return [{'id': e.student_id, 'name': _user_summary(e.student)['display_name'], 'email': e.student.email} for e in s.enrollments if e.status == 'active']
     return {'id': org_id, 'name': membership.organization.name,
         'license': {'plan': license.plan if license else 'unconfigured', 'seat_limit': license.seat_limit if license else 0, 'active': active, 'reserved': pending, 'expires_at': license.expires_at if license else None, 'includes_personal_ai': False},
         'members': [{'id': r.id, 'role': r.role, 'status': r.status, 'user': _user_summary(r.user)} for r in db.query(models.OrganizationMembership).filter_by(organization_id=org_id).all()],
-        'sections': [{'id': s.id, 'code': s.course.code, 'title': s.course.title, 'name': s.name, 'instructor_id': s.instructor_id, 'status': s.status, 'group_id': s.group_id, 'students': sum(e.status == 'active' for e in s.enrollments), 'roster': roster(s)} for s in sections],
-        'groups': [{'id': g.id, 'name': g.name, 'status': g.status,
+        'sections': [{'id': s.id, 'code': s.course.code, 'title': s.course.title, 'name': s.name, 'instructor_id': s.instructor_id, 'co_teacher_ids': co.get(s.id, []), 'status': s.status, 'group_id': s.group_id, 'students': sum(e.status == 'active' for e in s.enrollments), 'roster': roster(s)} for s in sections],
+        'groups': [{'id': g.id, 'name': g.name, 'status': g.status, 'teacher_ids': group_teachers.get(g.id, []),
             'section_ids': [s.id for s in sections if s.group_id == g.id],
             'students': len({e.student_id for s in sections if s.group_id == g.id and s.status == 'active' for e in s.enrollments if e.status == 'active'})} for g in groups],
         'email_delivery': mailer.email_configured(),
@@ -498,3 +524,50 @@ def unenroll_group(org_id: int, group_id: int, student_id: int, user=Depends(get
     for row in rows: row.status = 'inactive'
     audit(db, org_id, user, 'group_unenrolled', f'{rows[0].student.email} · {group.name} · {len(rows)} classes')
     db.commit(); return {'removed': len(rows)}
+
+
+@router.put('/companies/{org_id}/sections/{section_id}/teachers')
+def set_section_teachers(org_id: int, section_id: int, payload: SectionTeachers, user=Depends(get_current_user), db: Session = Depends(get_db)):
+    """Set a class's lead teacher and co-teachers. Co-teachers have the same classroom access as the lead."""
+    member(db, org_id, user, owner=True); locked_company(db, org_id)
+    section = org_section(db, org_id, section_id)
+    if not section: raise HTTPException(404, 'Cohort not found.')
+    co_ids = [i for i in dict.fromkeys(payload.co_teacher_ids) if i != payload.lead_id]
+    if not {payload.lead_id, *co_ids} <= staff_ids(db, org_id):
+        raise HTTPException(422, 'Choose active teachers from this school.')
+    before = (section.instructor_id, [r.user_id for r in db.query(models.SectionTeacher).filter_by(section_id=section.id).order_by(models.SectionTeacher.id)])
+    section.instructor_id = payload.lead_id
+    db.query(models.SectionTeacher).filter(models.SectionTeacher.section_id == section.id, models.SectionTeacher.user_id.notin_(co_ids or [0])).delete(synchronize_session=False)
+    for uid in co_ids:
+        if uid not in before[1]: db.add(models.SectionTeacher(section_id=section.id, user_id=uid, created_by=user.id))
+    if before != (payload.lead_id, co_ids):
+        co_names = ', '.join(display(db, i) for i in co_ids) or 'none'
+        audit(db, org_id, user, 'class_teachers_updated', f'{section.course.code} · {section.name}: lead {display(db, payload.lead_id)}; co-teachers {co_names}')
+    db.commit()
+    return {'lead_id': section.instructor_id, 'co_teacher_ids': co_ids}
+
+
+@router.post('/companies/{org_id}/groups/{group_id}/teachers', status_code=201)
+def add_group_teacher(org_id: int, group_id: int, payload: GroupTeacherAdd, user=Depends(get_current_user), db: Session = Depends(get_db)):
+    """Give a teacher every class in the group, now and as classes are added to it."""
+    member(db, org_id, user, owner=True); locked_company(db, org_id)
+    group = org_group(db, org_id, group_id, active=True)
+    if payload.user_id not in staff_ids(db, org_id): raise HTTPException(422, 'Choose an active teacher from this school.')
+    if db.query(models.GroupTeacher).filter_by(group_id=group.id, user_id=payload.user_id).first():
+        raise HTTPException(409, 'That teacher already teaches this group.')
+    db.add(models.GroupTeacher(group_id=group.id, user_id=payload.user_id, created_by=user.id))
+    audit(db, org_id, user, 'group_teacher_added', f'{display(db, payload.user_id)} → {group.name}')
+    db.commit()
+    return {'group_id': group.id, 'user_id': payload.user_id}
+
+
+@router.delete('/companies/{org_id}/groups/{group_id}/teachers/{teacher_id}')
+def remove_group_teacher(org_id: int, group_id: int, teacher_id: int, user=Depends(get_current_user), db: Session = Depends(get_db)):
+    member(db, org_id, user, owner=True); locked_company(db, org_id)
+    group = org_group(db, org_id, group_id)
+    row = db.query(models.GroupTeacher).filter_by(group_id=group.id, user_id=teacher_id).first()
+    if not row: raise HTTPException(404, 'That teacher is not assigned to this group.')
+    db.delete(row)
+    audit(db, org_id, user, 'group_teacher_removed', f'{display(db, teacher_id)} ← {group.name}')
+    db.commit()
+    return {'status': 'removed'}

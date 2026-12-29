@@ -311,7 +311,7 @@ function InstitutionClassroomPage({ role, view }) {
 
   const messageRecipients = isEducator
     ? resource.data?.section?.roster?.map((row) => row.student) || []
-    : resource.data?.section?.instructor ? [resource.data.section.instructor] : [];
+    : resource.data?.section?.teachers?.length ? resource.data.section.teachers : resource.data?.section?.instructor ? [resource.data.section.instructor] : [];
 
   return (
     <InstitutionPortalShell {...shellProps} actions={<>{isEducator && view === 'classes' && <button className="ci-action ci-action--primary" onClick={() => setClassCreateOpen(true)}>Create class</button>}<button className="ci-action" type="button" disabled={dashboard.status === 'loading' || resource.status === 'loading'} onClick={refresh}><RefreshCw size={14} /> Refresh</button></>}>

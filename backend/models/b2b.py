@@ -52,6 +52,28 @@ class OrganizationGroup(Base):
     created_at = Column(DateTime, nullable=False, default=utc_now)
 
 
+class SectionTeacher(Base):
+    """A co-teacher on one class. The lead teacher stays on ClassSection.instructor_id."""
+    __tablename__ = 'section_teachers'
+    __table_args__ = (UniqueConstraint('section_id', 'user_id', name='uq_section_teacher'),)
+    id = Column(Integer, primary_key=True)
+    section_id = Column(Integer, ForeignKey('class_sections.id', ondelete='CASCADE'), nullable=False, index=True)
+    user_id = Column(Integer, ForeignKey('users.id', ondelete='CASCADE'), nullable=False, index=True)
+    created_by = Column(Integer, ForeignKey('users.id', ondelete='SET NULL'))
+    created_at = Column(DateTime, nullable=False, default=utc_now)
+
+
+class GroupTeacher(Base):
+    """A teacher for every class in a group, including classes added to the group later."""
+    __tablename__ = 'group_teachers'
+    __table_args__ = (UniqueConstraint('group_id', 'user_id', name='uq_group_teacher'),)
+    id = Column(Integer, primary_key=True)
+    group_id = Column(Integer, ForeignKey('organization_groups.id', ondelete='CASCADE'), nullable=False, index=True)
+    user_id = Column(Integer, ForeignKey('users.id', ondelete='CASCADE'), nullable=False, index=True)
+    created_by = Column(Integer, ForeignKey('users.id', ondelete='SET NULL'))
+    created_at = Column(DateTime, nullable=False, default=utc_now)
+
+
 class OrganizationDomain(Base):
     """An email domain a school has claimed. SSO and directory sync only trust verified domains."""
     __tablename__ = 'organization_domains'

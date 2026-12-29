@@ -248,3 +248,5 @@
   .ops-table td:last-child { text-align: left; padding-top: 10px; }
 }
 .b2b-pill.is-warn { border-color: color-mix(in srgb, #f08a7a 50%, transparent); color: #f3a093; background: color-mix(in srgb, #f08a7a 8%, transparent); }
+.b2b-group-teachers { margin-top: 16px; padding-top: 14px; border-top: 1px dashed var(--ci-line-soft); }
+.b2b-group-teachers h4 { margin: 0 0 4px; font-size: 13px; color: var(--ci-text); }

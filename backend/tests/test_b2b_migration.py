@@ -14,11 +14,19 @@ def test_b2b_revision_keeps_existing_users_and_matches_runtime_tables():
     models.Base.metadata.create_all(engine,tables=tables)
     file=Path(__file__).resolve().parents[1]/'alembic/versions/b2b20260911a_company_learning.py'
     spec=importlib.util.spec_from_file_location('revision',file);module=importlib.util.module_from_spec(spec);spec.loader.exec_module(module)
+    # Later revisions that add columns to these tables.
+    later=[]
+    for name in ['f6i20261228_invitation_delivery.py']:
+        s=importlib.util.spec_from_file_location('later_'+name[:-3],file.parent/name);m=importlib.util.module_from_spec(s);s.loader.exec_module(m);later.append(m)
     with engine.begin() as conn:
         conn.execute(models.User.__table__.insert().values(username='existing',email='existing@example.com',account_role='learner',session_version=0))
-        with Operations.context(MigrationContext.configure(conn)):module.upgrade()
+        with Operations.context(MigrationContext.configure(conn)):
+            module.upgrade()
+            for m in later:m.upgrade()
         for name in ['organization_licenses','organization_invites','organization_audit','learning_lessons','lesson_completions','learning_checkpoints','checkpoint_attempts','learning_interventions','submission_revisions']:
             assert {c['name'] for c in inspect(conn).get_columns(name)}==set(models.Base.metadata.tables[name].columns.keys())
-        with Operations.context(MigrationContext.configure(conn)):module.downgrade()
+        with Operations.context(MigrationContext.configure(conn)):
+            for m in reversed(later):m.downgrade()
+            module.downgrade()
         assert conn.exec_driver_sql('select username from users').scalar()=='existing'
         assert 'learning_lessons' not in inspect(conn).get_table_names()

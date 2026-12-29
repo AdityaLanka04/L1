@@ -2,6 +2,7 @@ import re
 from datetime import datetime, timezone
 
 from fastapi import HTTPException, status
+from sqlalchemy import or_, select
 from sqlalchemy.orm import Session, joinedload
 
 import models
@@ -27,6 +28,43 @@ def _user_summary(user: models.User) -> dict:
         "email": user.email,
         "picture_url": user.picture_url,
     }
+
+
+def _teaches_section(user_id: int):
+    """SQL condition: the user leads the class, co-teaches it, or teaches its (active) group.
+    Callers still scope to the user's active staff memberships via _active_section_ids."""
+    co_taught = select(models.SectionTeacher.section_id).where(models.SectionTeacher.user_id == user_id)
+    group_taught = select(models.GroupTeacher.group_id).join(
+        models.OrganizationGroup, models.OrganizationGroup.id == models.GroupTeacher.group_id
+    ).where(models.GroupTeacher.user_id == user_id, models.OrganizationGroup.status == "active")
+    return or_(
+        models.ClassSection.instructor_id == user_id,
+        models.ClassSection.id.in_(co_taught),
+        models.ClassSection.group_id.in_(group_taught),
+    )
+
+
+def _section_teachers(db: Session, section: models.ClassSection) -> list[dict]:
+    """Everyone who teaches a class: the lead, co-teachers, then group teachers. Active staff only."""
+    org_id = section.course.organization_id
+    rows = [(section.instructor_id, "lead")]
+    rows += [(r.user_id, "co_teacher") for r in db.query(models.SectionTeacher).filter_by(section_id=section.id).order_by(models.SectionTeacher.id)]
+    if section.group_id:
+        group = db.get(models.OrganizationGroup, section.group_id)
+        if group and group.status == "active":
+            rows += [(r.user_id, "group") for r in db.query(models.GroupTeacher).filter_by(group_id=group.id).order_by(models.GroupTeacher.id)]
+    staff = {m.user_id: m for m in db.query(models.OrganizationMembership).filter(
+        models.OrganizationMembership.organization_id == org_id,
+        models.OrganizationMembership.status == "active",
+        models.OrganizationMembership.role.in_(["owner", "educator"]),
+        models.OrganizationMembership.user_id.in_([uid for uid, _ in rows if uid]),
+    )}
+    seen, result = set(), []
+    for uid, kind in rows:
+        if uid and uid in staff and uid not in seen:
+            seen.add(uid)
+            result.append({**_user_summary(staff[uid].user), "teaching_role": kind})
+    return result
 
 
 def _datetime_sort_key(value: datetime | None) -> float:
@@ -60,7 +98,7 @@ def _active_section_ids(db: Session, user: models.User) -> list[int]:
         models.ClassSection.status == "active",
     )
     if user.account_role == "educator":
-        query = query.filter(models.ClassSection.instructor_id == user.id, models.OrganizationMembership.role.in_(["owner", "educator"]))
+        query = query.filter(_teaches_section(user.id), models.OrganizationMembership.role.in_(["owner", "educator"]))
     elif user.account_role == "student":
         query = query.join(models.Enrollment).filter(models.Enrollment.student_id == user.id, models.Enrollment.status == "active", models.OrganizationMembership.role == "student")
     else:
@@ -109,7 +147,7 @@ def _accessible_section(
             models.Enrollment.status == "active",
         )
     elif role == "educator":
-        query = query.filter(models.ClassSection.instructor_id == current_user.id)
+        query = query.filter(_teaches_section(current_user.id))
     else:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,

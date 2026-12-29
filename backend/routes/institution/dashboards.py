@@ -14,6 +14,7 @@ from services.access_control import (
 
 from .helpers import (
     _active_section_ids,
+    _teaches_section,
     _assignment_row,
     _attendance_summary,
     _datetime_sort_key,
@@ -279,7 +280,7 @@ def get_educator_dashboard(
             ),
         )
         .filter(
-            models.ClassSection.instructor_id == current_user.id,
+            _teaches_section(current_user.id),
             models.ClassSection.id.in_(_active_section_ids(db, current_user)),
             models.ClassSection.status == "active",
         )

@@ -8,6 +8,7 @@ from services.access_control import normalize_account_role
 
 from .helpers import (
     _accessible_section,
+    _section_teachers,
     _assignment_row,
     _attendance_summary,
     _datetime_sort_key,
@@ -95,6 +96,7 @@ def get_class_workspace(
         "instructor": _user_summary(section.instructor)
         if section.instructor
         else None,
+        "teachers": _section_teachers(db, section),
         "student_count": sum(
             row.status == "active" for row in section.enrollments
         ),
