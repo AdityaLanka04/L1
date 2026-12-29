@@ -1,3 +1,4 @@
+import { aiPolicyLabel } from '../utils/aiPolicy';
 import { institutionDate } from '../utils/institutionDate';
 import CerbylSidebar from '../components/CerbylSidebar';
 import useInstitutionSidebar from '../hooks/useInstitutionSidebar';
@@ -183,7 +184,7 @@ export function SubmissionDialog({ assignment, onClose, onSubmitted }) {
               <p>{assignment.description || 'Complete the assigned work and explain your reasoning clearly.'}</p>
               <span>{assignment.points_possible} points</span>
               <span>{assignment.estimated_minutes} minutes</span>
-              <span>AI: {assignment.ai_policy}</span>
+              <span title={aiPolicyLabel(assignment.ai_policy).detail}>{aiPolicyLabel(assignment.ai_policy).short}</span>
             </div>
             {assignment.rubric_text && (
               <div className="ci-rubric-note">

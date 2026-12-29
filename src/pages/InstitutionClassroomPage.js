@@ -1,3 +1,4 @@
+import { aiPolicyLabel } from '../utils/aiPolicy';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { institutionDate } from '../utils/institutionDate';
 import TeacherClassDialog from '../components/TeacherClassDialog';
@@ -387,7 +388,7 @@ function InstitutionClassroomPage({ role, view }) {
                 <article key={assignment.id}>
                   <div><span>{assignment.course_code} · {formatDate(assignment.due_at)}</span><h2>{assignment.title}</h2><p>{assignment.description || 'No additional instructions.'}</p></div>
                   <div className="icp-assignment-meta">
-                    <span>{assignment.points_possible} pts</span><span>{assignment.estimated_minutes} min</span><span>AI {assignment.ai_policy}</span>
+                    <span>{assignment.points_possible} pts</span><span>{assignment.estimated_minutes} min</span><span title={aiPolicyLabel(assignment.ai_policy).detail}>{aiPolicyLabel(assignment.ai_policy).short}</span>
                     <strong>{(isEducator ? assignment.published_status : assignment.status).replaceAll('_', ' ')}</strong>
                   </div>
                   <div className="icp-row-actions">

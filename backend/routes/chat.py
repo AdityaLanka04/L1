@@ -964,6 +964,21 @@ def _persist_tutor_session_state(
 def _tutor_mode_prompt_prefix(reply_style: str = "guided") -> str:
     return f"{tutor_contract_instruction(reply_style)}\n\n"
 
+def _class_policy_blocked(db, user, chat_id_int, user_text, match):
+    """Reply for a message that matches a no-AI class assignment. The model is never called."""
+    from services import class_ai_policy
+    answer = class_ai_policy.restricted_reply(match)
+    message_id = None
+    if chat_id_int:
+        msg = models.ChatMessage(chat_session_id=chat_id_int, user_id=user.id, user_message=user_text, ai_response=answer,
+                                 is_user=True, timestamp=datetime.now(timezone.utc))
+        db.add(msg); db.commit(); message_id = msg.id
+    logger.info("[CHAT] class AI policy blocked a message | user=%s assignment=%s", user.id, match.assignment_id)
+    return {"message_id": message_id, "answer": answer, "ai_confidence": 1.0, "intent_class": "CLASS_POLICY", "intent_proba": {},
+            "active_rules": [], "topics_discussed": [], "tutor_mode": False, "tutor_options": [], "tutor_state": None,
+            "sources": [], "weakness_focus": [], "class_policy": class_ai_policy.public(match)}
+
+
 def _assert_user_matches_request(user_id: Optional[str], current_user: models.User) -> None:
     if user_id is None:
         return
@@ -1184,6 +1199,10 @@ async def ask_ai(
 
         _assert_user_matches_request(user_id, current_user)
         user = current_user
+        from services import class_ai_policy
+        class_policy = class_ai_policy.check(db, user, question)
+        if class_policy and class_policy.policy == "restricted":
+            return _class_policy_blocked(db, user, chat_id_int, question, class_policy)
 
         logger.info(
             f"[CHAT ROUTE] message | user={user.id} "
@@ -1251,7 +1270,7 @@ async def ask_ai(
         if tutor:
             result = await tutor.invoke(
                 user_id=str(user.id),
-                user_input=question,
+                user_input=class_ai_policy.guided_instructions(class_policy) + question,
                 chat_id=chat_id_int,
                 chat_history=chat_history_for_tutor,
                 use_hs_context=bool(use_hs_context),
@@ -1441,6 +1460,11 @@ async def ask_simple(
         effective_tutor_input = tutor_user_question if tutor_mode else model_question
 
         chat_id_int = _resolve_chat_session_id(db, chat_id, current_user.id)
+        from services import class_ai_policy
+        class_policy = class_ai_policy.check(db, user, user_question or model_question)
+        if class_policy and class_policy.policy == "restricted":
+            return _class_policy_blocked(db, user, chat_id_int, user_question or model_question, class_policy)
+        effective_tutor_input = class_ai_policy.guided_instructions(class_policy) + effective_tutor_input
         if _load_test_fallback_enabled(user):
             response_text = _load_test_answer(effective_tutor_input)
             return {
@@ -1649,6 +1673,10 @@ async def ask_with_files(
         tutor_user_question = _strip_internal_graph_guidance(user_question or model_question)
 
         chat_id_int = _resolve_chat_session_id(db, chat_id, current_user.id)
+        from services import class_ai_policy
+        class_policy = class_ai_policy.check(db, user, user_question or model_question)
+        if class_policy and class_policy.policy == "restricted":
+            return _class_policy_blocked(db, user, chat_id_int, user_question or model_question, class_policy)
         if chat_id_int:
             chat_session = db.query(models.ChatSession).filter(
                 models.ChatSession.id == chat_id_int,
@@ -1773,7 +1801,7 @@ async def ask_with_files(
                 detail=f"The attachment could not be processed: {detail}. Please reattach a supported file.",
             )
 
-        enriched_question = model_question.strip() or "Please analyze the attached content."
+        enriched_question = class_ai_policy.guided_instructions(class_policy) + (model_question.strip() or "Please analyze the attached content.")
         if tutor_mode:
             enriched_question = _tutor_mode_prompt_prefix(tutor_reply_style) + enriched_question
         if text_extracts:
