@@ -32,7 +32,8 @@ def member(db, org_id, user, owner=False):
 
 
 def audit(db, org_id, user, action, detail):
-    db.add(models.OrganizationAudit(organization_id=org_id, actor_id=user.id, action=action, detail=detail))
+    # user is None for automated changes such as directory sync.
+    db.add(models.OrganizationAudit(organization_id=org_id, actor_id=user.id if user else None, action=action, detail=detail))
 
 
 def locked_company(db, org_id):
@@ -44,6 +45,14 @@ def capacity(db, org_id):
     active = db.query(models.OrganizationMembership).filter_by(organization_id=org_id, status='active').count()
     pending = db.query(models.OrganizationInvite).filter_by(organization_id=org_id, status='pending').filter(models.OrganizationInvite.expires_at > now()).count()
     return license, active, pending
+
+
+def suspend_membership(db, row):
+    """Turn off school access and class enrolments. Reactivation deliberately
+    requires the owner to choose the cohorts again rather than restoring stale access."""
+    row.status = 'inactive'
+    section_ids = [r[0] for r in db.query(models.ClassSection.id).join(models.Course).filter(models.Course.organization_id == row.organization_id)]
+    db.query(models.Enrollment).filter(models.Enrollment.section_id.in_(section_ids), models.Enrollment.student_id == row.user_id).update({'status': 'inactive'}, synchronize_session=False)
 
 
 def require_capacity(db, org_id, additional=1, reserve=True):
@@ -302,12 +311,8 @@ def member_state(org_id: int, membership_id: int, payload: MemberState, user=Dep
     if row.role == 'owner': raise HTTPException(409, 'Owner access cannot be changed here.')
     if row.status != payload.status:
         if payload.status == 'active': require_capacity(db, org_id)
-        row.status = payload.status
-        # Suspend enrollments immediately; reactivation deliberately requires the
-        # owner to choose the cohorts again rather than restoring stale access.
-        if payload.status == 'inactive':
-            section_ids = [r[0] for r in db.query(models.ClassSection.id).join(models.Course).filter(models.Course.organization_id == org_id)]
-            db.query(models.Enrollment).filter(models.Enrollment.section_id.in_(section_ids), models.Enrollment.student_id == row.user_id).update({'status': 'inactive'}, synchronize_session=False)
+        if payload.status == 'inactive': suspend_membership(db, row)
+        else: row.status = 'active'
         audit(db, org_id, user, 'member_' + payload.status, row.user.email)
     db.commit(); return {'status': row.status}
 

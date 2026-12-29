@@ -14,6 +14,7 @@ from . import (
     dashboards,
     materials,
     profile,
+    identity,
 )
 
 router = APIRouter(
@@ -33,5 +34,6 @@ for _module in (
     announcements,
     communication,
     profile,
+    identity,
 ):
     router.include_router(_module.router)

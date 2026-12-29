@@ -1,5 +1,5 @@
 """Company administration and the approved learning / intervention loop."""
-from sqlalchemy import Column, Integer, String, Text, DateTime, ForeignKey, JSON, Float, UniqueConstraint
+from sqlalchemy import Column, Integer, String, Text, DateTime, ForeignKey, JSON, Float, UniqueConstraint, Boolean
 from database import Base
 from models.institution import utc_now
 
@@ -46,6 +46,78 @@ class OrganizationGroup(Base):
     name = Column(String(80), nullable=False)
     status = Column(String(20), nullable=False, default='active')
     created_at = Column(DateTime, nullable=False, default=utc_now)
+
+
+class OrganizationDomain(Base):
+    """An email domain a school has claimed. SSO and directory sync only trust verified domains."""
+    __tablename__ = 'organization_domains'
+    __table_args__ = (UniqueConstraint('organization_id', 'domain', name='uq_organization_domain'),)
+    id = Column(Integer, primary_key=True)
+    organization_id = Column(Integer, ForeignKey('organizations.id', ondelete='CASCADE'), nullable=False, index=True)
+    domain = Column(String(253), nullable=False, index=True)
+    verification_token = Column(String(64), nullable=False)
+    verified_at = Column(DateTime)
+    created_at = Column(DateTime, nullable=False, default=utc_now)
+
+
+class OrganizationSSO(Base):
+    """One OpenID Connect identity provider per school (Microsoft Entra ID, Google Workspace, Okta...)."""
+    __tablename__ = 'organization_sso'
+    organization_id = Column(Integer, ForeignKey('organizations.id', ondelete='CASCADE'), primary_key=True)
+    provider = Column(String(30), nullable=False, default='oidc')
+    issuer = Column(String(300), nullable=False)
+    client_id = Column(String(255), nullable=False)
+    client_secret_encrypted = Column(Text, nullable=False)
+    authorization_endpoint = Column(String(500), nullable=False)
+    token_endpoint = Column(String(500), nullable=False)
+    jwks_uri = Column(String(500), nullable=False)
+    token_auth_method = Column(String(30), nullable=False, default='client_secret_basic')
+    default_role = Column(String(20), nullable=False, default='student')
+    auto_provision = Column(Boolean, nullable=False, default=False)
+    enforced = Column(Boolean, nullable=False, default=False)
+    status = Column(String(20), nullable=False, default='draft')
+    last_login_at = Column(DateTime)
+    updated_by = Column(Integer, ForeignKey('users.id', ondelete='SET NULL'))
+    updated_at = Column(DateTime, nullable=False, default=utc_now, onupdate=utc_now)
+
+
+class OrganizationIdentity(Base):
+    """Stable link between a school identity (OIDC subject or SCIM externalId) and a Cerbyl user."""
+    __tablename__ = 'organization_identities'
+    __table_args__ = (UniqueConstraint('organization_id', 'source', 'subject', name='uq_organization_identity'),)
+    id = Column(Integer, primary_key=True)
+    organization_id = Column(Integer, ForeignKey('organizations.id', ondelete='CASCADE'), nullable=False, index=True)
+    user_id = Column(Integer, ForeignKey('users.id', ondelete='CASCADE'), nullable=False, index=True)
+    source = Column(String(10), nullable=False)
+    subject = Column(String(255), nullable=False)
+    created_at = Column(DateTime, nullable=False, default=utc_now)
+    last_seen_at = Column(DateTime)
+
+
+class SSOLoginState(Base):
+    """Single-use authorization request (state, nonce and PKCE verifier) for one sign-in attempt."""
+    __tablename__ = 'sso_login_states'
+    id = Column(Integer, primary_key=True)
+    state_hash = Column(String(64), nullable=False, unique=True)
+    organization_id = Column(Integer, ForeignKey('organizations.id', ondelete='CASCADE'), nullable=False)
+    nonce = Column(String(64), nullable=False)
+    code_verifier = Column(String(128), nullable=False)
+    return_to = Column(String(300))
+    expires_at = Column(DateTime, nullable=False)
+    used_at = Column(DateTime)
+
+
+class OrganizationScimToken(Base):
+    __tablename__ = 'organization_scim_tokens'
+    id = Column(Integer, primary_key=True)
+    organization_id = Column(Integer, ForeignKey('organizations.id', ondelete='CASCADE'), nullable=False, index=True)
+    token_hash = Column(String(64), nullable=False, unique=True)
+    prefix = Column(String(16), nullable=False)
+    label = Column(String(80), nullable=False)
+    created_by = Column(Integer, ForeignKey('users.id', ondelete='SET NULL'))
+    created_at = Column(DateTime, nullable=False, default=utc_now)
+    last_used_at = Column(DateTime)
+    revoked_at = Column(DateTime)
 
 
 class LearningLesson(Base):
