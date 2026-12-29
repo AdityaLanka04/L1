@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import io
+from html import parser as html_parser
 import importlib.util
 import logging
 import os
@@ -611,6 +612,88 @@ def extract_text_from_txt(file_bytes: bytes) -> str:
     except UnicodeDecodeError:
         return file_bytes.decode("latin-1", errors="replace").strip()
 
+
+def extract_text_from_pptx(file_bytes: bytes) -> str:
+    """Slide titles, text boxes, tables and speaker notes, one block per slide."""
+    try:
+        from pptx import Presentation
+    except ImportError as exc:
+        raise RuntimeError("PowerPoint support is unavailable on the server") from exc
+    deck = Presentation(io.BytesIO(file_bytes))
+    slides = []
+
+    def shape_text(shape):
+        out = []
+        if getattr(shape, "has_text_frame", False) and shape.has_text_frame:
+            out += [p.strip() for p in shape.text_frame.text.splitlines() if p.strip()]
+        if getattr(shape, "has_table", False) and shape.has_table:
+            for row in shape.table.rows:
+                cells = [c.text.strip() for c in row.cells if c.text.strip()]
+                if cells:
+                    out.append(" | ".join(cells))
+        for child in getattr(shape, "shapes", []) or []:  # grouped shapes
+            out += shape_text(child)
+        return out
+
+    for number, slide in enumerate(deck.slides, start=1):
+        title_shape = slide.shapes.title
+        title = title_shape.text.strip() if title_shape is not None and title_shape.has_text_frame else ""
+        lines = []
+        for shape in slide.shapes:
+            if title_shape is not None and shape.shape_id == title_shape.shape_id:
+                continue
+            lines += shape_text(shape)
+        if slide.has_notes_slide and slide.notes_slide.notes_text_frame is not None:
+            notes = slide.notes_slide.notes_text_frame.text.strip()
+            if notes:
+                lines.append(f"Speaker notes: {notes}")
+        if title or lines:
+            heading = f"Slide {number}: {title}" if title else f"Slide {number}"
+            slides.append("\n".join([heading] + lines))
+    return "\n\n".join(slides).strip()
+
+
+class _ReadableHTML(html_parser.HTMLParser):
+    SKIP = {"script", "style", "noscript", "nav", "footer", "header", "aside", "form", "svg", "iframe", "template"}
+    BLOCK = {"p", "div", "section", "article", "main", "li", "br", "tr", "h1", "h2", "h3", "h4", "h5", "h6",
+             "pre", "blockquote", "table", "ul", "ol", "dd", "dt", "figcaption"}
+
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.parts, self.skip, self.title, self._in_title = [], 0, "", False
+
+    def handle_starttag(self, tag, attrs):
+        if tag in self.SKIP:
+            self.skip += 1
+        elif tag == "title":
+            self._in_title = True
+        elif tag in self.BLOCK:
+            self.parts.append("\n")
+
+    def handle_endtag(self, tag):
+        if tag in self.SKIP and self.skip:
+            self.skip -= 1
+        elif tag == "title":
+            self._in_title = False
+        elif tag in self.BLOCK:
+            self.parts.append("\n")
+
+    def handle_data(self, data):
+        if self._in_title:
+            self.title += data
+        elif not self.skip:
+            self.parts.append(data)
+
+
+def extract_text_from_html(file_bytes: bytes) -> tuple[str, str]:
+    """Readable text and the page title from an HTML page, without scripts, menus or footers."""
+    parser = _ReadableHTML()
+    parser.feed(extract_text_from_txt(file_bytes))
+    lines = [re.sub(r"[ \t\r\f\v]+", " ", line).strip() for line in "".join(parser.parts).split("\n")]
+    text = "\n".join(line for line in lines if line)
+    return text.strip(), re.sub(r"\s+", " ", parser.title).strip()
+
+
 _BULLET_RE = re.compile("^\\s*(?:[-*]|\\u2022|\\d+[\\.\\)])\\s+")
 _HEADING_RE = re.compile(
     r"^(chapter|unit|module|lesson|section|part)\s+([0-9ivxlcdm]+)([:\-\.\s].*)?$",
@@ -906,10 +989,14 @@ def process_upload(
             text = "\n\n".join(blocks)
         elif lower_name.endswith((".txt", ".md")):
             text = extract_text_from_txt(file_bytes)
+        elif lower_name.endswith(".pptx"):
+            text = extract_text_from_pptx(file_bytes)
+        elif lower_name.endswith((".html", ".htm")):
+            text, _ = extract_text_from_html(file_bytes)
         else:
             error = (
                 f"Unsupported file type: '{filename}'. "
-                "Please upload a .pdf, .docx, .txt, or .md file."
+                "Please upload a .pdf, .docx, .pptx, .txt, or .md file."
             )
     except Exception as e:
         error = f"Text extraction failed: {e}"

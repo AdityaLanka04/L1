@@ -1,3 +1,4 @@
+import re
 import uuid
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile, status
@@ -10,7 +11,7 @@ from deps import get_current_user
 from services.access_control import require_account_role
 from services.storage_service import StorageService
 
-from .helpers import _accessible_section, _notify_section_students, _record_activity, _safe_filename
+from .helpers import _accessible_section, _display_name, _notify_section_students, _record_activity, _safe_filename
 from .schemas import CourseMaterialCreate
 
 router = APIRouter()
@@ -132,3 +133,60 @@ def download_course_material(
         media_type=material.content_type or "application/octet-stream",
         headers={"Content-Disposition": f'attachment; filename="{material.original_filename or "material"}"'},
     )
+
+
+CONTEXTHUB_FILE_TYPES = (".pdf", ".docx", ".pptx", ".txt", ".md")
+
+
+def contexthub_ready(material) -> bool:
+    """Whether a class material can be copied into a personal ContextHub library."""
+    if material.storage_path:
+        return (material.original_filename or "").lower().endswith(CONTEXTHUB_FILE_TYPES)
+    return bool(material.source_url)
+
+
+@router.post("/sections/{section_id}/materials/{material_id}/contexthub", status_code=status.HTTP_201_CREATED)
+def save_material_to_contexthub(
+    section_id: int,
+    material_id: int,
+    current_user: models.User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Copy a class file or link into the caller's own ContextHub library so every personal
+    AI tool can use it. The class copy is untouched; the personal copy is private."""
+    from routes.context import _download_url, _is_safe_url, ingest_context_document, name_for_download
+
+    section = _accessible_section(db, section_id, current_user)
+    material = db.query(models.CourseMaterial).filter(
+        models.CourseMaterial.id == material_id,
+        models.CourseMaterial.course_id == section.course_id,
+        models.CourseMaterial.status == "published",
+        (models.CourseMaterial.section_id.is_(None)) | (models.CourseMaterial.section_id == section.id),
+    ).first()
+    if not material:
+        raise HTTPException(status_code=404, detail="Material not found.")
+    if not contexthub_ready(material):
+        raise HTTPException(status_code=422, detail="This file type can't be added to ContextHub. Download it instead.")
+    teacher = _display_name(section.instructor) if section.instructor else "your teacher"
+    source_name = f"{section.course.code} · {teacher}"
+    if material.storage_path:
+        original = material.original_filename or "material"
+        extension = "." + original.rsplit(".", 1)[-1].lower()
+        base = re.sub(r"\s+", " ", re.sub(r'[\\/:*?"<>|]+', " ", material.title)).strip()[:150] or "Class material"
+        filename = base if base.lower().endswith(extension) else base + extension
+        try:
+            file_bytes = StorageService.get_storage().download_bytes(material.storage_path)
+        except Exception:
+            raise HTTPException(status_code=404, detail="The class file could not be read. Ask your teacher to upload it again.")
+        source_url, content_type = "", material.content_type or ""
+    else:
+        source_url = material.source_url.strip()
+        if not _is_safe_url(source_url):
+            raise HTTPException(status_code=422, detail="This link can't be imported. Open it instead.")
+        file_bytes, content_type, hint = _download_url(source_url)
+        filename = name_for_download(source_url, file_bytes, content_type, hint, fallback_title=material.title)
+    result = ingest_context_document(
+        db, current_user, file_bytes=file_bytes, filename=filename, content_type=content_type,
+        source_url=source_url, source_name=source_name, license="Class material",
+    )
+    return {"doc_id": result["doc_id"], "filename": result["filename"], "chunk_count": result["chunk_count"], "subject": result.get("subject", "")}

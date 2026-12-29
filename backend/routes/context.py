@@ -617,10 +617,10 @@ async def upload_document(
     folder = _get_context_folder_or_404(db, current_user.id, folder_id)
 
     lower_name = (file.filename or "").lower()
-    if not lower_name.endswith((".pdf", ".docx", ".txt", ".md")):
+    if not lower_name.endswith((".pdf", ".docx", ".pptx", ".txt", ".md")):
         raise HTTPException(
             status_code=400,
-            detail="Only .pdf, .docx, .txt, and .md files are supported",
+            detail="Only .pdf, .docx, .pptx, .txt, and .md files are supported",
         )
 
     file_bytes = await file.read()
@@ -783,51 +783,59 @@ async def upload_document(
             pass
         raise HTTPException(status_code=500, detail="Document processing failed. Please try again.")
 
-@router.post("/import_url")
-def import_document_url(
-    payload: ImportUrlRequest,
-    db: Session = Depends(get_db),
-    current_user: models.User = Depends(get_current_user),
-):
-    normalized_scope = _normalize_scope(payload.scope)
+SUPPORTED_EXTENSIONS = (".pdf", ".docx", ".pptx", ".txt", ".md")
 
-    url = (payload.url or "").strip()
-    if not url or not _is_safe_url(url):
-        raise HTTPException(status_code=400, detail="URL must be http(s) and not a private address")
-    folder = _get_context_folder_or_404(db, current_user.id, payload.folder_id)
 
-    clean_subject = context_store.canonicalize_subject(payload.subject) if payload.subject else ""
-    clean_grade = (payload.grade_level or "").strip()
-    clean_source = (payload.source_name or "").strip() or "URL import"
-    clean_license = (payload.license or "").strip() or "Unspecified"
-    clean_chunk_size = CHUNK_SIZE
-    clean_chunk_overlap = CHUNK_OVERLAP
-    clean_toc_aware = True
+def _is_html(content_type: str, filename: str) -> bool:
+    return "html" in (content_type or "").lower() or (filename or "").lower().endswith((".html", ".htm"))
 
-    file_bytes, content_type, filename_hint = _download_url(url)
 
-    parsed = urlparse(url)
-    filename = Path(parsed.path).name or filename_hint or "imported"
-    lower_name = filename.lower()
-    if not lower_name.endswith((".pdf", ".docx", ".txt", ".md")):
-        if "pdf" in (content_type or "").lower():
-            filename = f"{filename}.pdf"
-        elif (content_type or "").lower().startswith("text/"):
-            filename = f"{filename}.txt"
-        else:
-            raise HTTPException(status_code=400, detail="URL must point to a .pdf, .docx, .txt, or .md file")
+def ingest_context_document(
+    db: Session,
+    user: models.User,
+    *,
+    file_bytes: bytes,
+    filename: str,
+    content_type: str = "",
+    source_url: str = "",
+    source_name: str = "",
+    license: str = "",
+    subject: str = "",
+    grade_level: str = "",
+    scope: str = "private",
+    folder=None,
+    extra: Optional[dict] = None,
+) -> dict:
+    """Store, extract, chunk and index one document into the user's ContextHub library.
+    filename must already carry a supported extension (.html is accepted for web pages)."""
+    if not file_bytes:
+        raise HTTPException(status_code=400, detail="File is empty.")
+    if len(file_bytes) > MAX_FILE_SIZE_BYTES:
+        raise HTTPException(status_code=413, detail="File too large. Maximum size is 50 MB.")
+    filename = (filename or "imported").strip()[:255]
+    duplicate = db.query(models.ContextDocument).filter(
+        models.ContextDocument.user_id == user.id,
+        func.lower(models.ContextDocument.filename) == filename.lower(),
+        models.ContextDocument.status.in_(("processing", "ready")),
+    ).first()
+    if duplicate:
+        raise HTTPException(status_code=409, detail=f'"{filename}" is already in your ContextHub library.')
+    clean_subject = context_store.canonicalize_subject(subject) if subject else ""
+    clean_grade = (grade_level or "").strip()
+    clean_source = (source_name or "").strip() or "URL import"
+    clean_license = (license or "").strip() or "Unspecified"
 
     doc_id = str(uuid.uuid4())
     doc_record = models.ContextDocument(
-        user_id=current_user.id,
+        user_id=user.id,
         doc_id=doc_id,
-        filename=filename[:255],
+        filename=filename,
         file_type=filename.rsplit(".", 1)[-1].lower(),
         subject=clean_subject[:100] if clean_subject else "",
         grade_level=clean_grade[:20] if clean_grade else "",
-        scope=normalized_scope,
+        scope=scope,
         folder_id=folder.id if folder else None,
-        source_url=url[:500],
+        source_url=(source_url or "")[:500],
         source_name=clean_source[:200],
         license=clean_license[:80],
         status="processing",
@@ -839,7 +847,7 @@ def import_document_url(
     try:
         storage_info = _store_context_original(
             file_bytes,
-            user_id=current_user.id,
+            user_id=user.id,
             doc_id=doc_id,
             filename=filename,
             content_type=content_type or "",
@@ -851,11 +859,11 @@ def import_document_url(
             filename=filename,
             subject=clean_subject,
             grade_level=clean_grade,
-            scope=normalized_scope,
-            source_url=url,
-            chunk_size=clean_chunk_size,
-            chunk_overlap=clean_chunk_overlap,
-            toc_aware=clean_toc_aware,
+            scope=scope,
+            source_url=source_url,
+            chunk_size=CHUNK_SIZE,
+            chunk_overlap=CHUNK_OVERLAP,
+            toc_aware=True,
         )
 
         if result.get("error") and not result.get("chunks"):
@@ -866,7 +874,7 @@ def import_document_url(
         if not result["chunks"]:
             doc_record.status = "failed"
             db.commit()
-            raise HTTPException(status_code=422, detail="No text could be extracted from the URL.")
+            raise HTTPException(status_code=422, detail="No text could be extracted from this source.")
 
         if not context_store.available():
             doc_record.status = "failed"
@@ -877,14 +885,14 @@ def import_document_url(
         final_grade = result.get("grade_level", clean_grade)
 
         stored = context_store.add_document_chunks(
-            user_id=str(current_user.id),
+            user_id=str(user.id),
             doc_id=doc_id,
             filename=filename,
             chunks=result["chunks"],
             subject=final_subject,
             grade_level=final_grade,
-            scope=normalized_scope,
-            source_url=url,
+            scope=scope,
+            source_url=source_url,
             source_name=clean_source,
             license=clean_license,
             chunk_pages=result.get("chunk_pages") or None,
@@ -904,36 +912,78 @@ def import_document_url(
             "doc_id": doc_id,
             "filename": filename,
             "chunk_count": stored,
-            "scope": normalized_scope,
+            "scope": scope,
             "message": f"Document processed into {stored} searchable chunks.",
             "subject": final_subject,
             "grade_level": final_grade,
             "detected_subject": result.get("detected_subject", ""),
             "detected_grade": result.get("detected_grade", ""),
             "chapters": result.get("chapters", []),
-            "chunk_size": clean_chunk_size,
-            "chunk_overlap": clean_chunk_overlap,
-            "toc_aware": clean_toc_aware,
+            "chunk_size": CHUNK_SIZE,
+            "chunk_overlap": CHUNK_OVERLAP,
+            "toc_aware": True,
             "pdf_parser": result.get("pdf_parser", ""),
             "pdf_page_count": result.get("pdf_page_count", 0),
             "pdf_non_empty_pages": result.get("pdf_non_empty_pages", 0),
             "extraction_warnings": result.get("extraction_warnings", []),
             "source_name": clean_source,
             "license": clean_license,
-            "source_url": url,
+            "source_url": source_url,
             "folder_id": folder.id if folder else None,
+            **(extra or {}),
         }
 
     except HTTPException:
         raise
     except Exception as e:
-        logger.error(f"URL import failed for doc_id={doc_id}: {e}")
+        logger.error(f"Context import failed for doc_id={doc_id}: {e}")
         try:
             doc_record.status = "failed"
             db.commit()
         except Exception:
             pass
-        raise HTTPException(status_code=500, detail="URL import failed. Please try again.")
+        raise HTTPException(status_code=500, detail="Import failed. Please try again.")
+
+
+def name_for_download(url: str, file_bytes: bytes, content_type: str, filename_hint: str, fallback_title: str = "") -> str:
+    """Pick a library filename with a supported extension for a downloaded URL, or raise 400."""
+    parsed = urlparse(url)
+    filename = filename_hint or Path(unquote(parsed.path)).name or ""
+    lower_name = filename.lower()
+    if lower_name.endswith(SUPPORTED_EXTENSIONS):
+        return filename
+    if _is_html(content_type, filename):
+        from services.document_processor import extract_text_from_html
+        _, title = extract_text_from_html(file_bytes[:400_000])
+        base = re.sub(r"\s+", " ", re.sub(r"[\\/:*?\"<>|]+", " ", fallback_title or title or parsed.hostname or "Web page")).strip()[:150] or "Web page"
+        return f"{base}.html"
+    lowered_type = (content_type or "").lower()
+    if "pdf" in lowered_type:
+        return f"{filename or 'imported'}.pdf"
+    if "presentationml" in lowered_type:
+        return f"{filename or 'slides'}.pptx"
+    if lowered_type.startswith("text/"):
+        return f"{filename or 'imported'}.txt"
+    raise HTTPException(status_code=400, detail="This link is not a web page or a .pdf, .docx, .pptx, .txt or .md file.")
+
+
+@router.post("/import_url")
+def import_document_url(
+    payload: ImportUrlRequest,
+    db: Session = Depends(get_db),
+    current_user: models.User = Depends(get_current_user),
+):
+    url = (payload.url or "").strip()
+    if not url or not _is_safe_url(url):
+        raise HTTPException(status_code=400, detail="URL must be http(s) and not a private address")
+    folder = _get_context_folder_or_404(db, current_user.id, payload.folder_id)
+    file_bytes, content_type, filename_hint = _download_url(url)
+    filename = name_for_download(url, file_bytes, content_type, filename_hint)
+    return ingest_context_document(
+        db, current_user, file_bytes=file_bytes, filename=filename, content_type=content_type,
+        source_url=url, source_name=payload.source_name or "URL import", license=payload.license,
+        subject=payload.subject, grade_level=payload.grade_level, scope=_normalize_scope(payload.scope), folder=folder,
+    )
 
 @router.get("/documents")
 def list_documents(

@@ -6,6 +6,7 @@ from database import get_db
 from deps import get_current_user
 from services.access_control import normalize_account_role
 
+from .materials import contexthub_ready
 from .helpers import (
     _accessible_section,
     _section_teachers,
@@ -123,6 +124,7 @@ def get_class_workspace(
                 "original_filename": material.original_filename,
                 "file_size": material.file_size,
                 "created_at": material.created_at,
+                "contexthub": contexthub_ready(material),
             }
             for material in sorted(
                 (

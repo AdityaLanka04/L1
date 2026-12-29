@@ -129,3 +129,31 @@ it('explains when a teacher has no classes for the gradebook', async () => {
   expect(await screen.findByText('No classes are assigned to you yet.')).toBeInTheDocument();
   expect(screen.queryByRole('table')).not.toBeInTheDocument();
 });
+
+it('saves a class material into ContextHub and links to it', async () => {
+  apiRequest.mockImplementation((path, options = {}) => {
+    if (path.endsWith('/contexthub')) return path.includes('/materials/5/') ? Promise.reject(Object.assign(new Error('This file type can’t be added to ContextHub. Download it instead.'), { status: 422 })) : Promise.resolve({ filename: 'Counting guide.pdf', chunk_count: 3 });
+    if (path.endsWith('/dashboard')) return Promise.resolve(dashboard);
+    return Promise.resolve({ instructor: { id: 11, display_name: 'Math teacher' }, teachers: [{ id: 11, display_name: 'Math teacher', teaching_role: 'lead' }, { id: 12, display_name: 'Co teacher', teaching_role: 'co_teacher' }],
+      materials: [{ id: 4, title: 'Counting guide', material_type: 'document', source_url: '/api/institution/files/guide.pdf', original_filename: 'guide.pdf', contexthub: true },
+        { id: 5, title: 'Broken file', material_type: 'document', source_url: '/api/institution/files/x.pdf', original_filename: 'x.pdf', contexthub: true },
+        { id: 6, title: 'Diagram image', material_type: 'document', source_url: '/api/institution/files/d.png', original_filename: 'd.png', contexthub: false }] });
+  });
+  open('student', 'library');
+  fireEvent.click(await screen.findByRole('button', { name: 'Save Counting guide to ContextHub' }));
+  expect(await screen.findByRole('link', { name: /Counting guide is in your ContextHub/ })).toHaveAttribute('href', '/contexthub');
+  expect(apiRequest).toHaveBeenCalledWith(expect.stringMatching(/\/institution\/sections\/\d+\/materials\/4\/contexthub$/), { method: 'POST' });
+  expect(screen.queryByRole('button', { name: 'Save Diagram image to ContextHub' })).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: 'Save Broken file to ContextHub' }));
+  expect(await screen.findByRole('alert')).toHaveTextContent('can’t be added to ContextHub');
+  expect(screen.getByText(/Course Tutor, AI Chat and your other study tools/)).toBeInTheDocument();
+});
+
+it('lets students message any teacher of the class', async () => {
+  apiRequest.mockImplementation(path => Promise.resolve(
+    path.endsWith('/dashboard') ? dashboard : path.includes('/messages') ? { messages: [] } :
+    { instructor: { id: 11, display_name: 'Math teacher' }, teachers: [{ id: 11, display_name: 'Math teacher', teaching_role: 'lead' }, { id: 12, display_name: 'Co teacher', teaching_role: 'co_teacher' }], materials: [] }));
+  open('student', 'messages');
+  expect(await screen.findByRole('option', { name: 'Co teacher' })).toBeInTheDocument();
+  expect(screen.getByRole('option', { name: 'Math teacher' })).toBeInTheDocument();
+});

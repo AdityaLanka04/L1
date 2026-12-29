@@ -1,4 +1,4 @@
-import { useLocation, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { institutionDate } from '../utils/institutionDate';
 import TeacherClassDialog from '../components/TeacherClassDialog';
 import InstitutionPortalShell from '../components/InstitutionPortalShell';
@@ -58,6 +58,7 @@ function InstitutionClassroomPage({ role, view }) {
   const [statusFilter, setStatusFilter] = useState('all');
   const [messageForm, setMessageForm] = useState({ recipient_id: '', subject: '', body: '' });
   const [messageStatus, setMessageStatus] = useState({ saving: false, error: '', message: '' });
+  const [hubSaves, setHubSaves] = useState({});
   const [editDraft, setEditDraft] = useState(null);
   const [editStatus, setEditStatus] = useState({ saving: false, error: '' });
   const resourceVersion = useRef(0);
@@ -272,6 +273,19 @@ function InstitutionClassroomPage({ role, view }) {
     }
   };
 
+  const saveToContextHub = async (material) => {
+    const key = `${selectedSectionId}:${material.id}`;
+    if (hubSaves[key]?.state === 'saving') return;
+    setHubSaves((current) => ({ ...current, [key]: { state: 'saving' } }));
+    try {
+      const result = await apiRequest(`/institution/sections/${selectedSectionId}/materials/${material.id}/contexthub`, { method: 'POST' });
+      setHubSaves((current) => ({ ...current, [key]: { state: 'saved', filename: result.filename } }));
+    } catch (error) {
+      const already = error.status === 409;
+      setHubSaves((current) => ({ ...current, [key]: already ? { state: 'saved', filename: material.title } : { state: 'error', message: error.message } }));
+    }
+  };
+
   const sendMessage = async (event) => {
     event.preventDefault();
     if (resource.status !== 'ready' || messageStatus.saving) return;
@@ -331,10 +345,17 @@ function InstitutionClassroomPage({ role, view }) {
           {resource.status === 'loading' && <p role="status">Loading class materials…</p>}
           {(resource.data?.materials || []).map(material => <article className="b2b-row b2b-next" key={material.id}>
             <div><h3>{material.title}</h3><small>{material.material_type} · Added {formatDate(material.created_at)}</small></div>
-            <button className="ci-action" type="button" disabled={!material.source_url} onClick={() => openMaterial(material)} aria-label={`${isProtectedClassroomFile(material.source_url) ? 'Download' : 'Open'} ${material.title}`}>
-              {isProtectedClassroomFile(material.source_url) ? 'Download file' : 'Open material'}
-            </button>
+            <div className="icp-material-actions">
+              {material.contexthub && (() => { const save = hubSaves[`${selectedSectionId}:${material.id}`] || {}; return save.state === 'saved'
+                ? <Link className="ci-action icp-hub-saved" to="/contexthub" aria-label={`${material.title} is in your ContextHub. Open ContextHub`}><Check size={14} aria-hidden="true" /> In ContextHub</Link>
+                : <button className="ci-action" type="button" disabled={save.state === 'saving'} onClick={() => saveToContextHub(material)} aria-label={`Save ${material.title} to ContextHub`}>{save.state === 'saving' ? 'Saving…' : 'Save to ContextHub'}</button>; })()}
+              <button className="ci-action" type="button" disabled={!material.source_url} onClick={() => openMaterial(material)} aria-label={`${isProtectedClassroomFile(material.source_url) ? 'Download' : 'Open'} ${material.title}`}>
+                {isProtectedClassroomFile(material.source_url) ? 'Download file' : 'Open material'}
+              </button>
+            </div>
+            {hubSaves[`${selectedSectionId}:${material.id}`]?.state === 'error' && <p role="alert" className="b2b-error icp-hub-error">{hubSaves[`${selectedSectionId}:${material.id}`].message}</p>}
           </article>)}
+          {(resource.data?.materials || []).some(m => m.contexthub) && <p className="b2b-note">Saving puts a private copy in your ContextHub, so Course Tutor, AI Chat and your other study tools can use it.</p>}
           {resource.status === 'ready' && !resource.data?.materials?.length && <p>{sections.length ? 'Your teacher has not shared any materials for this class yet.' : 'Your class materials will appear here once you join a class.'}</p>}
         </section>}
 

@@ -250,3 +250,9 @@
 .b2b-pill.is-warn { border-color: color-mix(in srgb, #f08a7a 50%, transparent); color: #f3a093; background: color-mix(in srgb, #f08a7a 8%, transparent); }
 .b2b-group-teachers { margin-top: 16px; padding-top: 14px; border-top: 1px dashed var(--ci-line-soft); }
 .b2b-group-teachers h4 { margin: 0 0 4px; font-size: 13px; color: var(--ci-text); }
+.icp-material-actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; flex-shrink: 0; }
+#root .b2b-root .ci-action.icp-hub-saved, .icp-hub-saved { display: inline-flex; align-items: center; gap: 6px; color: #9fe0b4; border-color: color-mix(in srgb, #7fcf9a 45%, transparent); text-decoration: none; }
+#root .b2b-root .ci-action.icp-hub-saved svg { display: inline-block; }
+.b2b-next .icp-hub-error { flex-basis: 100%; margin: 0; }
+.b2b-next:has(.icp-hub-error) { flex-wrap: wrap; }
+@media (max-width: 720px) { .icp-material-actions { justify-content: flex-start; } }
