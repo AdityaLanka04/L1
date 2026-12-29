@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { ArrowRight, BookOpen, Check, RotateCcw } from 'lucide-react';
+import { QuestionFigure } from './ClassLibraryImport';
 import AnswerFeedback from './AnswerFeedback';
 import useScopedAccountDraft from '../hooks/useScopedAccountDraft';
 import { downloadInstitution, institution } from '../services/institutionService';
@@ -27,6 +28,7 @@ export function ResourceLink({ material }) {
 
 function Choices({ question, name, value, onChange }) {
   return <div className="b2b-pilot-choices">
+    <QuestionFigure figure={question.figure} />
     {question.options.map((option, i) => <label key={i} className="b2b-check">
       <input type="radio" name={name} required value={i} checked={value === String(i)} onChange={e => onChange(e.target.value)} />
       {option}
@@ -96,6 +98,7 @@ export default function CheckpointPractice({ checkpoint, busy, act, retryOnOpen,
     const retried = attempt.retry?.results.find(row => row.question_index === result.i);
     return <article className="b2b-pilot-review" key={result.i}>
       <h4>{result.i + 1}. {result.prompt}</h4>
+      <QuestionFigure figure={result.figure} />
       <dl className="b2b-pilot-evidence">
         <div><dt>Your answer</dt><dd>{result.options[result.chosen_index]}</dd></div>
         {!result.is_correct && <div><dt>Correct answer</dt><dd>{result.options[result.correct_index]}</dd></div>}

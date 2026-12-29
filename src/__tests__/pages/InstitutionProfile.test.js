@@ -8,7 +8,7 @@ import { fetchAccountSession } from '../../utils/institutionSession';
 
 jest.mock('../../services/institutionService', () => ({ institution: jest.fn() }));
 jest.mock('../../utils/institutionSession', () => ({ clearAccountSession: jest.fn(), fetchAccountSession: jest.fn() }));
-jest.mock('../../components/SocialHubChrome', () => ({ children, sidebarLead, footerItems }) => <div>{sidebarLead}{children}<nav>{footerItems.map(item => <a key={item.label} href={item.path}>{item.label}</a>)}</nav></div>);
+jest.mock('../../components/InstitutionPortalShell', () => ({ children, title, actions, dashboardTo }) => <div><h1>{title}</h1>{actions}{children}<nav><a href={dashboardTo}>Dashboard</a></nav></div>);
 const profile = {
   user: {first_name:'Maya',last_name:'Northstar',display_name:'Maya Northstar',username:'northstar.teacher',email:'teacher@example.com'},
   role:'educator',dashboard_route:'/educator',organizations:[{id:1,name:'Northstar',role:'educator',status:'active'}],

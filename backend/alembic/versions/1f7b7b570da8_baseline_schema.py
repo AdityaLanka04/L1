@@ -216,7 +216,8 @@ def upgrade() -> None:
     # knowledge_nodes.roadmap_id -> knowledge_roadmaps.id can't be declared inline on
     # knowledge_nodes above: knowledge_roadmaps.root_node_id -> knowledge_nodes.id makes
     # this a circular FK pair, so it's added here once both tables exist.
-    op.create_foreign_key('fk_knowledge_nodes_roadmap_id', 'knowledge_nodes', 'knowledge_roadmaps', ['roadmap_id'], ['id'])
+    with op.batch_alter_table('knowledge_nodes') as batch_op:
+        batch_op.create_foreign_key('fk_knowledge_nodes_roadmap_id', 'knowledge_roadmaps', ['roadmap_id'], ['id'])
 
     op.create_table('registration_otps',
     sa.Column('id', sa.Integer(), nullable=False),
@@ -277,8 +278,10 @@ def upgrade() -> None:
 
     # knowledge_nodes.user_id / knowledge_roadmaps.user_id -> users.id: users is created
     # here, after both tables above, so these FKs are deferred until now.
-    op.create_foreign_key('fk_knowledge_nodes_user_id', 'knowledge_nodes', 'users', ['user_id'], ['id'])
-    op.create_foreign_key('fk_knowledge_roadmaps_user_id', 'knowledge_roadmaps', 'users', ['user_id'], ['id'])
+    with op.batch_alter_table('knowledge_nodes') as batch_op:
+        batch_op.create_foreign_key('fk_knowledge_nodes_user_id', 'users', ['user_id'], ['id'])
+    with op.batch_alter_table('knowledge_roadmaps') as batch_op:
+        batch_op.create_foreign_key('fk_knowledge_roadmaps_user_id', 'users', ['user_id'], ['id'])
 
     op.create_table('account_deletion_otps',
     sa.Column('id', sa.Integer(), nullable=False),
@@ -3176,8 +3179,10 @@ def downgrade() -> None:
         batch_op.drop_index(batch_op.f('ix_account_deletion_otps_email'))
 
     op.drop_table('account_deletion_otps')
-    op.drop_constraint('fk_knowledge_roadmaps_user_id', 'knowledge_roadmaps', type_='foreignkey')
-    op.drop_constraint('fk_knowledge_nodes_user_id', 'knowledge_nodes', type_='foreignkey')
+    with op.batch_alter_table('knowledge_roadmaps') as batch_op:
+        batch_op.drop_constraint('fk_knowledge_roadmaps_user_id', type_='foreignkey')
+    with op.batch_alter_table('knowledge_nodes') as batch_op:
+        batch_op.drop_constraint('fk_knowledge_nodes_user_id', type_='foreignkey')
     with op.batch_alter_table('users', schema=None) as batch_op:
         batch_op.drop_index(batch_op.f('ix_users_username'))
         batch_op.drop_index(batch_op.f('ix_users_id'))
@@ -3195,7 +3200,8 @@ def downgrade() -> None:
         batch_op.drop_index(batch_op.f('ix_registration_otps_email'))
 
     op.drop_table('registration_otps')
-    op.drop_constraint('fk_knowledge_nodes_roadmap_id', 'knowledge_nodes', type_='foreignkey')
+    with op.batch_alter_table('knowledge_nodes') as batch_op:
+        batch_op.drop_constraint('fk_knowledge_nodes_roadmap_id', type_='foreignkey')
     with op.batch_alter_table('knowledge_roadmaps', schema=None) as batch_op:
         batch_op.drop_index(batch_op.f('ix_knowledge_roadmaps_user_id'))
 

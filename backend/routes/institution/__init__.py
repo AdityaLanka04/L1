@@ -16,6 +16,8 @@ from . import (
     pilot,
     studio,
     profile,
+    identity,
+    lms,
 )
 
 router = APIRouter(
@@ -37,5 +39,7 @@ for _module in (
     announcements,
     communication,
     profile,
+    identity,
+    lms,
 ):
     router.include_router(_module.router)

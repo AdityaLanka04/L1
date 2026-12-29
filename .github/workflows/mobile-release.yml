@@ -1,0 +1,151 @@
+name: Mobile release (Android)
+
+# Every push to main that touches mobile/ ships to Play Store users automatically:
+#
+#   JavaScript-only change -> EAS Update (over-the-air) on the "production" channel.
+#                             Installed Play builds download it on next launch and
+#                             apply it on the launch after. No store review.
+#   Native change          -> new EAS production build, auto-submitted to Google Play
+#                             (track set in eas.json -> submit.production).
+#
+# "Native change" is decided exactly, not by guessing from paths: the app uses the
+# fingerprint runtime policy, so we hash this commit's native inputs (dependencies,
+# app.json, config plugins, icons, eas.json) and look for an existing production
+# build with the same runtime version. None found -> build. Found -> OTA update.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'mobile/**'
+      - '.github/workflows/mobile-release.yml'
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'auto: decide from fingerprint · update: OTA only · build: force a Play Store build'
+        type: choice
+        options: [auto, update, build]
+        default: auto
+
+concurrency:
+  group: mobile-release-android
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    defaults:
+      run:
+        working-directory: mobile
+    env:
+      EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+    steps:
+      - name: Check configuration
+        id: config
+        working-directory: .
+        run: |
+          if [ -z "$EXPO_TOKEN" ]; then
+            echo "::warning title=Mobile release skipped::Add the EXPO_TOKEN repository secret to enable automatic releases. See mobile/RELEASING.md."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@v4
+        if: steps.config.outputs.ready == 'true'
+
+      - uses: actions/setup-node@v4
+        if: steps.config.outputs.ready == 'true'
+        with:
+          node-version-file: mobile/.nvmrc
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+
+      - uses: expo/expo-github-action@v8
+        if: steps.config.outputs.ready == 'true'
+        with:
+          eas-version: latest
+          token: ${{ secrets.EXPO_TOKEN }}
+
+      - name: Install dependencies
+        if: steps.config.outputs.ready == 'true'
+        run: npm ci
+
+      - name: Type-check (release gate)
+        if: steps.config.outputs.ready == 'true'
+        run: npx tsc --noEmit
+
+      # `eas update` does not read build-profile env from eas.json. Without this the
+      # OTA bundle would ship without EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID and Google
+      # sign-in would break for every installed user.
+      - name: Load production app environment
+        if: steps.config.outputs.ready == 'true'
+        run: |
+          node -e "const env=require('./eas.json').build.production.env||{};for(const [k,v] of Object.entries(env)){if(/[\r\n]/.test(v))throw new Error(k+' has a newline');console.log(k+'='+v)}" >> "$GITHUB_ENV"
+
+      - name: Decide release type
+        id: plan
+        if: steps.config.outputs.ready == 'true'
+        env:
+          REQUESTED_MODE: ${{ github.event.inputs.mode || 'auto' }}
+        run: |
+          RUNTIME=$(npx expo-updates runtimeversion:resolve --platform android \
+            | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>{const line=s.trim().split('\n').reverse().find(l=>l.startsWith('{'));console.log(JSON.parse(line).runtimeVersion)})")
+          if [ -z "$RUNTIME" ]; then echo "::error::Could not resolve the runtime version"; exit 1; fi
+          MODE="$REQUESTED_MODE"
+          EXISTING=0
+          if [ "$MODE" = "auto" ]; then
+            EXISTING=$(eas build:list --platform android --build-profile production --runtime-version "$RUNTIME" --limit 20 --json --non-interactive \
+              | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>{const b=JSON.parse(s.trim()||'[]');console.log(b.filter(x=>!['ERRORED','CANCELED'].includes(String(x.status).toUpperCase())).length)})")
+            if [ "$EXISTING" -gt 0 ]; then MODE=update; else MODE=build; fi
+          fi
+          echo "runtime=$RUNTIME" >> "$GITHUB_OUTPUT"
+          echo "mode=$MODE" >> "$GITHUB_OUTPUT"
+          {
+            echo "### Mobile release: \`$MODE\`"
+            echo "- Runtime version (fingerprint): \`$RUNTIME\`"
+            echo "- Existing production builds for this runtime: $EXISTING"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Publish over-the-air update
+        if: steps.plan.outputs.mode == 'update'
+        env:
+          COMMIT_MESSAGE: ${{ github.event.head_commit.message || 'Manual over-the-air update' }}
+        run: |
+          MESSAGE=$(printf '%s' "$COMMIT_MESSAGE" | head -n 1 | cut -c1-200)
+          eas update --channel production --platform android --message "$MESSAGE" --non-interactive
+
+      - name: Write signing and Google Play credentials
+        if: steps.plan.outputs.mode == 'build'
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          GOOGLE_PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON }}
+        run: |
+          missing=""
+          for name in ANDROID_KEYSTORE_BASE64 ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD GOOGLE_PLAY_SERVICE_ACCOUNT_JSON; do
+            [ -z "${!name}" ] && missing="$missing $name"
+          done
+          if [ -n "$missing" ]; then
+            echo "::error title=Native change needs a store build::Missing secrets:$missing. See mobile/RELEASING.md."
+            exit 1
+          fi
+          mkdir -p credentials
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 -d > credentials/release.jks
+          node -e "require('fs').writeFileSync('credentials.json', JSON.stringify({android:{keystore:{keystorePath:'credentials/release.jks',keystorePassword:process.env.ANDROID_KEYSTORE_PASSWORD,keyAlias:process.env.ANDROID_KEY_ALIAS,keyPassword:process.env.ANDROID_KEY_PASSWORD}}}))"
+          printf '%s' "$GOOGLE_PLAY_SERVICE_ACCOUNT_JSON" > google-play-key.json
+          node -e "JSON.parse(require('fs').readFileSync('google-play-key.json','utf8'))" || { echo "::error::GOOGLE_PLAY_SERVICE_ACCOUNT_JSON is not valid JSON"; exit 1; }
+
+      - name: Build and submit to Google Play
+        if: steps.plan.outputs.mode == 'build'
+        run: eas build --platform android --profile production --auto-submit --non-interactive
+
+      - name: Remove credentials
+        if: always() && steps.plan.outputs.mode == 'build'
+        run: rm -rf credentials credentials.json google-play-key.json

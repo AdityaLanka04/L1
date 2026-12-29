@@ -13,6 +13,7 @@ from services.storage_service import StorageService
 
 from .helpers import (
     _active_section_ids,
+    _teaches_section,
     _snapshot_submission,
     _accessible_section,
     _file_section,
@@ -345,7 +346,7 @@ def create_assignment(
         db.query(models.ClassSection)
         .filter(
             models.ClassSection.id == payload.section_id,
-            models.ClassSection.instructor_id == current_user.id,
+            _teaches_section(current_user.id),
             models.ClassSection.id.in_(_active_section_ids(db, current_user)),
             models.ClassSection.status == "active",
         )
@@ -424,7 +425,7 @@ def list_educator_assignments(
             joinedload(models.Assignment.submissions),
         )
         .join(models.ClassSection)
-        .filter(models.ClassSection.instructor_id == current_user.id, models.ClassSection.id.in_(_active_section_ids(db, current_user)))
+        .filter(_teaches_section(current_user.id), models.ClassSection.id.in_(_active_section_ids(db, current_user)))
     )
     if section_id:
         query = query.filter(models.Assignment.section_id == section_id)

@@ -40,6 +40,7 @@ def test_b2b_revision_keeps_existing_users_and_matches_runtime_tables():
     tables = [table for table in models.Base.metadata.sorted_tables if table.name not in B2B_TABLES]
     models.Base.metadata.create_all(engine, tables=tables)
     company_learning = revision('b2b20260911a_company_learning.py')
+    delivery = revision('f6i20261228_invitation_delivery.py')
     study = revision('a7b20261225_class_study.py')
     pilot = revision('f6a20261224_coaching_pilot.py')
     with engine.begin() as conn:
@@ -56,13 +57,38 @@ def test_b2b_revision_keeps_existing_users_and_matches_runtime_tables():
             conn.exec_driver_sql("insert into checkpoint_attempts (id,checkpoint_id,student_id,answers,confidence,results,score_percent,submitted_at) values (1,1,1,'[]','[]','[]',75,CURRENT_TIMESTAMP)")
             pilot.upgrade()
             study.upgrade()
+            delivery.upgrade()
         for name in B2B_TABLES:
             assert {column['name'] for column in inspect(conn).get_columns(name)} == set(models.Base.metadata.tables[name].columns.keys())
         assert conn.exec_driver_sql('select score_percent from checkpoint_attempts where id=1').scalar() == 75
         with Operations.context(MigrationContext.configure(conn)):
+            delivery.downgrade()
             study.downgrade()
             pilot.downgrade()
             assert conn.exec_driver_sql('select score_percent from checkpoint_attempts where id=1').scalar() == 75
             company_learning.downgrade()
         assert conn.exec_driver_sql('select username from users').scalar() == 'existing'
         assert 'learning_lessons' not in inspect(conn).get_table_names()
+
+
+def test_school_groups_preserve_existing_class_work_with_sqlite_foreign_keys():
+    groups = revision('d4g20261226_organization_groups.py')
+    engine = create_engine('sqlite://')
+    with engine.begin() as conn:
+        conn.exec_driver_sql('PRAGMA foreign_keys=ON')
+        conn.exec_driver_sql('CREATE TABLE organizations (id INTEGER PRIMARY KEY)')
+        conn.exec_driver_sql('CREATE TABLE class_sections (id INTEGER PRIMARY KEY)')
+        conn.exec_driver_sql('CREATE TABLE class_studies (section_id INTEGER REFERENCES class_sections(id) ON DELETE CASCADE)')
+        conn.exec_driver_sql('INSERT INTO organizations VALUES (1)')
+        conn.exec_driver_sql('INSERT INTO class_sections VALUES (2)')
+        conn.exec_driver_sql('INSERT INTO class_studies VALUES (2)')
+        with Operations.context(MigrationContext.configure(conn)):
+            groups.upgrade()
+            assert conn.exec_driver_sql('SELECT section_id FROM class_studies').scalar() == 2
+            conn.exec_driver_sql("INSERT INTO organization_groups (id, organization_id, name) VALUES (3, 1, 'Group')")
+            conn.exec_driver_sql('UPDATE class_sections SET group_id = 3')
+            conn.exec_driver_sql('DELETE FROM organization_groups WHERE id = 3')
+            assert conn.exec_driver_sql('SELECT group_id FROM class_sections').scalar_one() is None
+            groups.downgrade()
+            assert conn.exec_driver_sql('SELECT section_id FROM class_studies').scalar() == 2
+            assert not conn.exec_driver_sql('PRAGMA foreign_key_check').all()

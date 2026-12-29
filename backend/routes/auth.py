@@ -47,6 +47,7 @@ from services.token_limits import get_token_usage_snapshot
 from services.token_usage_window import TOKEN_LIMIT_WINDOW_DAYS, TOKEN_LIMIT_TIMEZONE
 from services.access_control import landing_route_for_role, normalize_account_role
 from middleware.rate_limiter import get_client_ip
+from services.school_sso import require_password_login_allowed, require_social_login_allowed
 
 logger = logging.getLogger(__name__)
 
@@ -920,6 +921,7 @@ async def login(request: Request, form_data: OAuth2PasswordRequestForm = Depends
     user = authenticate_user(db, form_data.username, form_data.password)
     if not user:
         raise HTTPException(status_code=400, detail="Incorrect username or password")
+    require_password_login_allowed(db, user)
 
     _record_login_and_welcome_notification(db, user)
     db.commit()
@@ -933,6 +935,7 @@ async def login_form(request: Request, username: str = Form(...), password: str 
     user = authenticate_user(db, username, password)
     if not user:
         raise HTTPException(status_code=401, detail="Incorrect username or password")
+    require_password_login_allowed(db, user)
 
     _record_login_and_welcome_notification(db, user)
     db.commit()
@@ -1142,6 +1145,7 @@ async def google_auth(request: Request, auth_data: GoogleAuth, db: Session = Dep
             raise HTTPException(status_code=400, detail="Email not found")
 
         user = get_user_by_email(db, email)
+        require_social_login_allowed(db, email, user)
 
         if not user:
             user = models.User(
@@ -1273,6 +1277,7 @@ async def firebase_authentication(request: Request, db: Session = Depends(get_db
                 raise HTTPException(status_code=401, detail="Firebase token verification failed")
 
             user = get_user_by_email(db, email)
+            require_social_login_allowed(db, email, user)
             is_new_user = False
 
             if not user:

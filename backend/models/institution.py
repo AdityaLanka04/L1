@@ -134,6 +134,10 @@ class ClassSection(Base):
         Integer, ForeignKey("users.id", ondelete="SET NULL"), nullable=True
     )
     status = Column(String(20), nullable=False, default="active")
+    # Optional grade / exam batch this subject class belongs to.
+    group_id = Column(
+        Integer, ForeignKey("organization_groups.id", ondelete="SET NULL"), nullable=True, index=True
+    )
 
     course = relationship("Course", back_populates="sections")
     academic_term = relationship("AcademicTerm", back_populates="sections")

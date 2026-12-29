@@ -3,7 +3,7 @@ import { institutionDate } from '../utils/institutionDate';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Activity,
-  ArrowUpRight,
+  ChevronRight,
   BookOpenCheck,
   CalendarCheck,
   ClipboardList,
@@ -261,14 +261,14 @@ function ClassWorkspaceDialog({
                           ? onReviewOpen?.({ ...data.assignments[0], assignment_id: data.assignments[0].id, course_code: data.course_code, section_name: data.name })
                           : onAssignmentOpen?.({ ...data.assignments[0], course_code: data.course_code, section_name: data.name })
                       )}>
-                        {role === 'educator' ? 'Review class work' : 'Open assignment'} <ArrowUpRight size={15} />
+                        {role === 'educator' ? 'Review class work' : 'Open assignment'} <ChevronRight size={15} />
                       </button>
                     )}
                   </article>
                   {role === 'student' && (
                     <div className="ci-attendance-summary">
                       <CalendarCheck size={18} />
-                      <span><strong>{data.attendance.summary.percent === null ? '—' : `${data.attendance.summary.percent}%`}</strong> attendance</span>
+                      <span>{data.attendance.summary.percent === null ? 'No attendance recorded yet' : <><strong>{data.attendance.summary.percent}%</strong> attendance</>}</span>
                       <small>{data.attendance.summary.attended} of {data.attendance.summary.total} recorded classes attended</small>
                     </div>
                   )}
@@ -310,8 +310,8 @@ function ClassWorkspaceDialog({
                         : onAssignmentOpen?.({ ...assignment, course_code: data.course_code, section_name: data.name })
                     )}>
                       <span className="ci-list-icon"><BookOpenCheck size={13} /></span>
-                      <span><strong>{assignment.title}</strong><small>{assignment.assignment_type.replaceAll('_', ' ')} · {assignment.estimated_minutes} min</small></span>
-                      <span className={`ci-status ci-status--${assignment.status}`}>{role === 'educator' ? `${assignment.submitted_count} submitted` : assignment.status.replaceAll('_', ' ')}</span>
+                      <span><strong>{assignment.title}</strong><small>{(t => t.charAt(0).toUpperCase() + t.slice(1))(assignment.assignment_type.replaceAll('_', ' '))} · {assignment.estimated_minutes} min{role === 'educator' && ` · ${assignment.submitted_count} submitted`}</small></span>
+                      <span className={`ci-status ci-status--${assignment.status}`}>{(t => t.charAt(0).toUpperCase() + t.slice(1))(assignment.status.replaceAll('_', ' '))}</span>
                       <em>{assignment.due_at ? `Due ${formatDate(assignment.due_at)}` : 'Open'}</em>
                     </button>
                   ))}
@@ -337,14 +337,14 @@ function ClassWorkspaceDialog({
                     </form>
                   )}
                   <Link className="ci-action" to={`/${role}/learning?section=${sectionId}&view=Study${role === 'student' ? '&tutor=1' : ''}`}>
-                    {role === 'student' ? 'Ask Course Tutor' : 'Create a study assignment'} <ArrowUpRight size={15}/>
+                    {role === 'student' ? 'Ask Course Tutor' : 'Create a study assignment'} <ChevronRight size={15}/>
                   </Link>
                   <div className="ci-workspace-list">
                     {data.materials.map((material) => (
                       <button type="button" onClick={() => openMaterial(material)} disabled={!material.source_url} key={material.id}>
                         <span className="ci-list-icon"><FileText size={13} /></span>
                         <span><strong>{material.title}</strong><small>{material.material_type} · added {formatDate(material.created_at)}</small></span>
-                        <ArrowUpRight size={15} />
+                        <ChevronRight size={15} />
                       </button>
                     ))}
                     {!data.materials.length && <EmptyState>No class materials have been published yet.</EmptyState>}
@@ -357,7 +357,7 @@ function ClassWorkspaceDialog({
                   {data.roster.map(({ student, progress_percent: progress, mastery_percent: mastery, last_active_at: lastActive }) => (
                     <div key={student.id}>
                       <span className="ci-student-avatar">{student.display_name.split(' ').map((part) => part[0]).join('').slice(0, 2)}</span>
-                      <span><strong>{student.display_name}</strong><small>Last active {formatDate(lastActive)}</small></span>
+                      <span><strong>{student.display_name}</strong><small>{lastActive ? `Last active ${formatDate(lastActive)}` : 'Not active yet'}</small></span>
                       <span><small>Progress</small><strong>{progress}%</strong></span>
                       <span><small>Mastery</small><strong>{mastery}%</strong></span>
                     </div>

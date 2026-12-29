@@ -1,11 +1,11 @@
-import { useLocation, useNavigate } from 'react-router-dom';
+import { aiPolicyLabel } from '../utils/aiPolicy';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { institutionDate } from '../utils/institutionDate';
 import TeacherClassDialog from '../components/TeacherClassDialog';
 import InstitutionPortalShell from '../components/InstitutionPortalShell';
 import { toLocalDateTime } from '../utils/dateInput';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  Bell,
   Check,
   ChevronRight,
   FilePenLine,
@@ -19,6 +19,7 @@ import {
 import { apiRequest } from '../config/api';
 import { downloadClassroomFile, isProtectedClassroomFile } from '../utils/classroomFiles';
 import ClassWorkspaceDialog from '../components/ClassWorkspaceDialog';
+import { ClassLMSSync } from '../components/SchoolLMSSettings';
 import { SubmissionDialog } from './StudentDashboard';
 import { AssignmentDialog, ReviewDialog } from './EducatorDashboard';
 import './InstitutionClassroomPage.css';
@@ -61,6 +62,7 @@ function InstitutionClassroomPage({ role, view }) {
   const [statusFilter, setStatusFilter] = useState('all');
   const [messageForm, setMessageForm] = useState({ recipient_id: '', subject: '', body: '' });
   const [messageStatus, setMessageStatus] = useState({ saving: false, error: '', message: '' });
+  const [hubSaves, setHubSaves] = useState({});
   const [editDraft, setEditDraft] = useState(null);
   const [editStatus, setEditStatus] = useState({ saving: false, error: '' });
   const resourceVersion = useRef(0);
@@ -290,6 +292,19 @@ function InstitutionClassroomPage({ role, view }) {
     }
   };
 
+  const saveToContextHub = async (material) => {
+    const key = `${selectedSectionId}:${material.id}`;
+    if (hubSaves[key]?.state === 'saving') return;
+    setHubSaves((current) => ({ ...current, [key]: { state: 'saving' } }));
+    try {
+      const result = await apiRequest(`/institution/sections/${selectedSectionId}/materials/${material.id}/contexthub`, { method: 'POST' });
+      setHubSaves((current) => ({ ...current, [key]: { state: 'saved', filename: result.filename, docId: result.doc_id } }));
+    } catch (error) {
+      const already = error.status === 409;
+      setHubSaves((current) => ({ ...current, [key]: already ? { state: 'saved', filename: material.title } : { state: 'error', message: error.message } }));
+    }
+  };
+
   const sendMessage = async (event) => {
     event.preventDefault();
     if (resource.status !== 'ready' || messageStatus.saving) return;
@@ -329,7 +344,7 @@ function InstitutionClassroomPage({ role, view }) {
 
   const messageRecipients = isEducator
     ? resource.data?.section?.roster?.map((row) => row.student) || []
-    : resource.data?.section?.instructor ? [resource.data.section.instructor] : [];
+    : resource.data?.section?.teachers?.length ? resource.data.section.teachers : resource.data?.section?.instructor ? [resource.data.section.instructor] : [];
 
   return (
     <InstitutionPortalShell {...shellProps} actions={<>{isEducator && view === 'classes' && <button className="ci-action ci-action--primary" onClick={() => setClassCreateOpen(true)}>Create class</button>}<button className="ci-action" type="button" disabled={dashboard.status === 'loading' || resource.status === 'loading'} onClick={refresh}><RefreshCw size={14} /> Refresh</button></>}>
@@ -351,16 +366,21 @@ function InstitutionClassroomPage({ role, view }) {
           {(resource.data?.materials || []).map(material => <article className="b2b-row b2b-next" key={material.id}>
             <div><h3>{material.title}</h3><small>{material.material_type} · Added {formatDate(material.created_at)}</small></div>
             <div className="icp-material-actions">
-            {isProtectedClassroomFile(material.source_url) && /\.(txt|md|docx|pdf)$/i.test(material.original_filename || '') &&
+            {material.contexthub == null && isProtectedClassroomFile(material.source_url) && /\.(txt|md|docx|pdf)$/i.test(material.original_filename || '') &&
               <button className="ci-action ci-action--primary" disabled={indexing !== null} onClick={() => addToContext(material)}>
                 {indexing === material.id ? 'Indexing file…' : 'Add to ContextHub'}
               </button>}
-            <button className="ci-action" type="button" onClick={() => navigate(`/student/learning?section=${selectedSectionId}&view=Study&tutor=1&material=${material.id}`)}>Ask Course Tutor</button>
-            <button className="ci-action" type="button" disabled={!material.source_url} onClick={() => openMaterial(material)} aria-label={`${isProtectedClassroomFile(material.source_url) ? 'Download' : 'Open'} ${material.title}`}>
-              {isProtectedClassroomFile(material.source_url) ? 'Download file' : 'Open material'}
-            </button>
+              <button className="ci-action" type="button" onClick={() => navigate(`/student/learning?section=${selectedSectionId}&view=Study&tutor=1&material=${material.id}`)}>Ask Course Tutor</button>
+              {material.contexthub && (() => { const save = hubSaves[`${selectedSectionId}:${material.id}`] || {}; return save.state === 'saved'
+                ? <Link className="ci-action icp-hub-saved" to="/contexthub" state={{ classDocument: save.docId }} aria-label={`${material.title} is in your ContextHub. Open ContextHub`}><Check size={14} aria-hidden="true" /> In ContextHub</Link>
+                : <button className="ci-action" type="button" disabled={save.state === 'saving'} onClick={() => saveToContextHub(material)} aria-label={`Save ${material.title} to ContextHub`}>{save.state === 'saving' ? 'Saving…' : 'Save to ContextHub'}</button>; })()}
+              <button className="ci-action" type="button" disabled={!material.source_url} onClick={() => openMaterial(material)} aria-label={`${isProtectedClassroomFile(material.source_url) ? 'Download' : 'Open'} ${material.title}`}>
+                {isProtectedClassroomFile(material.source_url) ? 'Download file' : 'Open material'}
+              </button>
             </div>
+            {hubSaves[`${selectedSectionId}:${material.id}`]?.state === 'error' && <p role="alert" className="b2b-error icp-hub-error">{hubSaves[`${selectedSectionId}:${material.id}`].message}</p>}
           </article>)}
+          {(resource.data?.materials || []).some(m => m.contexthub) && <p className="b2b-note">Saving puts a private copy in your ContextHub, so Course Tutor, AI Chat and your other study tools can use it.</p>}
           {resource.status === 'ready' && !resource.data?.materials?.length && <p>{sections.length ? 'Your teacher has not shared any materials for this class yet.' : 'Your class materials will appear here once you join a class.'}</p>}
         </section>}
 
@@ -392,7 +412,7 @@ function InstitutionClassroomPage({ role, view }) {
                 <article key={assignment.id}>
                   <div><span>{assignment.section_name || assignment.course_code} · {formatDate(assignment.due_at)}</span><h2>{assignment.title}</h2><p>{assignment.description || 'No additional instructions.'}</p></div>
                   <div className="icp-assignment-meta">
-                    <span>{assignment.points_possible} pts</span><span>{assignment.estimated_minutes} min</span><span>AI {assignment.ai_policy}</span>
+                    <span>{assignment.points_possible} pts</span><span>{assignment.estimated_minutes} min</span><span title={aiPolicyLabel(assignment.ai_policy).detail}>{aiPolicyLabel(assignment.ai_policy).short}</span>
                     <strong>{(isEducator ? assignment.published_status : assignment.status).replaceAll('_', ' ')}</strong>
                   </div>
                   <div className="icp-row-actions">
@@ -418,6 +438,7 @@ function InstitutionClassroomPage({ role, view }) {
 
         {view === 'gradebook' && (
           <section className="icp-gradebook">
+            {isEducator && selectedSectionId && <ClassLMSSync sectionId={selectedSectionId} />}
             {resource.status === 'loading' && <div className="icp-empty">Calculating gradebook…</div>}
             {resource.status === 'ready' && !selectedSectionId && <div className="icp-empty">No classes are assigned to you yet.</div>}
             {resource.status === 'ready' && resource.data && (
@@ -460,8 +481,8 @@ function InstitutionClassroomPage({ role, view }) {
 
         {view === 'notifications' && (
           <section className="icp-notification-list">
-            <div className="icp-notification-summary"><Bell size={18} /><strong>{resource.data?.unread_count || 0} unread classroom updates</strong></div>
-            {(resource.data?.notifications || []).map((item) => <article className={item.is_read ? '' : 'is-unread'} key={item.id}><div className="ci-tile-texture" aria-hidden="true"/><span><Bell size={14} /></span><div><strong>{item.title}</strong><p>{item.message}</p><small>{formatDate(item.created_at)}</small></div>{item.action_url && <button className="ci-action" type="button" onClick={() => navigate(item.action_url)}>Open activity</button>}{!item.is_read && <button className="ci-action" type="button" onClick={() => markRead(item.id)}><Check size={14} /> Mark read</button>}</article>)}
+            <div className="icp-notification-summary"><strong>{resource.data?.unread_count || 0} unread {(resource.data?.unread_count || 0) === 1 ? 'update' : 'updates'}</strong></div>
+            {(resource.data?.notifications || []).map((item) => <article className={item.is_read ? '' : 'is-unread'} key={item.id}><div><strong>{item.title}</strong><p>{item.message}</p><small>{formatDate(item.created_at)}</small></div>{item.action_url && <button className="ci-action" type="button" onClick={() => navigate(item.action_url)}>Open activity</button>}{!item.is_read && <button className="ci-action" type="button" onClick={() => markRead(item.id)}><Check size={14} /> Mark read</button>}</article>)}
             {resource.status === 'loading' && <div className="icp-empty" role="status">Loading classroom updates…</div>}
             {resource.data?.next_cursor && <button className="ci-action" type="button" disabled={loadingOlder} onClick={loadOlderNotifications}>Load older notifications</button>}
             {resource.error && <p role="alert">{resource.error}</p>}

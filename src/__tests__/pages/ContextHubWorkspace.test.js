@@ -124,7 +124,7 @@ describe('ContextHubWorkspace', () => {
   });
 
   it.each([
-    ['slides.pptx', 100, 'Unsupported file type'],
+    ['clip.mp4', 100, 'Unsupported file type'],
     ['empty.pdf', 0, 'This file is empty'],
     ['huge.pdf', 50 * 1024 * 1024 + 1, 'larger than 50 MB'],
   ])('rejects invalid upload %s before making a request', async (name, size, message) => {

@@ -1,5 +1,6 @@
+import { aiPolicyLabel } from '../utils/aiPolicy';
 import { institutionDate } from '../utils/institutionDate';
-import InstitutionSidebar, { InstitutionMenuButton } from '../components/InstitutionSidebar';
+import CerbylSidebar from '../components/CerbylSidebar';
 import useInstitutionSidebar from '../hooks/useInstitutionSidebar';
 import InstitutionNextStep from '../components/InstitutionNextStep';
 import SubmissionHistory from '../components/SubmissionHistory';
@@ -30,6 +31,7 @@ import { apiRequest } from '../config/api';
 import ClassWorkspaceDialog from '../components/ClassWorkspaceDialog';
 import { signOutAppSession } from '../utils/authSession';
 import './InstitutionalDashboard.css';
+import '../styles/InstitutionSurface.css';
 
 const STUDENT_TOOLS = [
   { label: 'Classes', sub: 'COURSEWORK', route: '/student/classes', icon: GraduationCap },
@@ -183,7 +185,7 @@ export function SubmissionDialog({ assignment, onClose, onSubmitted }) {
               <p>{assignment.description || 'Complete the assigned work and explain your reasoning clearly.'}</p>
               <span>{assignment.points_possible} points</span>
               <span>{assignment.estimated_minutes} minutes</span>
-              <span>AI: {assignment.ai_policy}</span>
+              <span title={aiPolicyLabel(assignment.ai_policy).detail}>{aiPolicyLabel(assignment.ai_policy).short}</span>
             </div>
             {assignment.rubric_text && (
               <div className="ci-rubric-note">
@@ -293,7 +295,19 @@ function StudentDashboard() {
   const openStudentTool = async (label, route) => {
     if (label !== 'Course Tutor') { navigate(route); return; }
     if (!selectedSectionId) { navigate('/student/classes'); return; }
-    navigate(`/student/learning?section=${selectedSectionId}&view=Study&tutor=1`);
+    try {
+      const section = await apiRequest(`/institution/sections/${selectedSectionId}`);
+      const materials = section.materials || [];
+      // Copy the class's readable materials into ContextHub (only new ones) and attach them.
+      let sources = { doc_ids: [] };
+      try { sources = await apiRequest(`/institution/sections/${selectedSectionId}/class-sources`, { method: 'POST' }); } catch { /* fall back to titles only */ }
+      const contextDocIds = sources.doc_ids || [];
+      const courseScope = { sectionId: selectedSectionId, label: `${section.course_code} · ${section.course_title}`, materials, attachedCount: contextDocIds.length };
+      const conversationContext = contextDocIds.length
+        ? `Course: ${courseScope.label}. Section: ${section.name}. The class materials are attached as context documents; ground answers in them and cite them.`
+        : `Course: ${courseScope.label}. Section: ${section.name}. Published course material references: ${materials.map(item => `${item.title} (${item.source_url || 'classroom file'})`).join('; ') || 'None available'}. These are references only; do not claim to have read material contents that were not supplied. Ask the student to provide the relevant material before source-specific answers.`;
+      navigate(route, { state: { courseScope, conversationContext, contextDocIds } });
+    } catch { window.alert('Course context could not be loaded. Try opening Course Tutor again.'); }
   };
 
   if (state.status === 'loading') {
@@ -338,7 +352,7 @@ function StudentDashboard() {
         <div className="ci-bg-vignette" />
       </div>
 
-      <header className="ci-topbar"><InstitutionMenuButton open={sidebarOpen} onOpenChange={setSidebarOpen} />
+      <header className="ci-topbar">
         <div className="ci-tagline"><span>LEARNING,</span> TOGETHER</div>
         <div className="ci-context-meter">
           <span>Current term</span>
@@ -352,11 +366,16 @@ function StudentDashboard() {
         </div>
       </header>
 
-      <div className={`cb-shell institution-shell ${sidebarOpen ? '' : 'cb-shell--collapsed'}`}>
-        <InstitutionSidebar role="student" open={sidebarOpen} onOpenChange={setSidebarOpen}
-          tools={STUDENT_TOOLS.map(({ label, route, icon: Icon }) => ({
-            label, icon: <Icon size={16} />, onClick: () => openStudentTool(label, route),
-          }))} />
+      <div className={`ci-shell ci-shell--standard-sidebar ${sidebarOpen ? '' : 'ci-shell--collapsed'}`}>
+        <CerbylSidebar
+          open={sidebarOpen} onOpenChange={setSidebarOpen} brandKicker="student"
+          displayName={data.user?.display_name || firstName} profilePhoto={data.user?.picture_url} initial={initials}
+          profileTo="/student/profile" profileSubtitle={`${courses.length} classes · ${data.summary.average_mastery}% mastery`} profileLabel="My profile"
+          onEditProfile={() => navigate('/student/profile')} editProfileLabel="Open my profile" editProfileText="Profile"
+          navigationLabel="Student tools"
+          quickLinks={STUDENT_TOOLS.slice(0, 3).map(({ label, route }) => ({ label, onClick: () => openStudentTool(label, route) }))}
+          workspaceLinks={[...STUDENT_TOOLS.slice(3).map(({ label, route }) => ({ label, onClick: () => navigate(route) })), { label: 'Sign out', onClick: signOutAndSwitch }]}
+        />
 
         <main className="ci-main">
           <section className="ci-hero">
@@ -447,7 +466,6 @@ function StudentDashboard() {
 
             <button type="button" className="ci-feature ci-feature--tutor" onClick={() => navigate('/student/messages')}>
               <div className="ci-tile-texture" />
-              <span className="ci-feature-arrow"><ArrowUpRight size={16} /></span>
               <div className="ci-feature-tag">TEACHER SUPPORT</div>
               <h2>Class Messages</h2>
               <p>Ask your teacher a private question about your class.</p>
@@ -479,7 +497,7 @@ function StudentDashboard() {
 
           <section className="ci-lower-grid">
             <div className="ci-lower-panel" id="student-announcements">
-              <div className="ci-panel-heading"><strong>Latest from your classes</strong><span>{announcements.length} announcements</span></div>
+              <div className="ci-panel-heading"><strong>Latest from your classes</strong><span>{announcements.length} {announcements.length === 1 ? 'announcement' : 'announcements'}</span></div>
               <div className="ci-announcement-row">
                 {announcements.slice(0, 3).map((item) => (
                   <div key={item.id}><span>{item.course_code}</span><strong>{item.title}</strong><p>{item.body}</p></div>
@@ -513,7 +531,7 @@ function StudentDashboard() {
                     </div>
                   ))}
                 </div>
-                <p className="ci-ranking-note">Your class rank uses mastery, progress, grades, and assignment completion. Only students enrolled in {leaderboard.data.section.course_code} appear here.</p>
+                <p className="ci-ranking-note">Your class rank uses mastery, progress, grades, and assignment completion. Only students enrolled in {leaderboard.data.section?.course_code || 'this class'} appear here.</p>
               </>
             )}
           </section>

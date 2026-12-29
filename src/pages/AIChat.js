@@ -1561,6 +1561,7 @@ const AIChat = ({ sharedMode = false }) => {
       isNewChat = true;
       for (const key of [newId, newUid].filter(Boolean)) {
         if (conversationContext) sessionStorage.setItem(`ai_chat_context:${key}`, conversationContext);
+        if (courseScope?.attachedCount != null) sessionStorage.setItem(`ai_chat_course:${key}`, JSON.stringify(courseScope));
       }
 
       const pendingContextIds = loadContextSelection(null);
@@ -2630,8 +2631,14 @@ const AIChat = ({ sharedMode = false }) => {
 
   useEffect(() => {
     let active = true;
-    setCourseScope(null);
-    if (chatId && !sharedMode) {
+    // Dashboard chats use private ContextHub copies. Studio chats recheck class access on the server.
+    let scope = location.state?.courseScope;
+    if (!scope && chatId && !sharedMode) {
+      try { scope = JSON.parse(sessionStorage.getItem(`ai_chat_course:${chatId}`) || 'null'); }
+      catch { scope = null; }
+    }
+    setCourseScope(sharedMode ? null : scope || null);
+    if (!scope && chatId && !sharedMode) {
       institution(`/tutor/${chatId}`).then(scope => {
         if (active) setCourseScope(scope);
       }).catch(error => {
@@ -2639,7 +2646,7 @@ const AIChat = ({ sharedMode = false }) => {
       });
     }
     return () => { active = false; };
-  }, [chatId, sharedMode]);
+  }, [chatId, sharedMode, location.state?.courseScope]);
 
   // Handle initialMessage from SearchHub or other sources
   useEffect(() => {
@@ -2805,6 +2812,14 @@ const AIChat = ({ sharedMode = false }) => {
       return () => clearTimeout(timer);
     }
   }, [location.key, location.state?.initialMessage, location.state?.contextDocIds, userName]);
+
+  // Course Tutor hands over class sources without a first message: attach them to this chat.
+  useEffect(() => {
+    const ids = Array.isArray(location.state?.contextDocIds) ? location.state.contextDocIds.map(String).map((v) => v.trim()).filter(Boolean) : [];
+    if (!ids.length || location.state?.initialMessage) return;
+    try { localStorage.setItem(chatContextSelectionKey(chatId || null), JSON.stringify([...new Set(ids)])); } catch { /* storage unavailable */ }
+    setContextSelectionRevision((value) => value + 1);
+  }, [location.key]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     const numericChatId = parseNumericChatRouteId(chatId);
@@ -3356,9 +3371,14 @@ const AIChat = ({ sharedMode = false }) => {
           {dragActive && <div className="ac-file-drop-overlay" role="status"><strong>Drop files to attach</strong><span>Images, PDF, Word, or text files</span></div>}
           {courseScope && <aside className="ci-chat-sources" aria-label="Course context">
             {courseScope.unavailable ? <p role="alert">This class or source is no longer available. Start a new chat to continue.</p> :
-              <details><summary>{courseScope.label} · {courseScope.materials.length ? `${courseScope.materials.length} class source${courseScope.materials.length === 1 ? '' : 's'}` : 'No published sources'}</summary>
-                <p>Your questions stay private. Course Tutor looks for relevant passages each time you ask.</p>
-                <ul>{courseScope.materials.map((title, index) => <li key={index}>{title}</li>)}</ul>
+              <details>
+                <summary>{courseScope.label} · {courseScope.materials.length ? `${courseScope.materials.length} class source${courseScope.materials.length === 1 ? '' : 's'}` : 'No published sources'}</summary>
+                <p>{courseScope.attachedCount == null
+                  ? 'Your questions stay private. Course Tutor looks for relevant passages each time you ask.'
+                  : courseScope.attachedCount
+                    ? `${courseScope.attachedCount} class ${courseScope.attachedCount === 1 ? 'source is' : 'sources are'} attached from your ContextHub, so answers can quote them.`
+                    : 'Only material titles are available. Attach material content for source-specific answers.'}</p>
+                <ul>{courseScope.materials.map((item, index) => <li key={item.id ?? index}>{item.title ?? item}</li>)}</ul>
               </details>}
           </aside>}
           {historyError && <div role="alert"><p>{historyError}</p><button type="button" onClick={() => loadChatMessages(activeChatId)}>Retry loading conversation</button></div>}

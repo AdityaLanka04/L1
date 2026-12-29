@@ -81,6 +81,7 @@ const InstitutionTools = lazyRoute(() => import('./pages/InstitutionTools'));
 const InstitutionLearning = lazyRoute(() => import('./pages/InstitutionLearning'));
 const InstitutionBatchSetup = lazyRoute(() => import('./pages/InstitutionBatchSetup'));
 const JoinCompany = lazyRoute(() => import('./pages/JoinCompany'));
+const SsoCallback = lazyRoute(() => import('./pages/SsoCallback'));
 const Profile = lazyRoute(() => import('./pages/ProfileNew'));
 const InstitutionProfile = lazyRoute(() => import('./pages/InstitutionProfile'));
 const ProfileEntry = lazyRoute(() => import('./components/ProfileEntry'));
@@ -107,6 +108,7 @@ const LearningPathDetail = lazyRoute(() => import('./pages/LearningPathDetail'))
 const AdminAnalytics = lazyRoute(() => import('./pages/AdminAnalytics'));
 const AdminApiUsage = lazyRoute(() => import('./pages/AdminApiUsage'));
 const AdminRateLimits = lazyRoute(() => import('./pages/AdminRateLimits'));
+const AdminSchools = lazyRoute(() => import('./pages/AdminSchools'));
 const CanvasHub = lazyRoute(() => import('./pages/CanvasHub'));
 const Vault = lazyRoute(() => import('./pages/ContextHubWorkspace'));
 const ContextFileAnalysis = lazyRoute(() => import('./pages/ContextFileAnalysis'));
@@ -257,7 +259,7 @@ function AIChatDockMount() {
   }, []);
 
   const token = localStorage.getItem('token');
-  const hiddenRoutes = ['/ai-chat', '/login', '/register'];
+  const hiddenRoutes = ['/ai-chat', '/login', '/register', '/sso'];
   const shouldLoad =
     Boolean(token && dock?.enabled && dock?.chatId) &&
     !hiddenRoutes.some((prefix) => location.pathname.startsWith(prefix));
@@ -330,6 +332,7 @@ function App() {
                   {['student', 'educator'].map(role => <Route key={role} path={`/${role}/tools`} element={<ProtectedRoute><RoleProtectedRoute role={role}><InstitutionTools role={role}/></RoleProtectedRoute></ProtectedRoute>} />)}
                   <Route path="/company"  element={<ProtectedRoute><CompanyWorkspace /></ProtectedRoute>} />
                   <Route path="/join-company" element={<JoinCompany />} />
+                  <Route path="/sso/callback" element={<SsoCallback />} />
                   <Route path="/educator/learning" element={<ProtectedRoute><RoleProtectedRoute role="educator"><InstitutionLearning role="educator" /></RoleProtectedRoute></ProtectedRoute>} />
                   <Route path="/educator/batch-setup" element={<ProtectedRoute><RoleProtectedRoute role="educator"><InstitutionBatchSetup /></RoleProtectedRoute></ProtectedRoute>} />
                   <Route path="/student/learning" element={<ProtectedRoute><RoleProtectedRoute role="student"><InstitutionLearning role="student" /></RoleProtectedRoute></ProtectedRoute>} />
@@ -418,6 +421,7 @@ function App() {
                   <Route path="/admin/analytics" element={<ProtectedRoute><AdminAnalytics /></ProtectedRoute>} />
                   <Route path="/admin/api-usage" element={<ProtectedRoute><AdminApiUsage /></ProtectedRoute>} />
                   <Route path="/admin/rate-limits" element={<ProtectedRoute><AdminRateLimits /></ProtectedRoute>} />
+                  <Route path="/admin/schools" element={<ProtectedRoute><AdminSchools /></ProtectedRoute>} />
                   <Route path="/admin/api_usage" element={<Navigate to="/admin/api-usage" replace />} />
                   <Route path="/api-usage" element={<Navigate to="/admin/api-usage" replace />} />
                   <Route path="/api_usage" element={<Navigate to="/admin/api-usage" replace />} />

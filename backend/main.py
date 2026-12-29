@@ -136,10 +136,11 @@ def _upgrade_db_to_head(cfg, command) -> None:
     from sqlalchemy import inspect
 
     with engine.connect() as conn:
-        current_revision = MigrationContext.configure(conn).get_current_revision()
+        # An interrupted upgrade can leave both the school and study revisions recorded.
+        current_heads = MigrationContext.configure(conn).get_current_heads()
         existing_tables = set(inspect(conn).get_table_names()) - {"alembic_version"}
 
-    if current_revision is None and existing_tables:
+    if not current_heads and existing_tables:
         logger.warning(
             "Detected an existing database without an Alembic revision; "
             "bootstrapping it at baseline %s before upgrading",
@@ -707,6 +708,10 @@ from routes import (
     public_share,
     institution,
     support,
+    study,
+    school_sso,
+    scim,
+    platform_admin,
 )
 
 app.include_router(auth.router)
@@ -743,8 +748,10 @@ app.include_router(ai_jobs.router)
 app.include_router(public_share.router)
 app.include_router(institution.router)
 app.include_router(support.router)
-from routes import study
 app.include_router(study.router)
+app.include_router(school_sso.router)
+app.include_router(scim.router)
+app.include_router(platform_admin.router)
 
 try:
     from flashcard_api_minimal import register_flashcard_api_minimal

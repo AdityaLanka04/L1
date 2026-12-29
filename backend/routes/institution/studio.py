@@ -101,7 +101,7 @@ def checked(kind, content):
             prior.append(q.prompt)
     if kind == 'flashcards' and len({c.question.casefold() for c in parsed.cards}) < len(parsed.cards):
         raise HTTPException(422, 'Remove duplicate flashcard questions.')
-    return parsed.model_dump()
+    return parsed.model_dump(exclude_none=True)
 
 
 def output(row, source=None, progress=None):
@@ -331,11 +331,16 @@ def generated_content(kind, raw):
     return {key: accepted}
 
 
+def _draft_section(db, section_id, user_id):
+    user = db.get(m.User, user_id)
+    if not user or user.account_role != 'educator':
+        raise HTTPException(403, 'Only assigned teachers can generate class work.')
+    return _accessible_section(db, section_id, user)
+
+
 def generate_draft(db, job):
     data = job.input_json
-    section = _accessible_section(db, data['section_id'], db.get(m.User, job.user_id))
-    if section.instructor_id != job.user_id:
-        raise HTTPException(403, 'Only the assigned teacher can generate class work.')
+    section = _draft_section(db, data['section_id'], job.user_id)
     material = section_sources(db, section).filter_by(id=data['material_id']).first()
     if not material:
         raise HTTPException(404, 'Source unavailable.')
@@ -363,9 +368,7 @@ def generate_draft(db, job):
     label = {'quiz': 'Quiz', 'flashcards': 'Flashcards', 'notes': 'Notes', 'path': 'Learning path'}[kind]
     # A teacher or material may have been removed while generation was in progress.
     db.expire_all()
-    section = _accessible_section(db, data['section_id'], db.get(m.User, job.user_id))
-    if section.instructor_id != job.user_id:
-        raise HTTPException(403, 'This class has changed teachers.')
+    section = _draft_section(db, data['section_id'], job.user_id)
     row = new_draft(db, section, job.user_id, Draft(kind=kind, chapter=chapter, title=f'{chapter} · {label}',
                                                 content=content, material_id=material.id))
     return {'draft_id': row.id, 'items': 1 if kind == 'notes' else len(next(iter(content.values())))}

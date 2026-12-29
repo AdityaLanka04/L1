@@ -10,6 +10,9 @@ async def enforce_company_write_license(request: Request, user=Depends(get_curre
     if request.method not in {'POST','PUT','PATCH','DELETE'}: return
     # Company administration and invitation acceptance have their own seat / licence rules.
     if '/companies' in request.url.path or '/invitations/' in request.url.path: return
+    # Sending existing grades to the LMS and copying class material into a personal library
+    # are exports of existing work, which stay available after expiry.
+    if request.url.path.endswith(('/lms/sync', '/class-sources', '/contexthub')): return
     section_id=request.path_params.get('section_id')
     for key, model in [('assignment_id',models.Assignment),('submission_id',models.Submission),('lesson_id',models.LearningLesson),('checkpoint_id',models.LearningCheckpoint),('followup_id',models.LearningIntervention)]:
         value=request.path_params.get(key)
