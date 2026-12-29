@@ -22,7 +22,7 @@ function mount() {
   const props = { section: '1', onCheckpoint: jest.fn(), onLesson: jest.fn(), onNotice: jest.fn(), onError: jest.fn() };
   institution.mockImplementation((path) => Promise.resolve(path === '/educator/library' ? library : path.endsWith('/library-import') ? drafts : { id: 44 }));
   render(<ClassLibraryImport {...props} />);
-  fireEvent.click(screen.getByText('Import from my library'));
+  fireEvent.click(screen.getByText(/Import from my library/));
   return props;
 }
 
@@ -72,7 +72,7 @@ it('adds a learning path as ordered draft lessons', async () => {
   const lessons = [{ title: 'Forces', objective: 'o', content: 'c'.repeat(30), position: 1, minutes: 5, status: 'draft' }, { title: 'Newton’s second law', objective: 'o', content: 'c'.repeat(30), position: 2, minutes: 5, status: 'draft' }];
   institution.mockImplementation((path) => Promise.resolve(path === '/educator/library' ? { ...library, learning_paths: [{ id: 'p1', title: 'Mechanics', steps: 2 }] } : path.endsWith('/library-import') ? { lessons, sequence_title: 'Mechanics', skipped: [] } : { id: 1 }));
   render(<ClassLibraryImport section="1" onCheckpoint={jest.fn()} onLesson={jest.fn()} onNotice={onNotice} onError={jest.fn()} onSaved={onSaved} />);
-  fireEvent.click(screen.getByText('Import from my library'));
+  fireEvent.click(screen.getByText(/Import from my library/));
   fireEvent.change(await screen.findByLabelText('Type'), { target: { value: 'learning_path' } });
   fireEvent.change(screen.getByLabelText('Learning path'), { target: { value: 'p1' } });
   fireEvent.click(screen.getByRole('button', { name: 'Prepare drafts' }));
@@ -83,4 +83,22 @@ it('adds a learning path as ordered draft lessons', async () => {
   expect(institution).toHaveBeenCalledWith('/educator/sections/1/lessons', lessons[0]);
   expect(institution).toHaveBeenCalledWith('/educator/sections/1/lessons', lessons[1]);
   expect(onNotice).toHaveBeenCalledWith('2 draft lessons added in order. Review each one, then publish.');
+});
+
+it('generates a quiz draft from a readable class material', async () => {
+  const onCheckpoint = jest.fn();
+  institution.mockImplementation((path) => Promise.resolve(
+    path === '/educator/library' ? library
+      : path === '/sections/1' ? { materials: [{ id: 5, title: 'Photosynthesis notes', contexthub: true }, { id: 6, title: 'Zip pack', contexthub: false }] }
+        : path.endsWith('/generate') ? { checkpoint: { title: 'Photosynthesis check', concept: 'Photosynthesis', questions: [drafts.checkpoint.questions[1]] }, skipped: [] } : {}));
+  render(<ClassLibraryImport section="1" onCheckpoint={onCheckpoint} onLesson={jest.fn()} onNotice={jest.fn()} onError={jest.fn()} />);
+  fireEvent.click(screen.getByText(/Import from my library/));
+  const select = await screen.findByLabelText('Class material');
+  await waitFor(() => expect(select).toHaveTextContent('Photosynthesis notes'));
+  expect(select).not.toHaveTextContent('Zip pack');
+  fireEvent.change(select, { target: { value: '5' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Generate draft' }));
+  await waitFor(() => expect(institution).toHaveBeenCalledWith('/educator/sections/1/generate', { material_id: 5, kind: 'quiz' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Review checkpoint' }));
+  expect(onCheckpoint).toHaveBeenCalled();
 });

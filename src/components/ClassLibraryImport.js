@@ -43,6 +43,14 @@ const SOURCES = [
 export default function ClassLibraryImport({ section, onCheckpoint, onLesson, onNotice, onError, onSaved }) {
   const [library, setLibrary] = useState(null), [kind, setKind] = useState('question_set'), [item, setItem] = useState('');
   const [result, setResult] = useState(null), [busy, setBusy] = useState(false);
+  const [materials, setMaterials] = useState([]), [material, setMaterial] = useState(''), [genKind, setGenKind] = useState('quiz');
+  useEffect(() => { let live = true; setMaterial(''); institution(`/sections/${section}`).then(r => live && setMaterials((r.materials || []).filter(m => m.contexthub))).catch(() => live && setMaterials([])); return () => { live = false; }; }, [section]);
+  async function generate(e) {
+    e.preventDefault(); if (busy || !material) return;
+    setBusy(true); onError(''); setResult(null);
+    try { setResult(await institution(`/educator/sections/${section}/generate`, { material_id: Number(material), kind: genKind })); }
+    catch (err) { onError(err.message); } finally { setBusy(false); }
+  }
   useEffect(() => { let live = true; institution('/educator/library').then(r => live && setLibrary(r)).catch(e => live && onError(e.message)); return () => { live = false; }; }, []); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { setResult(null); }, [section]);
   const [, label, key, describe] = SOURCES.find(s => s[0] === kind);
@@ -72,7 +80,7 @@ export default function ClassLibraryImport({ section, onCheckpoint, onLesson, on
     } catch (err) { onError(err.message); } finally { setBusy(false); }
   }
   return <details className="b2b-detail b2b-library-import">
-    <summary>Import from my library</summary>
+    <summary>Import from my library or generate from class material</summary>
     <p>Bring your Question Bank sets, flashcards, notes, ContextHub documents, learning paths, Knowledge Maps, slide decks or Study Workspace files into this class. You get editable drafts; students see nothing until you review and publish.</p>
     {!library ? <p role="status">Loading your library…</p> : <form className="b2b-form" onSubmit={bring}>
       <div className="b2b-inline-fields">
@@ -81,6 +89,15 @@ export default function ClassLibraryImport({ section, onCheckpoint, onLesson, on
       </div>
       <button disabled={busy || !item} className="ci-action ci-action--primary">{busy ? 'Preparing drafts…' : 'Prepare drafts'}</button>
     </form>}
+    <form className="b2b-form b2b-generate" onSubmit={generate}>
+      <h4>Or generate from a class material</h4>
+      <p className="b2b-note">AI drafts study material using only the text of the file or link you choose. Check every fact and answer key before publishing.</p>
+      <div className="b2b-inline-fields">
+        <label>Class material<select required value={material} onChange={e => { setMaterial(e.target.value); setResult(null); }}><option value="">{materials.length ? 'Choose a material' : 'No readable materials in this class'}</option>{materials.map(m => <option key={m.id} value={m.id}>{m.title}</option>)}</select></label>
+        <label>Make<select value={genKind} onChange={e => { setGenKind(e.target.value); setResult(null); }}><option value="quiz">A quiz (checkpoint)</option><option value="notes">Study notes (lesson)</option><option value="flashcards">Flashcards (review lesson)</option><option value="path">A learning path (ordered lessons)</option></select></label>
+      </div>
+      <button disabled={busy || !material} className="ci-action ci-action--primary">{busy ? 'Generating…' : 'Generate draft'}</button>
+    </form>
     {result && <div className="b2b-import-result" role="region" aria-label="Import drafts">
       {result.checkpoint && <div className="b2b-row b2b-row-header"><div><strong>Checkpoint · {result.checkpoint.questions.length} questions</strong><small>{result.checkpoint.questions.filter(q => q.figure).length ? `${result.checkpoint.questions.filter(q => q.figure).length} with diagrams or images kept` : 'Answer keys matched to options'}</small></div><button type="button" className="ci-action" onClick={() => { onCheckpoint(result.checkpoint); setResult({ ...result, checkpoint: null }); }}>Review checkpoint</button></div>}
       {result.assignment && <div className="b2b-row b2b-row-header"><div><strong>Written assignment · {result.assignment.description.split('\n').filter(l => /^\d+\. /.test(l)).length} questions</strong><small>Model answers go into the private rubric</small></div><button type="button" disabled={busy} className="ci-action" onClick={saveWritten}>Save as draft assignment</button></div>}

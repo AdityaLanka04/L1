@@ -274,3 +274,4 @@
 .b2b-import-result { margin-top: 14px; }
 .b2b-import-result .b2b-row-header small { display: block; margin-top: 4px; color: var(--ci-muted); }
 .icp-lms { margin: 0 0 16px; } .icp-lms > p { margin: 10px 0; }
+.b2b-generate { margin-top: 18px; padding-top: 14px; border-top: 1px dashed var(--ci-line-soft); } .b2b-generate h4 { margin: 0; font-size: 13px; }

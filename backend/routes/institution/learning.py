@@ -359,3 +359,22 @@ def library_import(section_id: int, payload: LibraryImport, user=Depends(require
     from services import class_library_import
     _accessible_section(db, section_id, user)
     return class_library_import.build_drafts(db, user, payload.source_type, payload.source_id)
+
+
+class MaterialGeneration(BaseModel):
+    material_id: int
+    kind: str = Field(pattern='^(notes|flashcards|quiz|path)$')
+
+
+@router.post('/educator/sections/{section_id}/generate')
+def generate_from_material(section_id: int, payload: MaterialGeneration, user=Depends(require_account_role('educator')), db: Session = Depends(get_db)):
+    """Draft notes, flashcards, a quiz or a learning path from one of this class's materials. Nothing is saved."""
+    from services import class_material_generation
+    section = _accessible_section(db, section_id, user)
+    material = db.query(models.CourseMaterial).filter(
+        models.CourseMaterial.id == payload.material_id, models.CourseMaterial.course_id == section.course_id,
+        models.CourseMaterial.status == 'published',
+        (models.CourseMaterial.section_id.is_(None)) | (models.CourseMaterial.section_id == section.id)).first()
+    if not material: raise HTTPException(404, 'Material not found in this class.')
+    text = class_material_generation.material_text(db, user, section, material)
+    return class_material_generation.generate(payload.kind, material.title, text)
