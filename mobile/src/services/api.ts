@@ -3168,3 +3168,44 @@ export async function getAccountSession(): Promise<{ role: 'learner' | 'student'
   if (!response.ok) await readApiError(response, 'Could not open your workspace. Please try again.');
   return response.json();
 }
+
+// ── School (B2B classroom) ───────────────────────────────────────────
+export type SchoolRole = 'student' | 'educator' | 'learner';
+export type SchoolSession = { role: SchoolRole; user: { id: number; display_name: string; email?: string }; memberships: { id: number; role: 'owner' | 'educator' | 'student'; organization: { id: number; name: string } }[] };
+export type SchoolCourse = { section_id: number; section_name: string; organization_name: string; code: string; title: string; teacher: string; schedule?: string | null; room?: string | null; progress_percent: number; mastery_percent: number };
+export type SchoolAssignment = { id: number; title: string; description?: string | null; due_at?: string | null; points_possible: number; ai_policy: 'guided' | 'open' | 'restricted'; status: string; score?: number | null; course_code: string; section_id: number; estimated_minutes: number };
+export type SchoolTask = { type: string; id: number; section_id: number; title: string; reason: string; minutes: number; due_at?: string | null };
+export type SchoolMaterial = { id: number; title: string; material_type: string; source_url?: string | null; original_filename?: string | null; contexthub?: boolean; created_at: string };
+export type SchoolPerson = { id: number; display_name: string; teaching_role?: string };
+export type SchoolSection = { id: number; name: string; course_code: string; course_title: string; instructor?: SchoolPerson | null; teachers?: SchoolPerson[]; materials: SchoolMaterial[] };
+export type SchoolMessage = { id: number; section_id: number; subject: string; body: string; created_at: string; is_mine: boolean; sender: SchoolPerson; recipient: SchoolPerson; read_at?: string | null };
+export type ClassHealth = { section_id: number; section_name: string; organization_name: string; course_code: string; course_title: string; students: number; average_mastery: number; on_track_percent: number };
+export type ReviewItem = { assignment_id: number; title: string; course_code: string; submitted: number; total_students: number; needs_review: number; due_at?: string | null };
+export type ClassLMS = { school_connected: boolean; base_url: string | null; link: null | { course_id: string; course_name?: string | null; course_url?: string | null; last_synced_at?: string | null; last_result?: { assignments: number; grades: number; students_matched: number; unmatched: string[] } | null } };
+export type SchoolDetail = { id: number; name: string; license: { plan: string; seat_limit: number; active: number; reserved: number; expires_at: string | null }; members: { id: number; role: string; status: string; user: SchoolPerson & { email?: string } }[]; sections: { id: number; status: string }[]; invitations: { id: number; email: string; role: string; status: string }[]; email_delivery?: boolean };
+
+async function school<T>(path: string, init: { method?: string; body?: unknown } = {}): Promise<T> {
+  const headers = await authHeaders();
+  const res = await fetch(`${API_URL}/institution${path}`, {
+    method: init.method || (init.body === undefined ? 'GET' : 'POST'),
+    headers: { ...headers, ...(init.body === undefined ? {} : { 'Content-Type': 'application/json' }) },
+    body: init.body === undefined ? undefined : JSON.stringify(init.body),
+  });
+  if (!res.ok) await readApiError(res, 'School request failed');
+  return res.json();
+}
+
+export const getSchoolSession = () => school<SchoolSession>('/session');
+export const getStudentSchoolDashboard = () => school<{ courses: SchoolCourse[]; assignments: SchoolAssignment[]; summary: { average_mastery: number; upcoming_assignments: number; completed_assignments: number } }>('/student/dashboard');
+export const getStudentPlan = () => school<{ tasks: SchoolTask[] }>('/student/plan');
+export const getSchoolSection = (sectionId: number) => school<SchoolSection>(`/sections/${sectionId}`);
+export const saveMaterialToContextHub = (sectionId: number, materialId: number) => school<{ doc_id: string; filename: string }>(`/sections/${sectionId}/materials/${materialId}/contexthub`, { body: {} });
+export const getSchoolMessages = (sectionId?: number) => school<{ messages: SchoolMessage[] }>(`/messages${sectionId ? `?section_id=${sectionId}` : ''}`);
+export const sendSchoolMessage = (body: { section_id: number; recipient_id: number; subject: string; body: string }) => school<{ id: number }>('/messages', { body });
+export const getEducatorSchoolDashboard = () => school<{ class_health: ClassHealth[]; review_workload: ReviewItem[]; summary: { active_students: number; submissions_to_review: number; average_mastery: number } }>('/educator/dashboard');
+export const getClassLMS = (sectionId: number) => school<ClassLMS>(`/educator/sections/${sectionId}/lms`);
+export const syncClassGrades = (sectionId: number) => school<ClassLMS>(`/educator/sections/${sectionId}/lms/sync`, { body: {} });
+export const getOwnedSchools = () => school<{ id: number; name: string; role: string }[]>('/companies');
+export const getSchoolDetail = (orgId: number) => school<SchoolDetail>(`/companies/${orgId}`);
+export const inviteToSchool = (orgId: number, email: string, role: 'student' | 'educator') =>
+  school<{ invitations: { email: string; path: string; delivery?: string }[]; emailed?: number }>(`/companies/${orgId}/invitations`, { body: { entries: [{ email, role }], send_email: true } });

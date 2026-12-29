@@ -6,7 +6,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import MaskedView from '@react-native-masked-view/masked-view';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { AuthUser } from '../services/auth';
-import { getFlashcardStatistics } from '../services/api';
+import { getFlashcardStatistics, getSchoolSession } from '../services/api';
 import TileGleam from '../components/TileGleam';
 import CircleBackground from '../components/CircleBackground';
 import NeumorphicTexture, { cbTileCardGradient } from '../components/NeumorphicTexture';
@@ -14,7 +14,7 @@ import { useAppTheme } from '../contexts/ThemeContext';
 import { rgbaFromHex } from '../utils/theme';
 import { useResponsiveLayout } from '../hooks/useResponsiveLayout';
 
-type ExploreTarget = 'flashcards' | 'notes' | 'aimedia' | 'questionBank' | 'knowledgeHub' | 'slideExplorer' | 'canvasHub' | 'xpAnalytics' | 'weaknessPractice' | 'learningPaths' | 'calendar' | 'activityTimeline';
+type ExploreTarget = 'flashcards' | 'notes' | 'aimedia' | 'questionBank' | 'knowledgeHub' | 'slideExplorer' | 'canvasHub' | 'xpAnalytics' | 'weaknessPractice' | 'learningPaths' | 'calendar' | 'activityTimeline' | 'school';
 type Props = { user: AuthUser; onNavigate?: (screen: ExploreTarget) => void; onNavigateToAI?: () => void };
 
 function BentoMini({
@@ -93,8 +93,12 @@ export default function MoreScreen({ user, onNavigate, onNavigateToAI }: Props) 
   const [fontsLoaded] = useFonts({ Inter_900Black, Inter_400Regular, Inter_600SemiBold, Inter_700Bold });
   const [fcStats, setFcStats] = useState<any>(null);
 
+  const [inSchool, setInSchool] = useState(false);
+
   useEffect(() => {
     getFlashcardStatistics(user.username).then(setFcStats).catch(() => {});
+    // Show the School tile only to students, teachers and school owners.
+    getSchoolSession().then(session => setInSchool(session.role !== 'learner' || session.memberships.length > 0)).catch(() => setInSchool(false));
   }, [user.username]);
 
   if (!fontsLoaded) return null;
@@ -187,6 +191,11 @@ export default function MoreScreen({ user, onNavigate, onNavigateToAI }: Props) 
           <BentoMini index="11" title="calendar" styles={s} theme={selectedTheme} onPress={() => onNavigate?.('calendar')} />
           <BentoMini index="12" title="timeline" styles={s} theme={selectedTheme} onPress={() => onNavigate?.('activityTimeline')} />
         </View>
+        {inSchool ? (
+          <View style={s.bentoRow}>
+            <BentoMini index="13" title="school" styles={s} theme={selectedTheme} onPress={() => onNavigate?.('school')} />
+          </View>
+        ) : null}
       </ScrollView>
     </SafeAreaView>
   );

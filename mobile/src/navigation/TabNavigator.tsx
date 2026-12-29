@@ -38,6 +38,7 @@ import LeaderboardScreen from '../screens/social/LeaderboardScreen';
 import RLInsightsScreen from '../screens/RLInsightsScreen';
 import AchievementsScreen from '../screens/AchievementsScreen';
 import NotificationsScreen from '../screens/NotificationsScreen';
+import SchoolScreen from '../screens/SchoolScreen';
 import HapticTouchable from '../components/HapticTouchable';
 import ScreenErrorBoundary from '../components/ScreenErrorBoundary';
 import { useAppTheme } from '../contexts/ThemeContext';
@@ -69,6 +70,7 @@ type RootStackParamList = {
   RLInsights: undefined;
   Achievements: undefined;
   Notifications: undefined;
+  School: undefined;
   Calendar: undefined;
   ActivityTimeline: undefined;
 };
@@ -84,7 +86,7 @@ const TABS: { label: string; icon: IoniconsName; activeIcon: IoniconsName }[] = 
 type Props = { user: AuthUser; onLogout: () => void; onUserUpdate?: (patch: Partial<AuthUser>) => void; onRetakeQuiz?: () => void };
 const Stack = createNativeStackNavigator<RootStackParamList>();
 
-type AppTarget = 'flashcards' | 'notes' | 'aimedia' | 'settings' | 'questionBank' | 'knowledgeMaps' | 'knowledgeHub' | 'slideExplorer' | 'canvasHub' | 'xpAnalytics' | 'weaknessPractice' | 'topicsHub' | 'learningPaths' | 'leaderboard' | 'rlInsights' | 'achievements' | 'notifications' | 'calendar' | 'activityTimeline';
+type AppTarget = 'flashcards' | 'notes' | 'aimedia' | 'settings' | 'questionBank' | 'knowledgeMaps' | 'knowledgeHub' | 'slideExplorer' | 'canvasHub' | 'xpAnalytics' | 'weaknessPractice' | 'topicsHub' | 'learningPaths' | 'leaderboard' | 'rlInsights' | 'achievements' | 'notifications' | 'calendar' | 'activityTimeline' | 'school';
 
 function MainTabs({ user, onLogout, onUserUpdate, onRetakeQuiz, onNavigate, requestedTab, tabRequestKey, chatPrompt }: Props & {
   onNavigate: (screen: AppTarget) => void;
@@ -308,6 +310,7 @@ export default function TabNavigator({ user, onLogout, onUserUpdate, onRetakeQui
                   if (screen === 'notifications') navigation.navigate('Notifications');
                   if (screen === 'calendar') navigation.navigate('Calendar');
                   if (screen === 'activityTimeline') navigation.navigate('ActivityTimeline');
+                  if (screen === 'school') navigation.navigate('School');
                 }}
               />
             )}
@@ -413,6 +416,11 @@ export default function TabNavigator({ user, onLogout, onUserUpdate, onRetakeQui
           <Stack.Screen name="Achievements">
             {({ navigation }) => (
               <ScreenErrorBoundary label="Achievements"><AchievementsScreen user={user} onBack={() => navigation.goBack()} /></ScreenErrorBoundary>
+            )}
+          </Stack.Screen>
+          <Stack.Screen name="School">
+            {({ navigation }) => (
+              <ScreenErrorBoundary label="School"><SchoolScreen user={user} onBack={() => navigation.goBack()} onOpenContextHub={() => navigation.navigate('KnowledgeHub', { initialTab: 'library' })} /></ScreenErrorBoundary>
             )}
           </Stack.Screen>
           <Stack.Screen name="Notifications">
