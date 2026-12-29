@@ -105,6 +105,7 @@ const LearningPathDetail = lazyRoute(() => import('./pages/LearningPathDetail'))
 const AdminAnalytics = lazyRoute(() => import('./pages/AdminAnalytics'));
 const AdminApiUsage = lazyRoute(() => import('./pages/AdminApiUsage'));
 const AdminRateLimits = lazyRoute(() => import('./pages/AdminRateLimits'));
+const AdminSchools = lazyRoute(() => import('./pages/AdminSchools'));
 const CanvasHub = lazyRoute(() => import('./pages/CanvasHub'));
 const Vault = lazyRoute(() => import('./pages/ContextHubWorkspace'));
 const ContextFileAnalysis = lazyRoute(() => import('./pages/ContextFileAnalysis'));
@@ -414,6 +415,7 @@ function App() {
                   <Route path="/admin/analytics" element={<ProtectedRoute><AdminAnalytics /></ProtectedRoute>} />
                   <Route path="/admin/api-usage" element={<ProtectedRoute><AdminApiUsage /></ProtectedRoute>} />
                   <Route path="/admin/rate-limits" element={<ProtectedRoute><AdminRateLimits /></ProtectedRoute>} />
+                  <Route path="/admin/schools" element={<ProtectedRoute><AdminSchools /></ProtectedRoute>} />
                   <Route path="/admin/api_usage" element={<Navigate to="/admin/api-usage" replace />} />
                   <Route path="/api-usage" element={<Navigate to="/admin/api-usage" replace />} />
                   <Route path="/api_usage" element={<Navigate to="/admin/api-usage" replace />} />

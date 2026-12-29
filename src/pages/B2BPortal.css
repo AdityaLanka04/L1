@@ -218,3 +218,32 @@
 #root .b2b-root .b2b-panel h3.b2b-domain::first-letter { text-transform: none; }
 .b2b-panel h3.b2b-domain { text-transform: none; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 14px; letter-spacing: 0; }
 .b2b-form .b2b-inline-fields > label { align-content: start; }
+
+/* Cerbyl operator: school directory */
+.b2b-root .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.ops-search { margin-bottom: 4px; }
+.ops-search label { flex: 1 1 260px; }
+.ops-search .ci-action { display: inline-flex; align-items: center; gap: 6px; }
+.ops-table td { font-size: 13px; }
+.ops-table td small { color: var(--ci-muted); margin-top: 4px; }
+.ops-table td strong { color: var(--ci-text); }
+.ops-table td:last-child { text-align: right; }
+.ops-table tr.is-selected td { background: color-mix(in srgb, var(--ci-accent) 7%, transparent); }
+.ops-owner { display: block; }
+.ops-owner + .ops-owner { margin-top: 8px; }
+.ops-warn { color: #f0a36b; font-weight: 700; }
+.ops-state { margin-bottom: 4px; }
+.ops-state--active { border-color: color-mix(in srgb, #7fcf9a 45%, transparent); color: #9fe0b4; }
+.ops-state--expiring, .ops-state--full { border-color: color-mix(in srgb, var(--ci-accent) 55%, transparent); color: var(--ci-accent); }
+.ops-state--expired, .ops-state--suspended, .ops-state--unconfigured { border-color: color-mix(in srgb, #f08a7a 50%, transparent); color: #f3a093; }
+.ops-detail h3 { margin: 26px 0 10px; }
+.ops-detail .b2b-panel-head small { display: block; margin-top: 4px; }
+.ops-detail .b2b-form label small { color: var(--ci-muted); font-weight: 500; }
+@media (max-width: 720px) {
+  .ops-table table, .ops-table tbody, .ops-table tr, .ops-table td { display: block; width: 100%; }
+  .ops-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .ops-table tr { padding: 14px 0; border-bottom: 1px solid var(--ci-line-soft); }
+  .ops-table td { padding: 6px 0; border: 0; }
+  .ops-table td[data-label]::before { content: attr(data-label); display: block; color: var(--ci-accent); font-size: 11px; font-weight: 700; margin-bottom: 2px; }
+  .ops-table td:last-child { text-align: left; padding-top: 10px; }
+}

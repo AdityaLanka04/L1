@@ -279,7 +279,9 @@ def active_sso_for_domain(db, domain: str):
     if not row:
         return None
     config = db.get(models.OrganizationSSO, row.organization_id)
-    return config if config and config.status == 'active' else None
+    org = db.get(models.Organization, row.organization_id)
+    # A suspended school cannot sign anyone in, and does not block their other sign-in routes.
+    return config if config and config.status == 'active' and org and org.status == 'active' else None
 
 
 def password_login_block_reason(db, user) -> str | None:

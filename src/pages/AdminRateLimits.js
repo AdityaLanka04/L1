@@ -282,6 +282,7 @@ const AdminRateLimits = () => {
           </button>
           <a className="arl-btn-ghost" href="/admin/analytics">Analytics</a>
           <a className="arl-btn-ghost" href="/admin/api-usage">API Keys</a>
+          <a className="arl-btn-ghost" href="/admin/schools">Schools</a>
         </div>
       </header>
 
