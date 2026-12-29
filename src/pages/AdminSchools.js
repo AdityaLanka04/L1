@@ -53,6 +53,8 @@ function SchoolPanel({ school, busy, act, onClose }) {
       <button disabled={busy} className="ci-action ci-action--primary">Save licence</button>
     </form>
 
+    {school.payments?.length > 0 && <details className="b2b-detail"><summary>Online payments ({school.payments.length})</summary><ul className="b2b-people">{school.payments.map(p => <li key={p.id}><span className="b2b-person"><strong>{(p.amount_minor / 100).toLocaleString(undefined, { minimumFractionDigits: 2 })} {p.currency.toUpperCase()} · {p.seats} seats, {p.months} months</strong><small>Paid {day(p.paid_at)} · licence to {day(p.license_expires_at)}</small></span></li>)}</ul></details>}
+
     <h3>Owner</h3>
     <ul className="b2b-people">{school.owners.map(o => <li key={o.membership_id}><span className="b2b-person"><strong>{o.name}</strong><small>{o.email}</small></span><span className="b2b-badge">Owner</span></li>)}</ul>
     {!school.owners.length && <p className="b2b-empty">This school has no active owner. Appoint one so someone can manage it.</p>}

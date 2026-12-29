@@ -100,6 +100,8 @@ def school_detail(org_id: int, _=Depends(require_platform_admin), db: Session = 
     row["staff"] = [{"membership_id": m.id, "role": m.role, "status": m.status, "name": _user_summary(m.user)["display_name"], "email": m.user.email} for m in members]
     log = db.query(models.OrganizationAudit).filter_by(organization_id=org_id).order_by(models.OrganizationAudit.id.desc()).limit(25).all()
     row["activity"] = [{"id": a.id, "action": a.action, "detail": a.detail, "created_at": a.created_at} for a in log]
+    from services.school_billing import payment_row
+    row["payments"] = [payment_row(p) for p in db.query(models.OrganizationPayment).filter_by(organization_id=org_id, status="paid").order_by(models.OrganizationPayment.id.desc()).limit(20)]
     return row
 
 

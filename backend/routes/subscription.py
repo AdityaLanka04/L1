@@ -420,6 +420,10 @@ async def stripe_subscription_webhook(
             raise HTTPException(status_code=400, detail="Invalid event ID")
         if db.get(models.BillingEvent, event_id):
             return {"received": True, "handled": True, "duplicate": True}
+        from services import school_billing
+        school_handled = school_billing.handle_webhook_event(db, event)
+        if school_handled is not None:
+            return {"received": True, "handled": school_handled}
         handled = False
         supported = {"checkout.session.completed", "customer.subscription.created", "customer.subscription.updated",
                      "customer.subscription.deleted", "invoice.payment_succeeded", "invoice.payment_failed"}

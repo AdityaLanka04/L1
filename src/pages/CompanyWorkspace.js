@@ -5,10 +5,11 @@ import InstitutionPortalShell from '../components/InstitutionPortalShell';
 import { institution, downloadInstitution, parseRoster } from '../services/institutionService';
 import { clearAccountSession } from '../utils/institutionSession';
 import SchoolSignInSettings from '../components/SchoolSignInSettings';
+import SchoolBilling from '../components/SchoolBilling';
 
 export default function CompanyWorkspace() {
   const [companies, setCompanies] = useState([]), [org, setOrg] = useState(''), [data, setData] = useState(null);
-  const [tab, setTab] = useState('Overview'), [error, setError] = useState(''), [busy, setBusy] = useState(false), [loading, setLoading] = useState(true), [notice, setNotice] = useState('');
+  const [tab, setTab] = useState(() => new URLSearchParams(window.location.search).get('billing') ? 'Billing' : 'Overview'), [error, setError] = useState(''), [busy, setBusy] = useState(false), [loading, setLoading] = useState(true), [notice, setNotice] = useState('');
   const [name, setName] = useState(''), [kind, setKind] = useState('coaching');
   const [cohort, setCohort] = useState({ code: '', title: '', name: '', instructor_id: '', schedule: '', room: '', group_id: '' });
   const [email, setEmail] = useState(''), [inviteRole, setInviteRole] = useState('student'), [section, setSection] = useState(''), [roster, setRoster] = useState([]), [links, setLinks] = useState([]);
@@ -62,7 +63,7 @@ export default function CompanyWorkspace() {
     {loading && <p role="status">Loading your workspaces…</p>}
     {owners.length > 1 && <label className="b2b-field b2b-field--compact">Company<select disabled={busy} value={org} onChange={e => setOrg(e.target.value)}>{owners.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label>}
     {!loading && !owners.length && <section className="b2b-panel"><div className="ci-tile-texture" aria-hidden="true"/><h2>Start with one cohort</h2><p>Create a company workspace, then add an instructor and invite your students. A new pilot has 25 seats for 30 days; it does not include a personal AI subscription.</p></section>}
-    {data && <><nav className="b2b-tabs" aria-label="Company sections">{['Overview','Groups','Cohorts','People','Invitations','Sign-in','Activity'].map(t => <button className="ci-action" key={t} aria-pressed={tab === t} onClick={() => setTab(t)}>{t}</button>)}</nav>
+    {data && <><nav className="b2b-tabs" aria-label="Company sections">{['Overview','Groups','Cohorts','People','Invitations','Billing','Sign-in','Activity'].map(t => <button className="ci-action" key={t} aria-pressed={tab === t} onClick={() => setTab(t)}>{t}</button>)}</nav>
       {tab === 'Overview' && <>
         <section className="b2b-panel"><div className="ci-tile-texture" aria-hidden="true"/>
           <div className="b2b-panel-head"><h2>Seats & licence</h2><span className="b2b-badge">{plan} licence{expires ? ` · Ends ${expires}` : ''}</span></div>
@@ -72,7 +73,7 @@ export default function CompanyWorkspace() {
             <div><dt>Seats available</dt><dd>{seatsLeft}<small> of {data.license.seat_limit}</small></dd></div>
             <div><dt>Active cohorts</dt><dd>{data.sections.filter(s => s.status === 'active').length}</dd></div>
           </dl>
-          <p className="b2b-note">For more seats or a renewal, contact your Cerbyl operator. Personal AI usage is billed separately.</p>
+          <p className="b2b-note">Need more seats or a renewal? <button type="button" className="b2b-link" onClick={() => setTab('Billing')}>Open Billing</button>. Personal AI usage is billed separately.</p>
         </section>
         <section className="b2b-panel"><div className="ci-tile-texture" aria-hidden="true"/>
           <div className="b2b-panel-head"><h2>Getting started</h2></div>
@@ -127,6 +128,7 @@ export default function CompanyWorkspace() {
         <button disabled={busy} className="ci-action ci-action--primary">{busy?'Creating…':(data.email_delivery&&sendEmail?`Send invitations for ${data.name}`:`Create invitations for ${data.name}`)}</button></form>
         {links.map(l=><div className="b2b-row" key={l.email}><div className="b2b-row-header"><strong>{l.email}</strong>{deliveryPill(l)}</div>{l.delivery==='failed'&&<p className="b2b-note">{l.email_error} Share the link below instead.</p>}{l.delivery!=='sent'&&<><p className="b2b-source">{window.location.origin+l.path}</p><button className="ci-action" onClick={async()=>{try{await navigator.clipboard.writeText(window.location.origin+l.path);setNotice('Invitation link copied.');}catch{setError('Copy the visible invitation link manually.');}}}>Copy invitation</button></>}</div>)}
         <h3>Invitation history</h3>{!data.invitations.length&&<p className="b2b-empty">No invitations yet.</p>}{data.invitations.map(i=><div className="b2b-row b2b-row-header" key={i.id}><div>{i.email}<small> · {roleLabel[i.role]||i.role} · {i.status}{i.status==='pending'&&i.delivery==='sent'&&i.delivered_at?` · emailed ${new Date(i.delivered_at+'Z').toLocaleDateString(undefined,{day:'numeric',month:'short'})}`:''}{i.status==='pending'&&i.delivery==='failed'?' · email failed':''}</small></div>{['pending','expired'].includes(i.status)&&<div className="b2b-actions-inline"><button disabled={busy} className="ci-action" onClick={()=>act(async()=>{const r=await institution(`/companies/${org}/invitations/${i.id}/resend`,{});if(r.delivery!=='sent')setLinks([r]);},data.email_delivery?`A new link was sent to ${i.email}. The earlier link no longer works.`:`A new link for ${i.email} is ready to copy above. The earlier link no longer works.`)}>{data.email_delivery?'Resend':'New link'}</button>{i.status==='pending'&&<button disabled={busy} className="ci-action" onClick={()=>act(()=>institution(`/companies/${org}/invitations/${i.id}`,{},'DELETE'),'Invitation revoked.')}>Revoke</button>}</div>}</div>)}</section>}
+      {tab==='Billing'&&<SchoolBilling key={org} org={org} license={data.license} onNotice={setNotice} onError={setError} onPaid={loadOrg}/>}
       {tab==='Sign-in'&&<SchoolSignInSettings key={org} org={org} onNotice={setNotice} onError={setError}/>}
       {tab==='Activity'&&<section className="b2b-panel"><div className="ci-tile-texture" aria-hidden="true"/><div className="b2b-panel-head"><h2>Company activity</h2>{activityKinds.length>1&&<label className="b2b-field b2b-field--inline">Show<select value={activityFilter} onChange={e=>setActivityFilter(e.target.value)}><option value="">All changes</option>{activityKinds.map(k=><option key={k} value={k}>{actionLabel(k)}</option>)}</select></label>}</div><p className="b2b-note">Every change to membership, cohorts, groups, invitations and ownership is recorded here with who made it.</p>
         <div className="b2b-list">{data.audit.filter(a=>!activityFilter||a.action.split('_')[0]===activityFilter).map(a=><article className="b2b-row" key={a.id}><div className="b2b-row-header"><h3>{actionLabel(a.action)}</h3><small>{new Date(a.created_at+'Z').toLocaleString('en-GB',{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'})}</small></div><p>{a.detail}</p>{a.actor&&<small>By {a.actor}</small>}</article>)}</div>{!data.audit.length&&<p className="b2b-empty">No activity recorded yet.</p>}</section>}

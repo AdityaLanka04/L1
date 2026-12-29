@@ -256,3 +256,12 @@
 .b2b-next .icp-hub-error { flex-basis: 100%; margin: 0; }
 .b2b-next:has(.icp-hub-error) { flex-wrap: wrap; }
 @media (max-width: 720px) { .icp-material-actions { justify-content: flex-start; } }
+.b2b-term { border: 0; margin: 0; padding: 0; display: grid; gap: 10px; align-content: start; }
+.b2b-term legend { padding: 0; margin-bottom: 8px; font-size: 12px; font-weight: 700; color: var(--ci-text); }
+.b2b-quote { margin: 4px 0 0; }
+.b2b-quote > div { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding: 14px 16px; border: 1px solid var(--ci-line-soft); border-radius: 12px; max-width: 520px; }
+.b2b-quote dt { color: var(--ci-muted); font-size: 13px; }
+.b2b-quote dd { margin: 0; color: var(--ci-text); font-size: 24px; font-weight: 800; font-variant-numeric: tabular-nums; }
+#root .b2b-root .ci-action.b2b-pay { display: inline-flex; align-items: center; gap: 8px; justify-self: start; }
+#root .b2b-root .ci-action.b2b-pay svg { display: inline-block; }
+.b2b-note button.b2b-link { padding: 0; border: 0; background: none; color: var(--ci-accent); font: inherit; font-weight: 700; cursor: pointer; text-decoration: underline; }

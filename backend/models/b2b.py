@@ -74,6 +74,24 @@ class GroupTeacher(Base):
     created_at = Column(DateTime, nullable=False, default=utc_now)
 
 
+class OrganizationPayment(Base):
+    """One online licence purchase. The licence changes only after Stripe confirms payment."""
+    __tablename__ = 'organization_payments'
+    id = Column(Integer, primary_key=True)
+    organization_id = Column(Integer, ForeignKey('organizations.id', ondelete='CASCADE'), nullable=False, index=True)
+    created_by = Column(Integer, ForeignKey('users.id', ondelete='SET NULL'))
+    seats = Column(Integer, nullable=False)
+    months = Column(Integer, nullable=False)
+    amount_minor = Column(Integer, nullable=False)
+    currency = Column(String(3), nullable=False)
+    status = Column(String(20), nullable=False, default='pending')  # pending, paid, expired
+    stripe_session_id = Column(String(255), unique=True)
+    stripe_payment_intent = Column(String(255))
+    license_expires_at = Column(DateTime)
+    created_at = Column(DateTime, nullable=False, default=utc_now)
+    paid_at = Column(DateTime)
+
+
 class OrganizationDomain(Base):
     """An email domain a school has claimed. SSO and directory sync only trust verified domains."""
     __tablename__ = 'organization_domains'

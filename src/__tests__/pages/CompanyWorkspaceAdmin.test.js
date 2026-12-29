@@ -208,3 +208,52 @@ describe('class and group teachers', () => {
     await waitFor(() => expect(calls).toContainEqual(['/companies/1/groups/5/teachers/1', {}, 'DELETE']));
   });
 });
+
+describe('online billing', () => {
+  const billing = (over = {}) => ({ enabled: true, seat_price_minor: 120000, currency: 'inr', min_seats: 10, terms: [6, 12], payments: [
+    { id: 2, seats: 40, months: 12, amount_minor: 4800000, currency: 'inr', status: 'paid', created_at: '2026-12-01T10:00:00', paid_at: '2026-12-01T10:05:00', license_expires_at: '2027-12-01T00:00:00' }], ...over });
+  const mountBilling = (info = billing(), extra = () => undefined) => {
+    calls = [];
+    institution.mockImplementation((path, body, method) => {
+      calls.push([path, body, method]);
+      const custom = extra(path, body); if (custom) return custom;
+      if (path === '/companies') return Promise.resolve([{ id: 1, name: 'Example School', role: 'owner' }]);
+      if (path === '/companies/1' && body === undefined) return Promise.resolve(school());
+      if (path === '/companies/1/billing') return Promise.resolve(info);
+      if (path.endsWith('/checkout')) return Promise.resolve({ checkout_url: 'https://checkout.stripe.test/cs_1' });
+      return Promise.resolve({});
+    });
+    render(<MemoryRouter><CompanyWorkspace /></MemoryRouter>);
+  };
+  let assign;
+  beforeEach(() => { assign = jest.fn(); delete window.location; window.location = { assign, search: '', pathname: '/company', origin: 'http://localhost' }; window.history.replaceState = jest.fn(); });
+
+  it('prices seats on the page and sends the owner to Stripe', async () => {
+    mountBilling(); await tab('Billing');
+    const seats = await screen.findByLabelText(/^Seats/);
+    expect(seats).toHaveValue(40);  // the current seat limit
+    expect(seats).toHaveAttribute('min', '10');
+    fireEvent.change(seats, { target: { value: '30' } });
+    fireEvent.click(screen.getByLabelText(/^6 months/));
+    expect(screen.getByText(/30 seats ×/)).toBeInTheDocument();
+    expect(screen.getByText(/18,000/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /Pay securely with Stripe/ }));
+    await waitFor(() => expect(calls).toContainEqual(['/companies/1/billing/checkout', { seats: 30, months: 6 }, undefined]));
+    await waitFor(() => expect(assign).toHaveBeenCalledWith('https://checkout.stripe.test/cs_1'));
+    expect(screen.getByText(/40 seats, 12 months/)).toBeInTheDocument();
+  });
+
+  it('confirms the payment when returning from Stripe', async () => {
+    window.location.search = '?billing=success&session_id=cs_1';
+    mountBilling(billing(), (path) => path.endsWith('/sync') ? Promise.resolve({ status: 'paid', seats: 60, license_expires_at: '2027-12-31T00:00:00' }) : undefined);
+    await waitFor(() => expect(calls).toContainEqual(['/companies/1/billing/sync', { session_id: 'cs_1' }, undefined]));
+    expect(await screen.findByRole('status')).toHaveTextContent('Payment received. Your licence now has 60 seats');
+    expect(window.history.replaceState).toHaveBeenCalledWith(null, '', '/company');
+  });
+
+  it('explains invoicing when online payment is off', async () => {
+    mountBilling(billing({ enabled: false, payments: [] })); await tab('Billing');
+    expect(await screen.findByText(/Contact your Cerbyl operator for an invoice/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Pay securely/ })).not.toBeInTheDocument();
+  });
+});

@@ -4,7 +4,7 @@ import hashlib
 import io
 import secrets
 from datetime import date, datetime, timedelta, timezone
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import Response
 from pydantic import BaseModel, Field, EmailStr, ConfigDict
 from sqlalchemy import func
@@ -571,3 +571,39 @@ def remove_group_teacher(org_id: int, group_id: int, teacher_id: int, user=Depen
     audit(db, org_id, user, 'group_teacher_removed', f'{display(db, teacher_id)} ← {group.name}')
     db.commit()
     return {'status': 'removed'}
+
+
+class LicencePurchase(BaseModel):
+    seats: int = Field(ge=1, le=100000)
+    months: int = Field(ge=1, le=24)
+
+
+class CheckoutSync(BaseModel):
+    session_id: str = Field(min_length=3, max_length=255)
+
+
+@router.get('/companies/{org_id}/billing')
+def billing(org_id: int, user=Depends(get_current_user), db: Session = Depends(get_db)):
+    from services import school_billing
+    member(db, org_id, user, owner=True)
+    payments = db.query(models.OrganizationPayment).filter_by(organization_id=org_id).order_by(models.OrganizationPayment.id.desc()).limit(50).all()
+    return {**school_billing.settings(), 'payments': [school_billing.payment_row(p) for p in payments if p.status != 'pending' or p.created_at > now() - timedelta(days=1)]}
+
+
+@router.post('/companies/{org_id}/billing/checkout')
+def billing_checkout(org_id: int, payload: LicencePurchase, request: Request, user=Depends(get_current_user), db: Session = Depends(get_db)):
+    """Start a Stripe Checkout for seats and a licence term. Nothing changes until Stripe confirms payment."""
+    from routes.subscription import _checkout_app_base
+    from services import school_billing
+    membership = member(db, org_id, user, owner=True)
+    return school_billing.create_checkout(db, membership.organization, user, payload.seats, payload.months, _checkout_app_base(request))
+
+
+@router.post('/companies/{org_id}/billing/sync')
+def billing_sync(org_id: int, payload: CheckoutSync, user=Depends(get_current_user), db: Session = Depends(get_db)):
+    """Called from the Checkout success page so the licence updates even if the webhook is late."""
+    from services import school_billing
+    member(db, org_id, user, owner=True)
+    payment = school_billing.apply_session(db, payload.session_id, org_id=org_id)
+    if not payment: raise HTTPException(404, 'Payment not found for this school.')
+    return school_billing.payment_row(payment)
