@@ -141,3 +141,28 @@ def test_personal_import_accepts_pptx_and_web_pages(hub):
     r = c.post('/api/context/upload', files={'file': ('lecture.pptx', deck_bytes(), 'application/vnd.openxmlformats-officedocument.presentationml.presentation')})
     assert r.status_code == 200, r.text
     assert r.json()['chunk_count'] >= 1
+
+
+def test_course_tutor_syncs_class_sources_into_a_class_folder_once(hub):
+    (db, users, c, login, org, sid, token), storage, indexed, pages = hub
+    upload(c, login, sid, 'week3.pptx', deck_bytes(), 'Week 3: Newton')
+    upload(c, login, sid, 'notes.txt', b'Momentum is mass times velocity and is conserved in closed systems. ' * 4, 'Momentum notes')
+    upload(c, login, sid, 'pack.zip', b'PK', 'Zip pack')  # unreadable, never imported
+    login(1)
+    c.post(f'/api/institution/educator/sections/{sid}/materials', json={'title': 'Photosynthesis reading', 'material_type': 'link', 'source_url': 'https://bio.example/photo'})
+    pages['https://bio.example/photo'] = (ARTICLE, 'text/html', '')
+    c.post(f'/api/institution/educator/sections/{sid}/materials', json={'title': 'Broken link', 'material_type': 'link', 'source_url': 'https://gone.example/x'})
+    login(2)
+    r = c.post(f'/api/institution/sections/{sid}/class-sources'); assert r.status_code == 200, r.text
+    out = r.json()
+    assert out['added'] == 3 and len(out['doc_ids']) == 3 and out['folder_name'] == 'Class · MATH101 · September'
+    assert [s['title'] for s in out['skipped']] == ['Broken link']
+    docs = db.query(models.ContextDocument).filter_by(user_id=users[2].id).all()
+    assert {d.folder_id for d in docs} == {out['folder_id']} and len(docs) == 3
+    # Opening Course Tutor again reuses the copies, including one the student saved by hand.
+    again = c.post(f'/api/institution/sections/{sid}/class-sources').json()
+    assert again['added'] == 0 and sorted(again['doc_ids']) == sorted(out['doc_ids'])
+    assert db.query(models.ContextDocument).filter_by(user_id=users[2].id).count() == 3
+    assert db.query(models.ContextFolder).filter_by(user_id=users[2].id).count() == 1
+    login(3)
+    assert c.post(f'/api/institution/sections/{sid}/class-sources').status_code in {403, 404}

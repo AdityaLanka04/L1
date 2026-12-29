@@ -2787,6 +2787,14 @@ const AIChat = ({ sharedMode = false }) => {
     }
   }, [location.key, location.state?.initialMessage, location.state?.contextDocIds, userName]);
 
+  // Course Tutor hands over class sources without a first message: attach them to this chat.
+  useEffect(() => {
+    const ids = Array.isArray(location.state?.contextDocIds) ? location.state.contextDocIds.map(String).map((v) => v.trim()).filter(Boolean) : [];
+    if (!ids.length || location.state?.initialMessage) return;
+    try { localStorage.setItem(chatContextSelectionKey(chatId || null), JSON.stringify([...new Set(ids)])); } catch { /* storage unavailable */ }
+    setContextSelectionRevision((value) => value + 1);
+  }, [location.key]); // eslint-disable-line react-hooks/exhaustive-deps
+
   useEffect(() => {
     const numericChatId = parseNumericChatRouteId(chatId);
 
@@ -3334,7 +3342,7 @@ const AIChat = ({ sharedMode = false }) => {
         {/* Main Content */}
         <main className={`ac-main ${messages.length === 0 && !isChatSwitching ? 'empty-state' : ''}`} {...fileDropHandlers}>
           {dragActive && <div className="ac-file-drop-overlay" role="status"><strong>Drop files to attach</strong><span>Images, PDF, Word, or text files</span></div>}
-          {courseScope && <aside aria-label="Course context" style={{padding: '12px 20px'}}><strong>{courseScope.label}</strong><p>{courseScope.materials.length} published material references. Attach material content for source-specific answers.</p><details><summary>Course materials</summary><ul>{courseScope.materials.map(item => <li key={item.id}>{item.title}</li>)}</ul></details></aside>}
+          {courseScope && <aside aria-label="Course context" style={{padding: '12px 20px'}}><strong>{courseScope.label}</strong><p>{courseScope.attachedCount ? `${courseScope.attachedCount} class ${courseScope.attachedCount === 1 ? 'source is' : 'sources are'} attached from your ContextHub, so answers can quote them.` : `${courseScope.materials.length} published material references. Attach material content for source-specific answers.`}</p><details><summary>Course materials</summary><ul>{courseScope.materials.map(item => <li key={item.id}>{item.title}</li>)}</ul></details></aside>}
           {historyError && <div role="alert"><p>{historyError}</p><button type="button" onClick={() => loadChatMessages(activeChatId)}>Retry loading conversation</button></div>}
           <div className="cb-tile-texture" aria-hidden />
           {/* Persistent vector background */}
