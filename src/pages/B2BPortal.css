@@ -265,3 +265,11 @@
 #root .b2b-root .ci-action.b2b-pay { display: inline-flex; align-items: center; gap: 8px; justify-self: start; }
 #root .b2b-root .ci-action.b2b-pay svg { display: inline-block; }
 .b2b-note button.b2b-link { padding: 0; border: 0; background: none; color: var(--ci-accent); font: inherit; font-weight: 700; cursor: pointer; text-decoration: underline; }
+.b2b-figure { margin: 10px 0 12px; padding: 12px; border: 1px solid var(--ci-line-soft); border-radius: 12px; background: color-mix(in srgb, var(--ci-text) 3%, transparent); max-width: 640px; }
+.b2b-figure img { display: block; max-width: 100%; max-height: 360px; margin: 0 auto; border-radius: 8px; background: #fff; }
+.b2b-figure figcaption { margin-top: 8px; color: var(--ci-muted); font-size: 12px; }
+.b2b-figure-editor { display: grid; gap: 10px; padding: 12px 0 4px; border-top: 1px dashed var(--ci-line-soft); }
+.b2b-library-import { margin: 8px 0 16px; }
+.b2b-library-import > p { margin: 10px 0; }
+.b2b-import-result { margin-top: 14px; }
+.b2b-import-result .b2b-row-header small { display: block; margin-top: 4px; color: var(--ci-muted); }

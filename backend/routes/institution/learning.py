@@ -39,9 +39,21 @@ class Confidence(BaseModel):
     confidence: int = Field(ge=1, le=3, strict=True)
 
 
+class QuestionFigure(BaseModel):
+    """A diagram (Mermaid source) or an https image shown with the question."""
+    model_config = ConfigDict(str_strip_whitespace=True)
+    kind: str = Field(pattern='^(diagram|image)$')
+    content: str = Field(min_length=3, max_length=8000)
+    alt: str = Field(default='', max_length=300)
+    @model_validator(mode='after')
+    def safe(self):
+        if self.kind == 'image' and (not self.content.startswith('https://') or len(self.content) > 1500 or any(c in self.content for c in ' "<>')):
+            raise ValueError('Images must be an https link.')
+        return self
 class CheckQuestion(BaseModel):
     model_config = ConfigDict(str_strip_whitespace=True)
     prompt: str = Field(min_length=5, max_length=2000)
+    figure: QuestionFigure | None = None
     options: list[str] = Field(min_length=2, max_length=6)
     correct_index: int = Field(ge=0, le=5, strict=True)
     explanation: str = Field(min_length=10, max_length=3000)
@@ -110,7 +122,7 @@ def learning_workspace(section_id: int, user=Depends(get_current_user), db: Sess
         attempt = own_attempts.get(c.id)
         if not teacher and c.status != 'published' and not attempt: continue
         check_rows.append({'id': c.id, 'title': c.title, 'concept': c.concept, 'status': c.status, 'approved_at': c.approved_at,
-            'questions': c.questions if teacher else [{'prompt': q['prompt'], 'options': q['options']} for q in c.questions],
+            'questions': c.questions if teacher else [{'prompt': q['prompt'], 'options': q['options'], **({'figure': q['figure']} if q.get('figure') else {})} for q in c.questions],
             'attempt': attempt_json(attempt) if attempt else None})
     followups = db.query(models.LearningIntervention).filter_by(section_id=section_id)
     if not teacher: followups = followups.filter_by(student_id=user.id)
@@ -155,7 +167,7 @@ def complete_lesson(lesson_id: int, payload: Confidence, user=Depends(require_ac
 @router.post('/educator/sections/{section_id}/checkpoints', status_code=201)
 def create_checkpoint(section_id: int, payload: CheckpointBody, user=Depends(require_account_role('educator')), db: Session = Depends(get_db)):
     _accessible_section(db, section_id, user)
-    row = models.LearningCheckpoint(section_id=section_id, created_by=user.id, **payload.model_dump())
+    row = models.LearningCheckpoint(section_id=section_id, created_by=user.id, **payload.model_dump(exclude_none=True))
     db.add(row); db.commit(); return {'id': row.id, 'status': row.status}
 
 
@@ -164,7 +176,7 @@ def edit_checkpoint(checkpoint_id: int, payload: CheckpointBody, user=Depends(re
     row = scoped(db, models.LearningCheckpoint, checkpoint_id, user)
     db.query(models.LearningCheckpoint).filter_by(id=row.id).with_for_update().one(); db.refresh(row)
     if row.status != 'draft': raise HTTPException(409, 'Published checkpoints are fixed. Create a revised checkpoint to preserve student results.')
-    for k, v in payload.model_dump().items(): setattr(row, k, v)
+    for k, v in payload.model_dump(exclude_none=True).items(): setattr(row, k, v)
     db.commit(); return {'id': row.id}
 
 
@@ -327,3 +339,23 @@ def resolve_checkpoint_report(report_id: int, payload: ReportResolution, user=De
     _notify(db, report.user_id, 'Checkpoint correction reviewed', payload.resolution, 'class_correction')
     db.commit()
     return {'status': 'resolved'}
+
+
+class LibraryImport(BaseModel):
+    source_type: str = Field(pattern='^(question_set|flashcard_set|note|document)$')
+    source_id: str = Field(min_length=1, max_length=64)
+
+
+@router.get('/educator/library')
+def teacher_library(user=Depends(require_account_role('educator')), db: Session = Depends(get_db)):
+    """The teacher's own Question Bank sets, flashcards, notes and ContextHub documents."""
+    from services import class_library_import
+    return class_library_import.library(db, user)
+
+
+@router.post('/educator/sections/{section_id}/library-import')
+def library_import(section_id: int, payload: LibraryImport, user=Depends(require_account_role('educator')), db: Session = Depends(get_db)):
+    """Convert one personal item into class drafts. Nothing is saved until the teacher reviews and saves."""
+    from services import class_library_import
+    _accessible_section(db, section_id, user)
+    return class_library_import.build_drafts(db, user, payload.source_type, payload.source_id)
