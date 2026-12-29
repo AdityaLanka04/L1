@@ -115,7 +115,7 @@ def test_student_saves_a_teacher_web_link_as_readable_text(hub):
 
 def test_access_and_unsupported_files(hub):
     (db, users, c, login, org, sid, token), storage, indexed, pages = hub
-    mid = upload(c, login, sid, 'diagram.png', b'\x89PNG fake', 'Cell diagram')
+    mid = upload(c, login, sid, 'diagrams.zip', b'PK fake', 'Cell diagram')
     assert materials(c, login, sid)['Cell diagram']['contexthub'] is False
     assert c.post(f'/api/institution/sections/{sid}/materials/{mid}/contexthub').status_code == 422
     doc_mid = upload(c, login, sid, 'notes.txt', b'Mitochondria are the site of aerobic respiration in eukaryotic cells. ' * 5, 'Notes')

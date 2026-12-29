@@ -617,10 +617,10 @@ async def upload_document(
     folder = _get_context_folder_or_404(db, current_user.id, folder_id)
 
     lower_name = (file.filename or "").lower()
-    if not lower_name.endswith((".pdf", ".docx", ".pptx", ".txt", ".md")):
+    if not lower_name.endswith(SUPPORTED_EXTENSIONS):
         raise HTTPException(
             status_code=400,
-            detail="Only .pdf, .docx, .pptx, .txt, and .md files are supported",
+            detail="Only .pdf, .docx, .pptx, .txt, .md and image (.png, .jpg, .webp) files are supported",
         )
 
     file_bytes = await file.read()
@@ -783,7 +783,7 @@ async def upload_document(
             pass
         raise HTTPException(status_code=500, detail="Document processing failed. Please try again.")
 
-SUPPORTED_EXTENSIONS = (".pdf", ".docx", ".pptx", ".txt", ".md")
+SUPPORTED_EXTENSIONS = (".pdf", ".docx", ".pptx", ".txt", ".md", ".png", ".jpg", ".jpeg", ".webp")
 
 
 def _is_html(content_type: str, filename: str) -> bool:
@@ -962,9 +962,12 @@ def name_for_download(url: str, file_bytes: bytes, content_type: str, filename_h
         return f"{filename or 'imported'}.pdf"
     if "presentationml" in lowered_type:
         return f"{filename or 'slides'}.pptx"
+    for image_type, ext in (("image/png", ".png"), ("image/jpeg", ".jpg"), ("image/webp", ".webp")):
+        if lowered_type.startswith(image_type):
+            return f"{filename or 'image'}{ext}"
     if lowered_type.startswith("text/"):
         return f"{filename or 'imported'}.txt"
-    raise HTTPException(status_code=400, detail="This link is not a web page or a .pdf, .docx, .pptx, .txt or .md file.")
+    raise HTTPException(status_code=400, detail="This link is not a web page, image, or a .pdf, .docx, .pptx, .txt or .md file.")
 
 
 @router.post("/import_url")

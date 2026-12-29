@@ -19,7 +19,7 @@ import './ContextHubWorkspace.css';
 const DECK_KEY = 'ctx_selected_doc_ids';
 const DECK_LIMIT = 8;
 const MAX_FILE_SIZE = 50 * 1024 * 1024;
-const SUPPORTED_FILE_EXTENSIONS = ['pdf', 'docx', 'pptx', 'txt', 'md'];
+const SUPPORTED_FILE_EXTENSIONS = ['pdf', 'docx', 'pptx', 'txt', 'md', 'png', 'jpg', 'jpeg', 'webp'];
 
 const NAV_ITEMS = [
   { id: 'desk', label: 'My Deck', icon: Package },
@@ -311,7 +311,7 @@ function ContextHubWorkspace() {
     const extension = String(file.name || '').split('.').pop().toLowerCase();
     if (!SUPPORTED_FILE_EXTENSIONS.includes(extension)) {
       setUploadMessage('');
-      setUploadError('Unsupported file type. Choose a PDF, Word, PowerPoint, TXT or Markdown file.');
+      setUploadError('Unsupported file type. Choose a PDF, Word, PowerPoint, TXT, Markdown or image file.');
       setDragging(false);
       return;
     }
@@ -720,7 +720,7 @@ function ContextHubWorkspace() {
       <div className="cxh-ingest-copy">
         <p>Add a new source</p>
         <h2 id="upload-title">Upload Source</h2>
-        <span>PDF, Word, PowerPoint, TXT or Markdown up to 50 MB. Cerbyl indexes the source so every generated artifact can stay grounded.</span>
+        <span>PDF, Word, PowerPoint, TXT, Markdown or a photo of your notes, up to 50 MB. Scans and photos are read automatically. Cerbyl indexes the source so every generated artifact can stay grounded.</span>
         <div className="cxh-file-spec">
           <span><strong>01</strong> Choose a file</span>
           <span><strong>02</strong> Add context</span>
@@ -739,7 +739,7 @@ function ContextHubWorkspace() {
           }}
           onDrop={(event) => { event.preventDefault(); setDragging(false); handleUpload(event.dataTransfer.files?.[0]); }}
         >
-          <input ref={fileInputRef} type="file" accept=".pdf,.docx,.pptx,.txt,.md" aria-label="Upload document" onChange={(event) => handleUpload(event.target.files?.[0])} />
+          <input ref={fileInputRef} type="file" accept=".pdf,.docx,.pptx,.txt,.md,.png,.jpg,.jpeg,.webp" aria-label="Upload document" onChange={(event) => handleUpload(event.target.files?.[0])} />
           {uploading ? <Loader2 className="cxh-spin" /> : <Upload />}
           <strong>{uploading ? 'Indexing your source…' : dragging ? 'Release to add this source' : 'Drop a document here'}</strong>
           <span>or</span>

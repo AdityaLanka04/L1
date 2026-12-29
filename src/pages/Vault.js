@@ -1483,7 +1483,7 @@ const Vault = () => {
             <input
               ref={fileRef}
               type="file"
-              accept=".pdf,.txt,.docx,.pptx,.md"
+              accept=".pdf,.txt,.docx,.pptx,.md,.png,.jpg,.jpeg,.webp"
               className="vlt-visually-hidden-file"
               onChange={e => handleUpload(e.target.files[0])}
               disabled={uploading}

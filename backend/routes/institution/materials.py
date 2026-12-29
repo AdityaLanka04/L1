@@ -135,7 +135,7 @@ def download_course_material(
     )
 
 
-CONTEXTHUB_FILE_TYPES = (".pdf", ".docx", ".pptx", ".txt", ".md")
+CONTEXTHUB_FILE_TYPES = (".pdf", ".docx", ".pptx", ".txt", ".md", ".png", ".jpg", ".jpeg", ".webp")
 
 
 def contexthub_ready(material) -> bool:
