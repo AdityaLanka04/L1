@@ -9,7 +9,7 @@ Last updated: 29 Dec 2026. Feature status lives in `Cerbyl-B2B-Features.xlsx` (2
 
 ### 1.1 Run the database migrations
 
-School migrations join the class study branch at revision `j0m20261229`. Apply the subsequent Canvas and Course Tutor revision before starting the updated app. Alembic applies any missing migrations from both branches.
+School migrations join the class study branch at revision `j0m20261229`. Apply the subsequent Canvas, Course Tutor and paper review revisions before starting the updated app. Alembic applies any missing migrations from both branches.
 
 | Revision | Adds |
 |---|---|
@@ -21,13 +21,14 @@ School migrations join the class study branch at revision `j0m20261229`. Apply t
 | `i9l20261229` | Canvas connection and grade sync links |
 | `j0m20261229` | Joins `i9l20261229` and `a7b20261225` without changing tables |
 | `j1c20261229` | Teacher OAuth grants, student matches and class-bound dashboard tutor chats |
+| `j2p20261229` | Private AI Chat paper reviews (`chat_papers`) |
 
 ```bash
 cd backend
 alembic upgrade head
 ```
 
-Verify that `alembic current` shows `j1c20261229 (head)`.
+Verify that `alembic current` shows `j2p20261229 (head)`. The backend also runs `alembic upgrade head` on startup, so a deploy applies these automatically.
 
 ### 1.2 Set environment variables
 

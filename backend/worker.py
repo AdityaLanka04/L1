@@ -291,8 +291,10 @@ def _process_legacy_file_route(payload: dict[str, Any]) -> dict[str, Any]:
     headers = {"Authorization": f"Bearer {token}"}
     client = TestClient(app)
     opened_files = []
-    try:
-        with tempfile.TemporaryDirectory() as temp_dir:
+    # Close the attachments before the temporary directory is removed. Windows
+    # cannot delete a downloaded attachment while its handle is still open.
+    with tempfile.TemporaryDirectory() as temp_dir:
+        try:
             files = []
             for index, file_info in enumerate(payload.get("files") or []):
                 source_path = file_info["path"]
@@ -322,9 +324,9 @@ def _process_legacy_file_route(payload: dict[str, Any]) -> dict[str, Any]:
                 files=files,
                 headers=headers,
             )
-    finally:
-        for handle in opened_files:
-            handle.close()
+        finally:
+            for handle in opened_files:
+                handle.close()
 
     if response.status_code >= 400:
         if response.status_code == 429:

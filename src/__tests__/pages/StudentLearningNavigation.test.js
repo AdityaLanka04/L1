@@ -13,7 +13,7 @@ const courses = [
   { section_id: 2, title: 'Biology', code: 'BIO', section_name: 'Morning', organization_name: 'Second Academy' },
 ];
 const tasks = [
-  { id: 11, section_id: 1, type: 'assignment', title: 'Explain the denominator', minutes: 10, due_at: '2027-09-14T00:00:00', reason: 'Finish your assigned coursework.' },
+  { id: 11, section_id: 1, type: 'assignment', title: 'Explain the denominator', minutes: 10, due_at: '2027-09-14T12:00:00', reason: 'Finish your assigned coursework.' },
   { id: 22, section_id: 2, type: 'lesson', title: 'Understand cells', minutes: 5, reason: 'Learn the parts of a cell.' },
 ];
 const classwork = id => ({ section: { id }, lessons: [{ id: id === 2 ? 22 : 12, position: 1, title: id === 2 ? 'Understand cells' : 'Count outcomes', content: 'The reading opens here.', minutes: 5 }], checkpoints: [], followups: [] });
