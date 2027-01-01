@@ -281,7 +281,10 @@ def test_queued_chat_upload_reaches_paper_review(env, monkeypatch, tmp_path, cou
     job = env.db.query(models.AIJob).one()
     if count == 50:
         # The worker must not overwrite earlier downloads named image.jpg.
+        from contextlib import contextmanager
         from pathlib import Path
+        from tempfile import TemporaryDirectory
+
         remote = {}
         for index, f in enumerate(job.input_json["files"]):
             key = f"images/{index}"
@@ -289,6 +292,25 @@ def test_queued_chat_upload_reaches_paper_review(env, monkeypatch, tmp_path, cou
             f.update(filename="image.jpg", path=f"s3://test/{key}")
         storage = SimpleNamespace(download_file=lambda key, path: Path(path).write_bytes(remote[key]))
         monkeypatch.setattr(worker.StorageService, "get_storage", staticmethod(lambda: storage))
+
+        # Linux allows deleting open files. Check the Windows requirement at
+        # the point where the worker is about to remove its downloads.
+        handles = []
+
+        def track_open(path, mode):
+            handle = open(path, mode)
+            handles.append(handle)
+            return handle
+
+        @contextmanager
+        def checked_directory():
+            with TemporaryDirectory() as directory:
+                yield directory
+                assert len(handles) == count
+                assert all(handle.closed for handle in handles)
+
+        monkeypatch.setattr(worker, "open", track_open, raising=False)
+        monkeypatch.setattr(worker, "tempfile", SimpleNamespace(TemporaryDirectory=checked_directory))
     result = worker._process_legacy_file_route({**job.input_json, "auth_user_id": job.user_id})
     assert result["route_result"]["paper_review"]["missed"] == count
     assert env.db.query(models.WrongAnswerLog).count() == count

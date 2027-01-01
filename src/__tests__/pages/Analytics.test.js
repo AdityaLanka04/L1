@@ -345,33 +345,18 @@ describe('Analytics', () => {
   describe('Loading State', () => {
     beforeEach(() => setupLocalStorage());
 
-    it('transitions from loading to loaded state', async () => {
-      global.fetch = buildFetchMock(FETCH_ROUTES, { delay: 30 });
-      await renderAnalytics();
-      await waitFor(
-        () => {
-          expect(global.fetch.mock.calls.length).toBeGreaterThan(0);
-        },
-        { timeout: 1000 }
-      );
+    it('shows a loading status on first render and replaces it with analytics', async () => {
+      render(<MemoryRouter><Analytics /></MemoryRouter>);
+      const loading = screen.getByRole('status');
+      expect(loading).toBeVisible();
+      expect(await screen.findByRole('heading', { name: 'Learning Analytics' })).toBeVisible();
+      expect(loading).not.toBeInTheDocument();
     });
   });
 
   
   describe('Latency', () => {
     beforeEach(() => setupLocalStorage());
-
-    it('first render (before data loads) takes under 100ms', async () => {
-      
-      let utils;
-      const start = performance.now();
-      await act(async () => {
-        utils = render(<MemoryRouter><Analytics /></MemoryRouter>);
-      });
-      const elapsed = performance.now() - start;
-      expect(elapsed).toBeLessThan(100);
-      utils.unmount();
-    });
 
     it('completes all 3 mount API calls within 300ms with 20ms mock delay', async () => {
       global.fetch = buildFetchMock(FETCH_ROUTES, { delay: 20 });

@@ -8,6 +8,24 @@ on:
 permissions:
   contents: read
 jobs:
+  redis-queue:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Install Redis and queue test dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends redis-server
+          python -m pip install 'pytest>=8,<10' 'redis>=5.0.0'
+      - name: Test queue delivery and recovery over Unix sockets
+        run: |
+          # Fail if the binary is unavailable instead of letting the fixture skip.
+          redis-server --version
+          python -m pytest backend/tests/test_ai_queue_delivery.py -q -rs
+
   trust:
     runs-on: ubuntu-latest
     steps:
@@ -23,3 +41,5 @@ jobs:
 
       - name: Company isolation and complete classroom journey
         run: PYTHONPATH=backend pytest backend/tests/test_b2b_journey.py backend/tests/test_b2b_migration.py -q
+      - name: Queued paper reviews with 10 documents and 50 photos
+        run: python -m pytest backend/tests/test_chat_papers.py::test_queued_chat_upload_reaches_paper_review -q

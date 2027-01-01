@@ -31,12 +31,20 @@ function renderLearning() {
   render(<MemoryRouter initialEntries={['/student/learning']}><InstitutionLearning role="student" /></MemoryRouter>);
 }
 
+afterEach(() => jest.useRealTimers());
+
 it('shows the class and deadline on Today and opens the named assignment', async () => {
+  jest.useFakeTimers();
+  jest.setSystemTime(new Date('2027-09-13T12:00:00Z'));
   renderLearning();
   fireEvent.click(await screen.findByRole('button', { name: 'Open assignment', exact: true }));
   expect(screen.getByText('Probability · Evening · Example Academy')).toBeInTheDocument();
   expect(screen.getByText('Biology · Morning · Second Academy')).toBeInTheDocument();
-  expect(screen.getByText(/Due/)).toHaveTextContent('Sep 14');
+  // The API omits the UTC suffix. The student sees the date in their own time zone.
+  const deadline = new Date(`${tasks[0].due_at}Z`);
+  expect(screen.getByText(/Due/)).toHaveTextContent(
+    deadline.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
+  );
   expect(screen.queryByRole('combobox')).not.toBeInTheDocument();
   expect(screen.getByRole('dialog')).toHaveTextContent('Explain the denominator');
 });

@@ -1,7 +1,7 @@
 # B2B launch checklist
 
 What to do before the school features go live, how to test them with real services, and what is still open.
-Last updated: 29 Dec 2026. Feature status lives in `Cerbyl-B2B-Features.xlsx` (200 Yes, 1 No).
+Updated 1 Jan 2027. Feature status lives in `Cerbyl-B2B-Features.xlsx` (200 Yes, 1 No).
 
 ---
 
@@ -26,6 +26,7 @@ School migrations join the class study branch at revision `j0m20261229`. Apply t
 ```bash
 cd backend
 alembic upgrade head
+alembic current
 ```
 
 Verify that `alembic current` shows `j2p20261229 (head)`. The backend also runs `alembic upgrade head` on startup, so a deploy applies these automatically.
@@ -117,7 +118,8 @@ Live checks on 29 December used a synthetic scan and SMTP connectivity only. The
 
 ## 3. Regression checks and operating limits
 
-- Run `python -m pytest backend/tests` as one batch after installing `backend/requirements-dev.txt`. The queue tests use a local Redis server with a temporary Unix socket. The PostgreSQL learning path and live support-classifier checks have separate opt-ins.
+- Run `python -m pytest backend/tests` as one batch after installing `backend/requirements-dev.txt`. The PostgreSQL learning path and live support-classifier checks have separate opt-ins.
+- Check both jobs in [Product trust regressions](.github/workflows/test-product-trust.yml). On Ubuntu, `redis-queue` installs `redis-server` and tests delivery and recovery over temporary Unix sockets. The `trust` job checks queued paper reviews with 10 documents and 50 photos.
 - Run `CI=true npm test -- --watch=false --runInBand`, `npm run build` and `cd mobile && node_modules/.bin/tsc --noEmit`.
 - Dashboard Course Tutor opens before importing up to 12 supported materials. Leave and reopen a chat to resume unfinished imports. Check a broken link alongside a working file. Remove a student and verify the class copy disappears while a personal upload with the same name remains.
 - Cerbyl AI Chat checks text overlap against open assignments, including substantial reordering. Rewording can bypass this check. Other AI services are outside the policy. Explain this to schools before an assessment.

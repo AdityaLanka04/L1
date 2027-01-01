@@ -1,7 +1,7 @@
 # Upcoming steps
 
 What's left before the school features go live or are shown in a business meeting or pitch.
-Last updated: 31 Dec 2026, after the pre-launch review (commit `3f8d10cc`). Details for each step are in `B2B-LAUNCH-CHECKLIST.md`.
+Updated 1 Jan 2027. Details for each step are in `B2B-LAUNCH-CHECKLIST.md`.
 
 ---
 
@@ -10,18 +10,18 @@ Last updated: 31 Dec 2026, after the pre-launch review (commit `3f8d10cc`). Deta
 | Check | Result |
 |---|---|
 | Frontend production build (`CI=true npm run build`) | ✅ Passes, no lint warnings |
-| Frontend tests | ✅ 492/492 |
+| Frontend tests | ✅ 491/491 |
 | Mobile typecheck (`tsc --noEmit`) | ✅ No errors |
-| Backend tests (full suite, one run) | ✅ 883 passed, 10 skipped |
-| Migrations | ✅ Single head `j2p20261229`. A fresh database upgrades cleanly and matches the models |
+| Backend tests (full suite, one run) | ✅ 886 passed, 7 skipped |
+| Migrations | A fresh SQLite database reached the single head `j2p20261229`. `alembic check` still reports table, index and foreign key differences outside `chat_papers`. |
 | Security lint (bandit) on new backend code | ✅ No real issues |
 
-The 10 skipped backend tests include the Redis queue tests. They need a Unix socket, so run them on Linux CI.
+All three Redis queue tests passed. The seven remaining skips require separate opt-ins for one PostgreSQL learning path test and six live TypeSafe checks.
 
-The pre-launch review fixed three problems (commit `3f8d10cc`):
-- `backend/worker.py`: queued uploads now close their files before the temporary folder is deleted. On Windows the old order made the queued 50-picture paper review fail.
-- `B2B-LAUNCH-CHECKLIST.md`: the migration head is now `j2p20261229`.
-- `StudentLearningNavigation.test.js`: the test now passes in every timezone.
+The pre-launch review (`3f8d10cc`) and follow-up tests cover three fixes.
+- The 50-photo paper review test checks that `backend/worker.py` closes every download before removing the temporary folder, as Windows requires.
+- `B2B-LAUNCH-CHECKLIST.md` lists `j2p20261229` as the migration head.
+- `StudentLearningNavigation.test.js` checks the student's local date for a UTC deadline, including when it falls on the next calendar day.
 
 ---
 
@@ -66,7 +66,7 @@ So far these features have only been tested against stand-ins in the automated t
 - On mobile, the School screen covers daily use. Submitting work, grading and editing still open the web pages.
 - Invitation emails for 3 or more people are queued. If delivery hasn't been confirmed after 15 minutes, check with the recipient before resending, because resending makes the old link stop working.
 
-## 5. Nice to fix later
+## 5. Completed test improvements
 
-- [ ] `src/__tests__/pages/Analytics.test.js` checks that the first render takes under 100 ms, so it occasionally fails on a busy machine. Raise the limit or drop the timing check.
-- [ ] Run the Redis queue tests on Linux CI, because they are skipped on Windows.
+- [x] Combine the two Analytics loading tests into one that checks the initial loading message and the loaded page without a 100 ms deadline.
+- [x] Run the Redis queue tests on Ubuntu in the [Product trust regressions workflow](.github/workflows/test-product-trust.yml).
