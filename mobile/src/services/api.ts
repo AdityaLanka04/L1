@@ -2938,7 +2938,8 @@ export async function getBattleDetails(battleId: number) {
   return res.json();
 }
 
-export type BattleQuestion = { id: number; question: string; options: string[]; correct_answer: number; explanation: string };
+// Active battles never include the answer key. It comes back from checkBattleAnswer once an answer is locked in.
+export type BattleQuestion = { id: number; question: string; options: string[]; correct_answer?: number; explanation?: string };
 
 export async function generateBattleQuestions(payload: {
   battleId: number;
@@ -2965,21 +2966,40 @@ export type BattleAnswer = {
   question_id: number;
   question: string;
   options: string[];
-  correct_answer: number;
+  correct_answer: number | null;
   explanation: string;
   selected_answer: number;
   is_correct: boolean;
-  time_taken: number;
+  time_taken?: number;
 };
 
-export async function submitBattleAnswer(battleId: number, questionIndex: number, isCorrect: boolean) {
+export type CheckedBattleAnswer = {
+  question_id: number;
+  question_index: number;
+  selected_answer: number;
+  is_correct: boolean;
+  correct_answer: number;
+  explanation: string;
+  already_answered?: boolean;
+  timed_out?: boolean;
+};
+
+/** The server checks and records the answer once, then reveals that question's key.
+ *  `ended` means time ran out or Sudden Death is over, so the client should submit. */
+export async function checkBattleAnswer(
+  battleId: number,
+  questionId: number,
+  selectedAnswer: number | null,
+): Promise<{ ended: true } | { ended: false; answer: CheckedBattleAnswer }> {
   const headers = await authHeaders();
   const res = await fetch(`${API_URL}/submit_battle_answer`, {
     method: 'POST',
     headers: { ...headers, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ battle_id: battleId, question_index: questionIndex, is_correct: isCorrect }),
+    body: JSON.stringify({ battle_id: battleId, question_id: questionId, selected_answer: selectedAnswer }),
   });
-  return res.json();
+  if (res.status === 409) return { ended: true };
+  if (!res.ok) await readApiError(res, 'Could not check your answer');
+  return { ended: false, answer: await res.json() };
 }
 
 export async function completeQuizBattle(battleId: number, score: number, answers: BattleAnswer[]) {

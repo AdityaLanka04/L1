@@ -7,10 +7,11 @@ import { AuthUser } from '../../services/auth';
 import {
   getBattleDetails,
   generateBattleQuestions,
-  submitBattleAnswer,
+  checkBattleAnswer,
   completeQuizBattle,
   BattleQuestion,
   BattleAnswer,
+  CheckedBattleAnswer,
 } from '../../services/api';
 import HapticTouchable from '../../components/HapticTouchable';
 import GeoBackground from '../../components/GeoBackground';
@@ -27,6 +28,18 @@ type Phase = 'loading' | 'playing' | 'submitting' | 'waiting' | 'results' | 'err
 const SURFACE = '#0b0c0f';
 const BORDER = 'rgba(216,179,141,0.22)';
 
+function toRecord(question: BattleQuestion, answer: CheckedBattleAnswer): BattleAnswer {
+  return {
+    question_id: question.id,
+    question: question.question,
+    options: question.options,
+    correct_answer: answer.correct_answer,
+    explanation: answer.explanation,
+    selected_answer: answer.selected_answer,
+    is_correct: answer.is_correct,
+  };
+}
+
 export default function BattlePlayScreen({ user, battleId, onExit }: Props) {
   const { selectedTheme } = useAppTheme();
   const layout = useResponsiveLayout();
@@ -38,13 +51,14 @@ export default function BattlePlayScreen({ user, battleId, onExit }: Props) {
   const [questions, setQuestions] = useState<BattleQuestion[]>([]);
   const [idx, setIdx] = useState(0);
   const [selected, setSelected] = useState<number | null>(null);
+  const [feedback, setFeedback] = useState<{ correctAnswer: number; isCorrect: boolean } | null>(null);
   const [answers, setAnswers] = useState<BattleAnswer[]>([]);
   const [score, setScore] = useState(0);
   const [timeRemaining, setTimeRemaining] = useState(300);
   const [yourAnswers, setYourAnswers] = useState<BattleAnswer[]>([]);
   const [opponentAnswers, setOpponentAnswers] = useState<BattleAnswer[]>([]);
 
-  const questionStartRef = useRef(Date.now());
+  const checkingRef = useRef(false);
   const answersRef = useRef<BattleAnswer[]>([]);
   const scoreRef = useRef(0);
   const finalizedRef = useRef(false);
@@ -67,7 +81,8 @@ export default function BattlePlayScreen({ user, battleId, onExit }: Props) {
         const b = detail.battle;
         if (!b) throw new Error(detail?.detail || 'Battle not found');
         setBattle(b);
-        setTimeRemaining(b.time_limit_seconds || 300);
+        // The server records when this player started, so reopening keeps the same clock.
+        setTimeRemaining(b.time_remaining_seconds ?? b.time_limit_seconds ?? 300);
 
         if (b.your_completed) {
           if (b.opponent_completed) {
@@ -92,7 +107,27 @@ export default function BattlePlayScreen({ user, battleId, onExit }: Props) {
         }
         if (cancelled) return;
         setQuestions(qs);
-        questionStartRef.current = Date.now();
+        const progress: CheckedBattleAnswer[] = Array.isArray(b.your_progress) ? b.your_progress : [];
+        if (progress.length) {
+          const resumed = progress
+            .map((item) => {
+              const question = qs.find((candidate) => candidate.id === item.question_id);
+              return question ? toRecord(question, item) : null;
+            })
+            .filter((item): item is BattleAnswer => item !== null);
+          answersRef.current = resumed;
+          scoreRef.current = resumed.filter((item) => item.is_correct).length;
+          setAnswers(resumed);
+          setScore(scoreRef.current);
+          const answeredIds = new Set(progress.map((item) => item.question_id));
+          const nextIndex = qs.findIndex((question) => !answeredIds.has(question.id));
+          const last = resumed[resumed.length - 1];
+          if (nextIndex === -1 || (b.game_mode === 'sudden_death' && last && !last.is_correct)) {
+            void finalize();
+            return;
+          }
+          setIdx(nextIndex);
+        }
         setPhase('playing');
       } catch (error) {
         if (!cancelled) {
@@ -152,41 +187,46 @@ export default function BattlePlayScreen({ user, battleId, onExit }: Props) {
     }
   };
 
-  const selectAnswer = (answerIndex: number) => {
-    if (selected !== null) return;
+  const selectAnswer = async (answerIndex: number) => {
+    if (selected !== null || checkingRef.current) return;
+    checkingRef.current = true;
     setSelected(answerIndex);
     const q = questions[idx];
-    const isCorrect = answerIndex === q.correct_answer;
-    triggerHaptic(isCorrect ? 'success' : 'warning');
-    const elapsed = Math.round((Date.now() - questionStartRef.current) / 1000);
-    const record: BattleAnswer = {
-      question_id: q.id,
-      question: q.question,
-      options: q.options,
-      correct_answer: q.correct_answer,
-      explanation: q.explanation,
-      selected_answer: answerIndex,
-      is_correct: isCorrect,
-      time_taken: elapsed,
-    };
-    const nextAnswers = [...answersRef.current, record];
-    answersRef.current = nextAnswers;
-    setAnswers(nextAnswers);
-    if (isCorrect) {
-      scoreRef.current += 1;
-      setScore(scoreRef.current);
-    }
-    void submitBattleAnswer(battleId, idx, isCorrect).catch(() => {});
-
-    answerTimeoutRef.current = setTimeout(() => {
-      if (idx + 1 >= questions.length) {
-        finalize();
-      } else if (mountedRef.current) {
-        setIdx(idx + 1);
-        setSelected(null);
-        questionStartRef.current = Date.now();
+    try {
+      const checked = await checkBattleAnswer(battleId, q.id, answerIndex);
+      if (!mountedRef.current) return;
+      if (checked.ended) {
+        void finalize();
+        return;
       }
-    }, 1400);
+      const { answer } = checked;
+      triggerHaptic(answer.is_correct ? 'success' : 'warning');
+      setFeedback({ correctAnswer: answer.correct_answer, isCorrect: answer.is_correct });
+      const nextAnswers = [...answersRef.current, toRecord(q, answer)];
+      answersRef.current = nextAnswers;
+      setAnswers(nextAnswers);
+      if (answer.is_correct) {
+        scoreRef.current += 1;
+        setScore(scoreRef.current);
+      }
+      const runEnded = battle?.game_mode === 'sudden_death' && !answer.is_correct;
+
+      answerTimeoutRef.current = setTimeout(() => {
+        if (runEnded || idx + 1 >= questions.length) {
+          finalize();
+        } else if (mountedRef.current) {
+          setIdx(idx + 1);
+          setSelected(null);
+          setFeedback(null);
+        }
+      }, 1400);
+    } catch (error) {
+      if (!mountedRef.current) return;
+      setSelected(null);
+      Alert.alert('Battle', error instanceof Error ? error.message : 'Could not check your answer');
+    } finally {
+      checkingRef.current = false;
+    }
   };
 
   if (!fontsLoaded) return null;
@@ -334,8 +374,8 @@ export default function BattlePlayScreen({ user, battleId, onExit }: Props) {
         <View style={{ gap: 10 }}>
           {q.options.map((option, i) => {
             const isSelected = selected === i;
-            const isCorrectOption = i === q.correct_answer;
-            const showState = selected !== null;
+            const isCorrectOption = feedback !== null && i === feedback.correctAnswer;
+            const showState = feedback !== null;
             const optionStyle = !showState
               ? s.option
               : isCorrectOption
