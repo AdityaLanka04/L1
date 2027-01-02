@@ -92,4 +92,6 @@ So far these features have only been tested against stand-ins in the automated t
 - [x] Add an `include_object` filter to `backend/alembic/env.py` and run `alembic upgrade head` plus `alembic check` in the `trust` CI job.
 - [x] Type-check mobile on pull requests (`.github/workflows/test-mobile.yml`). Before this, `mobile-release.yml` only checked after a push to `main`.
 - [x] Run the battle and websocket tests in CI. `test_websocket_relay_redis.py` runs in the `redis-queue` job against a real Redis server.
-- [ ] Still open from `AI_FEATURE_AUDIT_2026-09-11.md`: sources are cut to 4,000 characters in five conversion paths, and `/api/context/community` is called but doesn't exist.
+- [x] AI audit fixes: conversions sample long sources fairly instead of cutting at 4,000 characters, and report coverage. The dead `/api/context/community` client call is removed. Question "PDF" export now returns a real PDF.
+- [ ] Still open from `AI_FEATURE_AUDIT_2026-09-11.md`: question-to-note ignores the format selector, some conversion options aren't forwarded, and historical weakness data has incomplete provenance.
+- [ ] `cerbyl_hs_mode_session.md` (11.9 MB sample session) is tracked at the repo root and makes every clone bigger. Move it out of the repo if nothing needs it.
