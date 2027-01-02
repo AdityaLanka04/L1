@@ -37,17 +37,36 @@ const detailResponse = (mode) => ({
   questions: [{
     id: 7,
     question: longQuestion,
+    // Active battles never include the answer key or explanation.
     options: [longOption, 'Mandamus in every case', 'Automatic constitutional amendment', 'No judicial remedy is available'],
-    correct_answer: 0,
-    explanation: 'Severance preserves the valid statutory remainder.',
   }],
 });
 
-const renderMode = async (mode) => {
-  global.fetch = jest.fn().mockResolvedValue({
-    ok: true,
-    json: async () => detailResponse(mode),
+const checkedAnswer = (selected) => ({
+  status: 'success',
+  question_id: 7,
+  question_index: 0,
+  selected_answer: selected,
+  is_correct: selected === 0,
+  correct_answer: 0,
+  explanation: 'Severance preserves the valid statutory remainder.',
+});
+
+const mockApi = (detail) => {
+  global.fetch = jest.fn(async (url, options = {}) => {
+    if (url.includes('/submit_battle_answer')) {
+      const body = JSON.parse(options.body);
+      return { ok: true, status: 200, json: async () => checkedAnswer(body.selected_answer) };
+    }
+    if (url.includes('/complete_quiz_battle')) {
+      return { ok: true, status: 200, json: async () => ({ status: 'success', both_completed: false }) };
+    }
+    return { ok: true, status: 200, json: async () => detail };
   });
+};
+
+const renderMode = async (mode, detail = detailResponse(mode)) => {
+  mockApi(detail);
   render(<MemoryRouter><QuizBattleSession /></MemoryRouter>);
   await screen.findByText(longQuestion);
 };
@@ -78,6 +97,7 @@ it('submits Sudden Death immediately after the first incorrect answer', async ()
   await renderMode('sudden_death');
 
   fireEvent.click(screen.getByRole('button', { name: /Mandamus in every case/i }));
+  await waitFor(() => expect(screen.getByRole('button', { name: /Mandamus in every case/i })).toHaveClass('incorrect'));
   await act(async () => { jest.advanceTimersByTime(1200); });
 
   await waitFor(() => expect(global.fetch).toHaveBeenCalledWith(
@@ -89,6 +109,35 @@ it('submits Sudden Death immediately after the first incorrect answer', async ()
   expect(payload.answers).toHaveLength(1);
   expect(payload.answers[0].is_correct).toBe(false);
   expect(payload).not.toHaveProperty('score');
+  jest.useRealTimers();
+});
+
+it('asks the server to check an answer and highlights the key it returns', async () => {
+  await renderMode('classic');
+
+  fireEvent.click(screen.getByRole('button', { name: /Mandamus in every case/i }));
+
+  const checkCall = await waitFor(() => {
+    const call = global.fetch.mock.calls.find(([url]) => url.includes('/submit_battle_answer'));
+    expect(call).toBeDefined();
+    return call;
+  });
+  expect(JSON.parse(checkCall[1].body)).toEqual({ battle_id: 42, question_id: 7, selected_answer: 1 });
+  await waitFor(() => expect(screen.getByRole('button', { name: new RegExp(longOption, 'i') })).toHaveClass('correct'));
+  expect(screen.getByRole('button', { name: /Mandamus in every case/i })).toHaveClass('incorrect');
+});
+
+it('resumes after answers the server already recorded and uses its clock', async () => {
+  const detail = detailResponse('classic');
+  detail.questions.push({ id: 8, question: 'Second question?', options: ['One', 'Two', 'Three', 'Four'] });
+  detail.battle.time_remaining_seconds = 125;
+  detail.battle.your_progress = [checkedAnswer(0)];
+  mockApi(detail);
+
+  render(<MemoryRouter><QuizBattleSession /></MemoryRouter>);
+
+  expect(await screen.findByText('Second question?')).toBeInTheDocument();
+  expect(screen.getByText('2:05')).toBeInTheDocument();
 });
 
 it('opens a completed battle in results instead of replaying its questions', async () => {

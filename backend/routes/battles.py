@@ -7,13 +7,25 @@ from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Body
 from sqlalchemy import and_
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, joinedload
 
 import models
 from database import get_db
 from deps import get_current_user, call_ai_async, get_user_by_username, get_user_by_email, verify_token
 from services.ai_json_parser import parse_json_array_response
-from services.battle_rules import prepare_generated_questions, validate_and_score_answers, winner_id_for_battle
+from services.battle_rules import (
+    answer_deadline,
+    blitz_question_expired,
+    mark_participant_started,
+    participant_completed,
+    participant_started_at,
+    prepare_generated_questions,
+    public_question,
+    score_participant,
+    seconds_remaining,
+    winner_id_for_battle,
+)
 from services.websocket_manager import manager, notify_battle_challenge, notify_battle_accepted, notify_battle_declined, notify_battle_started, notify_battle_completed
 
 logger = logging.getLogger(__name__)
@@ -227,7 +239,6 @@ async def create_quiz_battle(
         else:
             logger.warning(f"Opponent {opponent_id} not connected to WebSocket - notification not sent")
 
-        logger.info(f"Active WebSocket connections: {list(manager.active_connections.keys())}")
 
         return {
             "status": "success",
@@ -353,11 +364,21 @@ async def complete_quiz_battle(
         if not questions:
             raise HTTPException(status_code=409, detail="Battle questions must be generated before submitting")
 
+        recorded = {
+            row.question_id: (row.selected_answer, row.answered_at)
+            for row in db.query(models.BattleAnswer).filter(
+                models.BattleAnswer.battle_id == battle.id,
+                models.BattleAnswer.user_id == current_user.id,
+            )
+        }
         try:
-            score, verified_answers = validate_and_score_answers(
+            score, verified_answers = score_participant(
                 questions,
+                recorded,
                 answers,
                 getattr(battle, "game_mode", "classic"),
+                participant_started_at(battle, current_user.id),
+                datetime.now(timezone.utc),
             )
         except ValueError as exc:
             raise HTTPException(status_code=400, detail=str(exc))
@@ -654,15 +675,12 @@ async def get_quiz_battle_detail(
             models.BattleQuestion.battle_id == battle_id
         ).order_by(models.BattleQuestion.id).all()
 
-        question_list = []
-        for q in questions:
-            question_list.append({
-                "id": q.id,
-                "question": q.question,
-                "options": _safe_json_list(q.options),
-                "correct_answer": q.correct_answer,
-                "explanation": q.explanation
-            })
+        # The answer key is only shown once this participant has finished.
+        reveal = participant_completed(battle, current_user.id) or battle.status == "completed"
+        question_list = [public_question(q, reveal) for q in questions]
+        if questions and not reveal and battle.status in ("pending", "active"):
+            if mark_participant_started(battle, current_user.id, datetime.now(timezone.utc)):
+                db.commit()
 
         is_challenger = battle.challenger_id == current_user.id
 
@@ -710,6 +728,23 @@ async def get_quiz_battle_detail(
                 "picture_url": opponent.picture_url or ""
             }
         }
+
+        if not reveal:
+            # Lets a reloaded session resume after the answers it has already locked in.
+            position = {q.id: index for index, q in enumerate(questions)}
+            recorded = db.query(models.BattleAnswer).filter(
+                models.BattleAnswer.battle_id == battle.id,
+                models.BattleAnswer.user_id == current_user.id,
+            ).all()
+            by_id = {q.id: q for q in questions}
+            battle_data["your_progress"] = [
+                _checked_answer_payload(by_id[row.question_id], row)
+                for row in sorted(recorded, key=lambda r: position.get(r.question_id, 0))
+                if row.question_id in by_id
+            ]
+            battle_data["time_remaining_seconds"] = seconds_remaining(
+                battle, current_user.id, datetime.now(timezone.utc)
+            )
 
         if battle.challenger_completed and battle.opponent_completed:
             try:
@@ -771,22 +806,18 @@ async def generate_battle_questions(
             models.BattleQuestion.battle_id == battle_id
         ).first()
 
+        reveal = participant_completed(battle, current_user.id) or battle.status == "completed"
+
         if existing:
             questions = db.query(models.BattleQuestion).filter(
                 models.BattleQuestion.battle_id == battle_id
             ).order_by(models.BattleQuestion.id).all()
+            if not reveal and mark_participant_started(battle, current_user.id, datetime.now(timezone.utc)):
+                db.commit()
 
             _release_generation_lock(lock_key, generation_lock_entry)
             generation_lock_acquired = False
-            return {
-                "questions": [{
-                    "id": q.id,
-                    "question": q.question,
-                    "options": _safe_json_list(q.options),
-                    "correct_answer": q.correct_answer,
-                    "explanation": q.explanation
-                } for q in questions]
-            }
+            return {"questions": [public_question(q, reveal) for q in questions]}
 
         difficulty_profiles = {
             "beginner": {
@@ -883,18 +914,14 @@ Requirements:
             )
             db.add(battle_question)
             db.flush()
+            saved_questions.append(public_question(battle_question, reveal))
 
-            saved_questions.append({
-                "id": battle_question.id,
-                "question": battle_question.question,
-                "options": q_data["options"],
-                "correct_answer": battle_question.correct_answer,
-                "explanation": battle_question.explanation
-            })
-
+        now = datetime.now(timezone.utc)
         if battle.status == "pending":
             battle.status = "active"
-            battle.started_at = datetime.now(timezone.utc)
+            battle.started_at = now
+        if not reveal:
+            mark_participant_started(battle, current_user.id, now)
         battle.question_quality_version = 1
 
         db.commit()
@@ -1368,6 +1395,90 @@ async def decline_quiz_battle(
         raise HTTPException(status_code=500, detail="Internal server error")
 
 
+def _checked_answer_payload(question, row) -> dict:
+    return {
+        "question_id": question.id,
+        "selected_answer": row.selected_answer,
+        "is_correct": bool(row.is_correct),
+        "correct_answer": question.correct_answer,
+        "explanation": question.explanation or "",
+    }
+
+
+def _check_battle_answer(db: Session, battle, current_user, payload: dict) -> dict:
+    """Check one answer on the server, record it once, then reveal that question's key."""
+    if battle.status not in ("pending", "active"):
+        raise HTTPException(status_code=409, detail=f"Battle is {battle.status}")
+    if participant_completed(battle, current_user.id):
+        raise HTTPException(status_code=409, detail="Your battle result has already been submitted")
+
+    questions = db.query(models.BattleQuestion).filter(
+        models.BattleQuestion.battle_id == battle.id
+    ).order_by(models.BattleQuestion.id).all()
+    position = {q.id: index for index, q in enumerate(questions)}
+    try:
+        question_id = int(payload.get("question_id"))
+    except (TypeError, ValueError):
+        raise HTTPException(status_code=400, detail="question_id must be a number")
+    question = next((q for q in questions if q.id == question_id), None)
+    if question is None:
+        raise HTTPException(status_code=404, detail="Question not found in this battle")
+
+    raw_selected = payload.get("selected_answer")
+    try:
+        selected = -1 if raw_selected is None else int(raw_selected)
+    except (TypeError, ValueError):
+        raise HTTPException(status_code=400, detail="selected_answer must be a number or null")
+    if selected < -1 or selected >= len(_safe_json_list(question.options)):
+        raise HTTPException(status_code=400, detail="selected answer is outside the available options")
+
+    rows = db.query(models.BattleAnswer).filter(
+        models.BattleAnswer.battle_id == battle.id,
+        models.BattleAnswer.user_id == current_user.id,
+    ).order_by(models.BattleAnswer.answered_at, models.BattleAnswer.id).all()
+    existing = next((row for row in rows if row.question_id == question.id), None)
+    if existing:
+        # Retries return the locked answer. A second choice is never accepted.
+        return {**_checked_answer_payload(question, existing), "already_answered": True,
+                "question_index": position[question.id]}
+
+    now = datetime.now(timezone.utc)
+    mark_participant_started(battle, current_user.id, now)
+    deadline = answer_deadline(battle, current_user.id)
+    if deadline and now > deadline:
+        raise HTTPException(status_code=409, detail="Time is up for this battle. Submit your result.")
+    if getattr(battle, "game_mode", "classic") == "sudden_death" and any(not row.is_correct for row in rows):
+        raise HTTPException(status_code=409, detail="Sudden death ended after your first incorrect answer.")
+
+    timed_out = blitz_question_expired(battle, current_user.id, rows[-1].answered_at if rows else None, now)
+    if timed_out:
+        selected = -1
+    started = participant_started_at(battle, current_user.id)
+    row = models.BattleAnswer(
+        battle_id=battle.id,
+        user_id=current_user.id,
+        question_id=question.id,
+        selected_answer=selected,
+        is_correct=selected == question.correct_answer,
+        time_taken=max(0, int((now - started).total_seconds() * 1000)) if started else None,
+        answered_at=now,
+    )
+    db.add(row)
+    try:
+        db.commit()
+    except IntegrityError:
+        # A concurrent retry recorded this question first.
+        db.rollback()
+        row = db.query(models.BattleAnswer).filter_by(
+            battle_id=battle.id, user_id=current_user.id, question_id=question.id
+        ).one()
+        return {**_checked_answer_payload(question, row), "already_answered": True,
+                "question_index": position[question.id]}
+
+    return {**_checked_answer_payload(question, row), "timed_out": timed_out,
+            "question_index": position[question.id]}
+
+
 @router.post("/submit_battle_answer")
 async def submit_battle_answer(
     payload: dict = Body(...),
@@ -1380,46 +1491,50 @@ async def submit_battle_answer(
             raise HTTPException(status_code=404, detail="User not found")
 
         battle_id = payload.get("battle_id")
-        question_index = payload.get("question_index")
-        is_correct = payload.get("is_correct")
-
-        if battle_id is None or question_index is None or is_correct is None:
-            raise HTTPException(status_code=400, detail="Missing required fields")
+        if battle_id is None:
+            raise HTTPException(status_code=400, detail="battle_id is required")
 
         battle = db.query(models.QuizBattle).filter(
             models.QuizBattle.id == battle_id
         ).first()
-
         if not battle:
             raise HTTPException(status_code=404, detail="Battle not found")
-
         if current_user.id not in (battle.challenger_id, battle.opponent_id):
             raise HTTPException(status_code=403, detail="You are not a participant in this battle")
 
-        is_challenger = battle.challenger_id == current_user.id
-        opponent_id = battle.opponent_id if is_challenger else battle.challenger_id
+        opponent_id = battle.opponent_id if battle.challenger_id == current_user.id else battle.challenger_id
 
-        logger.info(f"Sending answer notification to opponent {opponent_id}: Battle {battle_id}, Q{question_index}, Correct: {is_correct}")
-        logger.info(f"Active WebSocket connections: {list(manager.active_connections.keys())}")
+        if "question_id" in payload:
+            result = _check_battle_answer(db, battle, current_user, payload)
+            if not result.get("already_answered"):
+                await manager.send_personal_message({
+                    "type": "battle_answer_submitted",
+                    "battle_id": battle.id,
+                    "question_index": result["question_index"],
+                    "is_correct": result["is_correct"],
+                    "is_opponent": True,
+                }, opponent_id)
+            return {"status": "success", **result}
 
-        success = await manager.send_personal_message({
+        # Older app builds only report progress for the opponent's live view. The server
+        # scores their selections at completion, so this value never affects the result.
+        question_index = payload.get("question_index")
+        is_correct = payload.get("is_correct")
+        if question_index is None or is_correct is None:
+            raise HTTPException(status_code=400, detail="Missing required fields")
+        await manager.send_personal_message({
             "type": "battle_answer_submitted",
-            "battle_id": battle_id,
+            "battle_id": battle.id,
             "question_index": question_index,
-            "is_correct": is_correct,
-            "is_opponent": True
+            "is_correct": bool(is_correct),
+            "is_opponent": True,
         }, opponent_id)
+        return {"status": "success", "message": "Answer submitted"}
 
-        if success:
-            logger.info(f"Answer notification delivered to opponent {opponent_id}")
-        else:
-            logger.warning(f"Failed to deliver notification - opponent {opponent_id} not connected")
-
-        return {
-            "status": "success",
-            "message": "Answer submitted"
-        }
-
+    except HTTPException:
+        db.rollback()
+        raise
     except Exception as e:
+        db.rollback()
         logger.error(f"Error submitting answer: {str(e)}")
         raise HTTPException(status_code=500, detail="Internal server error")

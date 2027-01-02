@@ -35,13 +35,14 @@ const QuizBattleSession = () => {
   const [showDetailedResults, setShowDetailedResults] = useState(false);
   const [detailedBattleData, setDetailedBattleData] = useState(null);
   const [submitError, setSubmitError] = useState(null);
+  const [answerFeedback, setAnswerFeedback] = useState(null);
 
   const mountedRef = useRef(true);
   const answerTimeoutRef = useRef(null);
   const opponentNotifTimeoutRef = useRef(null);
   const lastSubmitAttemptRef = useRef(null);
   const resultsRequestIdRef = useRef(0);
-  const startedAtRef = useRef(Date.now());
+  const checkingRef = useRef(false);
 
   useEffect(() => {
     return () => {
@@ -160,7 +161,7 @@ const QuizBattleSession = () => {
       const timer = setTimeout(() => setQuestionTimeRemaining((value) => value - 1), 1000);
       return () => clearTimeout(timer);
     }
-    if (questionTimeRemaining === 0) handleNextQuestion(null);
+    if (questionTimeRemaining === 0) checkAnswer(null);
     return undefined;
   }, [questionTimeRemaining, showResult, questions.length, selectedAnswer, battle?.game_mode]);
 
@@ -173,13 +174,14 @@ const QuizBattleSession = () => {
       if (response.ok) {
         const data = await response.json();
         setBattle(data.battle);
-        setTimeRemaining(data.battle.time_limit_seconds);
+        // The server tracks when this participant started, so a reload keeps the same clock.
+        setTimeRemaining(data.battle.time_remaining_seconds ?? data.battle.time_limit_seconds);
         setQuestionTimeRemaining(getQuestionTimeLimit(data.battle.game_mode));
-        startedAtRef.current = Date.now();
 
         if (data.questions && data.questions.length > 0) {
           const normalized = normalizeQuestions(data.questions);
           setQuestions(normalized);
+          if (!data.battle.your_completed) resumeProgress(data.battle, normalized);
           if (data.battle.your_completed) {
             setScore(data.battle.your_score || 0);
             setOpponentCompleted(Boolean(data.battle.opponent_completed));
@@ -245,20 +247,49 @@ const QuizBattleSession = () => {
     }
   };
 
-  const handleAnswerSelect = (answerIndex) => {
-    if (selectedAnswer !== null) return;
-    setSelectedAnswer(answerIndex);
+  // Questions arrive without the answer key. The server checks each answer, records it once
+  // with its own timestamp, and only then returns the correct option and explanation.
+  const toAnsweredQuestion = (question, result) => ({
+    question_id: question.id,
+    question: extractQuestionText(question),
+    options: question.options,
+    correct_answer: result?.correct_answer ?? null,
+    explanation: result?.explanation || '',
+    selected_answer: result?.selected_answer ?? -1,
+    is_correct: Boolean(result?.is_correct),
+  });
 
-
-
-    answerTimeoutRef.current = setTimeout(() => {
-      if (mountedRef.current) handleNextQuestion(answerIndex);
-    }, 1200);
+  const resumeProgress = (battleData, normalized) => {
+    const progress = battleData.your_progress || [];
+    if (!progress.length) return;
+    const answeredIds = new Set(progress.map((item) => item.question_id));
+    const resumed = progress
+      .map((item) => {
+        const question = normalized.find((q) => q.id === item.question_id);
+        return question ? toAnsweredQuestion(question, item) : null;
+      })
+      .filter(Boolean);
+    const resumedScore = resumed.filter((item) => item.is_correct).length;
+    setAnsweredQuestions(resumed);
+    setScore(resumedScore);
+    const nextIndex = normalized.findIndex((q) => !answeredIds.has(q.id));
+    const last = resumed[resumed.length - 1];
+    if (nextIndex === -1 || (last && shouldEndRun(battleData.game_mode, last.is_correct))) {
+      submitBattle(resumedScore, resumed);
+    } else {
+      setCurrentQuestionIndex(nextIndex);
+    }
   };
 
-  const submitAnswerNotification = async (questionIndex, isCorrect) => {
+  const checkAnswer = async (answerIndex) => {
+    const currentQuestion = questions[currentQuestionIndex];
+    if (!currentQuestion || checkingRef.current || selectedAnswer !== null) return;
+    checkingRef.current = true;
+    setSelectedAnswer(answerIndex === null ? -1 : answerIndex);
+    setSubmitError(null);
+
     try {
-            const response = await fetch(`${API_URL}/submit_battle_answer`, {
+      const response = await fetch(`${API_URL}/submit_battle_answer`, {
         method: 'POST',
         headers: {
           'Authorization': `Bearer ${token}`,
@@ -266,46 +297,53 @@ const QuizBattleSession = () => {
         },
         body: JSON.stringify({
           battle_id: parseInt(battleId),
-          question_index: questionIndex,
-          is_correct: isCorrect
+          question_id: currentQuestion.id,
+          selected_answer: answerIndex
         })
       });
-      
-      if (response.ok) {
-              } else {
-              }
-    } catch (error) { /* silenced */ }
+      const data = await response.json().catch(() => ({}));
+      if (!mountedRef.current) return;
+
+      if (!response.ok) {
+        if (response.status === 409) {
+          // Time ran out, or Sudden Death already ended. The server scores what it recorded.
+          submitBattle(score, answeredQuestions);
+          return;
+        }
+        setSelectedAnswer(null);
+        setSubmitError(data.detail || 'Could not check your answer. Try again.');
+        return;
+      }
+
+      setAnswerFeedback({ correctAnswer: data.correct_answer, isCorrect: Boolean(data.is_correct) });
+      answerTimeoutRef.current = setTimeout(() => {
+        if (mountedRef.current) handleNextQuestion(data);
+      }, answerIndex === null ? 300 : 1200);
+    } catch (error) {
+      if (!mountedRef.current) return;
+      setSelectedAnswer(null);
+      setSubmitError('Could not check your answer. Check your connection and try again.');
+    } finally {
+      checkingRef.current = false;
+    }
   };
 
-  const handleNextQuestion = (answerIndex = selectedAnswer) => {
-    
+  const handleAnswerSelect = (answerIndex) => {
+    checkAnswer(answerIndex);
+  };
+
+  const handleNextQuestion = (result) => {
     const currentQuestion = questions[currentQuestionIndex];
     if (!currentQuestion) return;
 
-    const isCorrect = answerIndex === currentQuestion.correct_answer;
-    
-    const newAnsweredQuestions = [
-      ...answeredQuestions,
-      {
-        question_id: currentQuestion.id,
-        question: extractQuestionText(currentQuestion),
-        options: currentQuestion.options,
-        correct_answer: currentQuestion.correct_answer,
-        explanation: currentQuestion.explanation || '',
-        selected_answer: answerIndex,
-        is_correct: isCorrect,
-        time_taken: Math.max(0, Math.round((Date.now() - startedAtRef.current) / 1000)),
-        time_taken_ms: Math.max(0, Date.now() - startedAtRef.current)
-      }
-    ];
-    
+    const isCorrect = Boolean(result?.is_correct);
+    const newAnsweredQuestions = [...answeredQuestions, toAnsweredQuestion(currentQuestion, result)];
+
     setAnsweredQuestions(newAnsweredQuestions);
-    
+    setAnswerFeedback(null);
+
     const newScore = score + (isCorrect ? 1 : 0);
     setScore(newScore);
-
-    
-    submitAnswerNotification(currentQuestionIndex, isCorrect);
 
     if (shouldEndRun(battle.game_mode, isCorrect)) {
       submitBattle(newScore, newAnsweredQuestions);
@@ -700,9 +738,8 @@ const QuizBattleSession = () => {
           <div className="answers-grid">
             {currentOptions.map((option, index) => {
               const isSelected = selectedAnswer === index;
-              const isCorrect = index === currentQuestion.correct_answer;
-              const showCorrect = selectedAnswer !== null && isCorrect;
-              const showIncorrect = selectedAnswer !== null && isSelected && !isCorrect;
+              const showCorrect = answerFeedback !== null && index === answerFeedback.correctAnswer;
+              const showIncorrect = answerFeedback !== null && isSelected && !answerFeedback.isCorrect;
 
               return (
                 <button

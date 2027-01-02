@@ -1,5 +1,6 @@
 import json
 import random
+from datetime import datetime, timedelta, timezone
 from typing import Optional
 
 
@@ -147,3 +148,138 @@ def validate_and_score_answers(questions, answers, game_mode: str) -> tuple[int,
         sudden_death_ended = game_mode == "sudden_death" and not is_correct
 
     return score, verified_answers
+
+
+# ---------------------------------------------------------------------------
+# Server-checked play. Clients receive questions without the answer key and
+# check each answer through the API, which records it with a server timestamp.
+
+ANSWER_GRACE_SECONDS = 10
+BLITZ_QUESTION_SECONDS = 15
+BLITZ_GRACE_SECONDS = 3
+
+
+def as_utc(value):
+    if value is None:
+        return None
+    return value.replace(tzinfo=timezone.utc) if value.tzinfo is None else value.astimezone(timezone.utc)
+
+
+def public_question(question, reveal: bool) -> dict:
+    """Question payload for a participant. The key and explanation stay hidden until `reveal`."""
+    payload = {
+        "id": question.id,
+        "question": question.question,
+        "options": _json_list(question.options),
+    }
+    if reveal:
+        payload["correct_answer"] = question.correct_answer
+        payload["explanation"] = question.explanation
+    return payload
+
+
+def participant_completed(battle, user_id: int) -> bool:
+    if user_id == battle.challenger_id:
+        return bool(battle.challenger_completed)
+    return bool(battle.opponent_completed)
+
+
+def participant_started_at(battle, user_id: int):
+    own = battle.challenger_started_at if user_id == battle.challenger_id else battle.opponent_started_at
+    return as_utc(own or battle.started_at or battle.created_at)
+
+
+def mark_participant_started(battle, user_id: int, now: datetime) -> bool:
+    """Record the first time the server handed this participant the questions."""
+    if participant_completed(battle, user_id):
+        return False
+    attribute = "challenger_started_at" if user_id == battle.challenger_id else "opponent_started_at"
+    if getattr(battle, attribute) is not None:
+        return False
+    setattr(battle, attribute, now)
+    return True
+
+
+def answer_deadline(battle, user_id: int):
+    started = participant_started_at(battle, user_id)
+    if started is None:
+        return None
+    grace = ANSWER_GRACE_SECONDS
+    if getattr(battle, "game_mode", "classic") == "blitz":
+        # Each blitz question gets its own grace period for network delay.
+        grace += int(battle.question_count or 10) * BLITZ_GRACE_SECONDS
+    return started + timedelta(seconds=int(battle.time_limit_seconds or 300) + grace)
+
+
+def seconds_remaining(battle, user_id: int, now: datetime) -> Optional[int]:
+    started = participant_started_at(battle, user_id)
+    if started is None:
+        return None
+    elapsed = (as_utc(now) - started).total_seconds()
+    return max(0, int(round(int(battle.time_limit_seconds or 300) - elapsed)))
+
+
+def blitz_question_expired(battle, user_id: int, previous_answered_at, now: datetime) -> bool:
+    if getattr(battle, "game_mode", "classic") != "blitz":
+        return False
+    since = as_utc(previous_answered_at) or participant_started_at(battle, user_id)
+    if since is None:
+        return False
+    return (as_utc(now) - since).total_seconds() > BLITZ_QUESTION_SECONDS + BLITZ_GRACE_SECONDS
+
+
+def _resolve_client_answers(questions, client_answers) -> dict:
+    if not isinstance(client_answers, list):
+        raise ValueError("answers must be a list")
+    ordered = list(questions)
+    by_id = {question.id: question for question in ordered}
+    resolved = {}
+    for position, answer in enumerate(client_answers):
+        if not isinstance(answer, dict):
+            raise ValueError("each answer must be an object")
+        question_id = answer.get("question_id")
+        question = by_id.get(question_id)
+        if question_id is None and position < len(ordered):
+            question = ordered[position]
+        if question is None or question.id in resolved:
+            raise ValueError("answer references an invalid or duplicate question")
+        try:
+            selected = int(answer.get("selected_answer"))
+        except (TypeError, ValueError):
+            selected = -1
+        resolved[question.id] = selected
+    return resolved
+
+
+def score_participant(questions, recorded: dict, client_answers, game_mode: str, started_at, finished_at):
+    """Score one participant from server-recorded answers.
+
+    `recorded` maps question id to (selected_answer, answered_at). Answers checked through the
+    API are final. A client that never checked answers (an older app) may still submit its
+    choices at the end. It never sees the key, so those choices are scored but can't be
+    corrected afterwards. Timing always comes from the server, never from the client.
+    """
+    client = _resolve_client_answers(questions, client_answers)
+    merged = []
+    answered_at = {}
+    for question in questions:
+        if question.id in recorded:
+            selected, at = recorded[question.id]
+            answered_at[question.id] = as_utc(at) or finished_at
+        elif question.id in client:
+            selected = client[question.id]
+            answered_at[question.id] = finished_at
+        else:
+            continue
+        merged.append({"question_id": question.id, "selected_answer": selected})
+        if game_mode == "sudden_death" and selected != question.correct_answer:
+            break
+
+    score, verified = validate_and_score_answers(questions, merged, game_mode)
+    started = as_utc(started_at)
+    for answer in verified:
+        at = answered_at[answer["question_id"]]
+        elapsed_ms = max(0, int(((at - started).total_seconds()) * 1000)) if started and at else 0
+        answer["time_taken_ms"] = elapsed_ms
+        answer["time_taken"] = round(elapsed_ms / 1000)
+    return score, verified

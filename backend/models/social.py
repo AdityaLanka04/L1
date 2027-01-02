@@ -1,4 +1,4 @@
-from sqlalchemy import Column, Integer, String, Text, DateTime, ForeignKey, Boolean, Float
+from sqlalchemy import Column, Integer, String, Text, DateTime, ForeignKey, Boolean, Float, Index
 from sqlalchemy.orm import relationship
 from datetime import datetime, timezone
 from database import Base
@@ -102,6 +102,9 @@ class QuizBattle(Base):
 
     created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
     started_at = Column(DateTime, nullable=True)
+    # Server-observed start per participant. Speed-mode tie breaks and answer deadlines use these.
+    challenger_started_at = Column(DateTime, nullable=True)
+    opponent_started_at = Column(DateTime, nullable=True)
     completed_at = Column(DateTime, nullable=True)
     expires_at = Column(DateTime, nullable=True)
 
@@ -182,6 +185,9 @@ class ChallengeQuestion(Base):
 
 class BattleAnswer(Base):
     __tablename__ = "battle_answers"
+    __table_args__ = (
+        Index("uq_battle_answers_participant_question", "battle_id", "user_id", "question_id", unique=True),
+    )
 
     id = Column(Integer, primary_key=True, index=True)
     battle_id = Column(Integer, ForeignKey("quiz_battles.id"), nullable=False)
