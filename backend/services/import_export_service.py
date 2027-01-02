@@ -27,7 +27,24 @@ def _esc(value) -> str:
     """User text placed inside generated note HTML."""
     return html.escape(str(value if value is not None else ""), quote=False)
 
-groq_client = Groq(api_key=os.getenv("GROQ_API_KEY"))
+def _make_groq_client():
+    # The Groq SDK refuses to construct without a key. Importing this module must still
+    # work without one (tests, exports and non-AI conversions never call Groq); AI
+    # conversions then fail with a clear error instead of breaking every import.
+    try:
+        return Groq(api_key=os.getenv("GROQ_API_KEY"))
+    except Exception as exc:
+        logger.warning("Groq client unavailable, AI conversions are disabled: %s", exc)
+        return None
+
+
+groq_client = _make_groq_client()
+
+
+def _groq():
+    if groq_client is None:
+        raise RuntimeError("AI conversions are not configured on this server (GROQ_API_KEY is missing).")
+    return groq_client
 
 class ImportExportService:
     
@@ -209,7 +226,7 @@ Return ONLY a JSON array of flashcards with this exact format:
 [{{"question": "...", "answer": "..."}}]"""
 
             response = await asyncio.to_thread(
-                groq_client.chat.completions.create,
+                _groq().chat.completions.create,
                 model="openai/gpt-oss-120b",
                 messages=[{"role": "user", "content": prompt}],
                 temperature=0.7,
@@ -298,7 +315,7 @@ Return ONLY a JSON array with this exact format:
 }}]"""
 
             response = await asyncio.to_thread(
-                groq_client.chat.completions.create,
+                _groq().chat.completions.create,
                 model="openai/gpt-oss-120b",
                 messages=[{"role": "user", "content": prompt}],
                 temperature=0.7,
@@ -653,7 +670,7 @@ Return ONLY a JSON array:
 }}]"""
 
             response = await asyncio.to_thread(
-                groq_client.chat.completions.create,
+                _groq().chat.completions.create,
                 model="openai/gpt-oss-120b",
                 messages=[{"role": "user", "content": prompt}],
                 temperature=0.7,
@@ -876,7 +893,7 @@ Return ONLY a JSON array:
 }}]"""
 
             response = await asyncio.to_thread(
-                groq_client.chat.completions.create,
+                _groq().chat.completions.create,
                 model="openai/gpt-oss-120b",
                 messages=[{"role": "user", "content": prompt}],
                 temperature=0.7,
@@ -993,7 +1010,7 @@ Output ONLY HTML content with these tags: <h1>, <h2>, <h3>, <p>, <ul>, <li>, <st
 Start with <h1>{_esc(playlist.title)}</h1>."""
 
             response = await asyncio.to_thread(
-                groq_client.chat.completions.create,
+                _groq().chat.completions.create,
                 model="openai/gpt-oss-120b",
                 messages=[{"role": "user", "content": prompt}],
                 temperature=0.7,
@@ -1118,7 +1135,7 @@ Return ONLY a JSON array:
 [{{"question": "...", "answer": "..."}}]"""
 
             response = await asyncio.to_thread(
-                groq_client.chat.completions.create,
+                _groq().chat.completions.create,
                 model="openai/gpt-oss-120b",
                 messages=[{"role": "user", "content": prompt}],
                 temperature=0.7,

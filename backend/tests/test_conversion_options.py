@@ -152,3 +152,15 @@ def test_notes_and_playlist_prompts_include_depth(env):
 
     assert "Easy:" in fake.prompts[0]
     assert "Depth: deep" in fake.prompts[0]
+
+
+def test_ai_conversion_without_a_groq_key_reports_a_clear_error(env):
+    note = models.Note(user_id=env.me.id, title="Cells", content="Mitochondria make ATP.")
+    env.db.add(note)
+    env.db.commit()
+    env.monkeypatch.setattr(ies, "groq_client", None)
+
+    result = run(env.service.notes_to_flashcards([note.id], env.me.id))
+
+    assert result["success"] is False
+    assert "GROQ_API_KEY" in result["error"]
