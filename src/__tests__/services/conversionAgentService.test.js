@@ -21,3 +21,28 @@ test('all rich session content is submitted intact to note storage', async () =>
   expect(saved.content).toContain('## Chat Session 2\n\n```mermaid');
   expect(result.success).toBe(true);
 });
+
+describe('downloadFile', () => {
+  const originalCreate = window.URL.createObjectURL;
+  const originalRevoke = window.URL.revokeObjectURL;
+
+  afterEach(() => {
+    window.URL.createObjectURL = originalCreate;
+    window.URL.revokeObjectURL = originalRevoke;
+  });
+
+  it('decodes a base64 PDF export into its original bytes', async () => {
+    let saved;
+    window.URL.createObjectURL = jest.fn((blob) => { saved = blob; return 'blob:pdf'; });
+    window.URL.revokeObjectURL = jest.fn();
+    const clicked = jest.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+
+    new ConversionAgentService().downloadFile(btoa('%PDF-1.4\n'), 'set.pdf', 'application/pdf', 'base64');
+
+    expect(clicked).toHaveBeenCalled();
+    expect(saved.type).toBe('application/pdf');
+    const bytes = new Uint8Array(await new Response(saved).arrayBuffer());
+    expect(String.fromCharCode(...bytes)).toBe('%PDF-1.4\n');
+    clicked.mockRestore();
+  });
+});

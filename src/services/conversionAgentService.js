@@ -96,9 +96,13 @@ class ConversionAgentService {
     return data;
   }
 
-  downloadFile(content, filename, mimeType = 'text/plain') {
+  downloadFile(content, filename, mimeType = 'text/plain', encoding = 'utf-8') {
     try {
-      const blob = new Blob([content], { type: mimeType });
+      // Binary exports such as PDFs arrive base64-encoded inside the JSON response.
+      const body = encoding === 'base64'
+        ? Uint8Array.from(atob(content), (char) => char.charCodeAt(0))
+        : content;
+      const blob = new Blob([body], { type: mimeType });
       const url = window.URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.href = url;

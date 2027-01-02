@@ -1225,80 +1225,63 @@ Return ONLY a JSON array:
         set_ids: List[int],
         user_id: int
     ) -> Dict[str, Any]:
+        """A real PDF (base64 in `content`) with every selected set, answers and explanations."""
+        import base64
+        from types import SimpleNamespace
         from models import QuestionSet, Question
-        
+        from services.question_set_pdf import generate_question_set_pdf
+
         try:
             question_sets = self.db.query(QuestionSet).filter(
                 QuestionSet.id.in_(set_ids),
                 QuestionSet.user_id == user_id
-            ).all()
-            
+            ).order_by(QuestionSet.id).all()
+
             if not question_sets:
                 return {"success": False, "error": "No question sets found"}
-            
-            html_content = """
-            <html>
-            <head>
-                <style>
-                    body { font-family: Arial, sans-serif; margin: 40px; }
-                    h1 { color: #2c3e50; border-bottom: 3px solid #3498db; padding-bottom: 10px; }
-                    h2 { color: #34495e; margin-top: 30px; }
-                    .question { margin: 20px 0; padding: 15px; background: #f8f9fa; border-left: 4px solid #3498db; }
-                    .options { margin: 10px 0; }
-                    .option { margin: 5px 0; padding: 5px; }
-                    .correct { background: #d4edda; font-weight: bold; }
-                    .explanation { margin-top: 10px; padding: 10px; background: #fff3cd; border-left: 3px solid #ffc107; }
-                </style>
-            </head>
-            <body>
-                <h1>Question Bank Export</h1>
-            """
-            
-            all_questions = self.db.query(Question).filter(
-                Question.question_set_id.in_(set_ids)
+
+            questions = self.db.query(Question).filter(
+                Question.question_set_id.in_([qset.id for qset in question_sets])
             ).order_by(Question.question_set_id, Question.order_index).all()
-            questions_by_set: Dict[int, list] = {}
-            for question in all_questions:
-                questions_by_set.setdefault(question.question_set_id, []).append(question)
+            if not questions:
+                return {"success": False, "error": "The selected question sets have no questions"}
 
-            for qset in question_sets:
-                html_content += f"<h2>{qset.title}</h2>"
+            if len(question_sets) == 1:
+                document = question_sets[0]
+            else:
+                # One document for several sets. Questions without a topic show their set's
+                # title instead, on read-only copies so nothing is written back.
+                titles = {qset.id: qset.title for qset in question_sets}
+                questions = [
+                    SimpleNamespace(
+                        question_text=q.question_text, options=q.options, question_type=q.question_type,
+                        difficulty=q.difficulty, correct_answer=q.correct_answer, explanation=q.explanation,
+                        topic=q.topic or titles.get(q.question_set_id),
+                    )
+                    for q in questions
+                ]
+                document = SimpleNamespace(
+                    title=self._combine_titles([qset.title for qset in question_sets], fallback="Question Bank Export"),
+                    created_at=max((qset.created_at for qset in question_sets if qset.created_at), default=None),
+                )
 
-                questions = questions_by_set.get(qset.id, [])
+            pdf_bytes = generate_question_set_pdf(document, questions, include_answers=True)
 
-                for idx, question in enumerate(questions, 1):
-                    html_content += f'<div class="question">'
-                    html_content += f'<strong>Question {idx}:</strong> {question.question_text}'
-                    html_content += '<div class="options">'
-                    
-                    try:
-                        options = json.loads(question.options)
-                        for opt in options:
-                            is_correct = opt.startswith(question.correct_answer)
-                            css_class = "option correct" if is_correct else "option"
-                            html_content += f'<div class="{css_class}">{opt}</div>'
-                    except:
-                        html_content += f'<div class="option correct">Correct: {question.correct_answer}</div>'
-                    
-                    html_content += '</div>'
-                    
-                    if question.explanation:
-                        html_content += f'<div class="explanation"><strong>Explanation:</strong> {question.explanation}</div>'
-                    
-                    html_content += '</div>'
-            
-            html_content += "</body></html>"
-            
+            safe_title = "".join(c for c in document.title if c.isalnum() or c in (" ", "-", "_")).strip()
+            safe_title = safe_title.replace(" ", "_")[:50] or "questions"
             return {
                 "success": True,
-                "content": html_content,
-                "filename": f"questions_{datetime.now(timezone.utc).strftime('%Y%m%d_%H%M%S')}.html"
+                "content": base64.b64encode(pdf_bytes).decode("ascii"),
+                "encoding": "base64",
+                "mime_type": "application/pdf",
+                "filename": f"{safe_title}_{datetime.now(timezone.utc).strftime('%Y%m%d_%H%M%S')}.pdf",
+                "question_count": len(questions),
             }
-            
+
         except Exception as e:
             logger.error(f"Error exporting questions to PDF: {e}")
             return {"success": False, "error": str(e)}
-    
+
     def export_notes_to_markdown(
         self,
         note_ids: List[int],
