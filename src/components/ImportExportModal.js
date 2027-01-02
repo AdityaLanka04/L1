@@ -185,8 +185,13 @@ const ImportExportModal = ({
             : `${API_URL}/import_export/playlist_to_flashcards`;
 
           const payload = destinationType === 'notes'
-            ? { playlist_id: playlistId }
-            : { playlist_id: playlistId, card_count: options.cardCount || 15 };
+            ? { playlist_id: playlistId, format_style: options.formatStyle }
+            : {
+              playlist_id: playlistId,
+              card_count: options.cardCount || 15,
+              difficulty: options.difficulty,
+              depth_level: options.depthLevel,
+            };
 
           const response = await fetch(endpoint, {
             method: 'POST',

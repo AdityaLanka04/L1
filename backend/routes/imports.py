@@ -15,6 +15,7 @@ import models
 from database import get_db
 from deps import call_ai, get_current_user, get_user_by_email, get_user_by_username
 from services.api_key_pool import ApiKeyPoolExhausted
+from services.conversion_options import clamp_count, normalize_depth, normalize_difficulty, normalize_note_format
 from services.import_export_service import ImportExportService
 from services.storage_service import StorageService
 from uid_utils import resolve_by_id_or_uid
@@ -251,15 +252,16 @@ async def convert_notes_to_flashcards(
 ):
     try:
         note_ids = payload.get("note_ids", [])
-        card_count = payload.get("card_count", 10)
-        difficulty = payload.get("difficulty", "medium")
+        card_count = clamp_count(payload.get("card_count"), 10)
+        difficulty = normalize_difficulty(payload.get("difficulty"))
 
         service = ImportExportService(db)
         result = await service.notes_to_flashcards(
             note_ids=note_ids,
             user_id=current_user.id,
             card_count=card_count,
-            difficulty=difficulty
+            difficulty=difficulty,
+            depth_level=normalize_depth(payload.get("depth_level"))
         )
 
         if result["success"]:
@@ -292,8 +294,8 @@ async def convert_notes_to_questions(
 ):
     try:
         note_ids = payload.get("note_ids", [])
-        question_count = payload.get("question_count", 10)
-        difficulty = payload.get("difficulty", "medium")
+        question_count = clamp_count(payload.get("question_count"), 10)
+        difficulty = normalize_difficulty(payload.get("difficulty"))
 
         service = ImportExportService(db)
         result = await service.notes_to_questions(
@@ -384,7 +386,7 @@ async def convert_flashcards_to_notes(
 ):
     try:
         set_ids = payload.get("set_ids", [])
-        format_style = payload.get("format_style", "structured")
+        format_style = normalize_note_format(payload.get("format_style"))
 
         service = ImportExportService(db)
         result = await service.flashcards_to_notes(
@@ -425,7 +427,9 @@ async def convert_flashcards_to_questions(
         service = ImportExportService(db)
         result = await service.flashcards_to_questions(
             set_ids=set_ids,
-            user_id=current_user.id
+            user_id=current_user.id,
+            question_count=clamp_count(payload.get("question_count"), None),
+            difficulty=normalize_difficulty(payload.get("difficulty"))
         )
 
         if result["success"]:
@@ -462,7 +466,8 @@ async def convert_questions_to_flashcards(
         service = ImportExportService(db)
         result = await service.questions_to_flashcards(
             set_ids=set_ids,
-            user_id=current_user.id
+            user_id=current_user.id,
+            card_count=clamp_count(payload.get("card_count"), None, high=500)
         )
 
         if result["success"]:
@@ -497,7 +502,8 @@ async def convert_questions_to_notes(
         service = ImportExportService(db)
         result = await service.questions_to_notes(
             set_ids=set_ids,
-            user_id=current_user.id
+            user_id=current_user.id,
+            format_style=normalize_note_format(payload.get("format_style"))
         )
 
         if result["success"]:
@@ -528,13 +534,14 @@ async def convert_media_to_questions(
 ):
     try:
         media_ids = payload.get("media_ids", [])
-        question_count = payload.get("question_count", 10)
+        question_count = clamp_count(payload.get("question_count"), 10)
 
         service = ImportExportService(db)
         result = await service.media_to_questions(
             media_ids=media_ids,
             user_id=current_user.id,
-            question_count=question_count
+            question_count=question_count,
+            difficulty=normalize_difficulty(payload.get("difficulty"))
         )
 
         if result["success"]:
@@ -582,7 +589,8 @@ async def convert_playlist_to_notes(
         service = ImportExportService(db)
         result = await service.playlist_to_notes(
             playlist_id=playlist_id,
-            user_id=current_user.id
+            user_id=current_user.id,
+            format_style=normalize_note_format(payload.get("format_style"))
         )
 
         if result["success"]:
@@ -628,13 +636,15 @@ async def convert_playlist_to_flashcards(
         if not playlist.is_public and playlist.creator_id != current_user.id:
             raise HTTPException(status_code=403, detail="You do not have access to this playlist")
         playlist_id = playlist.id
-        card_count = int(payload.get("card_count", 15))
+        card_count = clamp_count(payload.get("card_count"), 15)
 
         service = ImportExportService(db)
         result = await service.playlist_to_flashcards(
             playlist_id=playlist_id,
             user_id=current_user.id,
-            card_count=card_count
+            card_count=card_count,
+            difficulty=normalize_difficulty(payload.get("difficulty")),
+            depth_level=normalize_depth(payload.get("depth_level"))
         )
 
         if result["success"]:

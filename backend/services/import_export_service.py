@@ -11,6 +11,7 @@ from groq import Groq
 import os
 from activity_logger import log_ai_tokens
 from services.source_budget import fit_sources, prompt_note
+from services.conversion_options import generation_rules, normalize_note_format, note_format_rules
 from services.ai_usage import estimate_usage, extract_usage_from_openai_like
 from services.api_key_pool import (
     ApiKeyPoolExhausted,
@@ -20,6 +21,11 @@ from services.api_key_pool import (
 )
 
 logger = logging.getLogger(__name__)
+
+
+def _esc(value) -> str:
+    """User text placed inside generated note HTML."""
+    return html.escape(str(value if value is not None else ""), quote=False)
 
 groq_client = Groq(api_key=os.getenv("GROQ_API_KEY"))
 
@@ -175,10 +181,11 @@ class ImportExportService:
         note_ids: List[int], 
         user_id: int,
         card_count: int = 10,
-        difficulty: str = "medium"
+        difficulty: str = "medium",
+        depth_level: Optional[str] = None
     ) -> Dict[str, Any]:
         from models import Note, FlashcardSet, Flashcard
-        
+
         try:
             notes = self.db.query(Note).filter(
                 Note.id.in_(note_ids),
@@ -193,7 +200,7 @@ class ImportExportService:
             )
 
             prompt = f"""Generate {card_count} flashcards from these notes.
-Difficulty: {difficulty}
+{generation_rules(difficulty, depth_level)}
 {prompt_note(source_coverage)}
 Notes:
 {combined_content}
@@ -277,7 +284,7 @@ Return ONLY a JSON array of flashcards with this exact format:
             )
 
             prompt = f"""Generate {question_count} multiple-choice questions from these notes.
-Difficulty: {difficulty}
+{generation_rules(difficulty)}
 {prompt_note(source_coverage)}
 Notes:
 {combined_content}
@@ -471,6 +478,7 @@ Return ONLY a JSON array with this exact format:
                 for card in cards_by_set_id.get(fset.id, [])
             ]
 
+            format_style = normalize_note_format(format_style)
             if format_style == "structured":
                 content = self._format_flashcards_structured(all_cards)
             elif format_style == "qa":
@@ -505,28 +513,91 @@ Return ONLY a JSON array with this exact format:
         current_set = None
         for set_title, card in cards:
             if set_title != current_set:
-                content += f"<h2>{set_title}</h2>\n\n"
+                content += f"<h2>{_esc(set_title)}</h2>\n\n"
                 current_set = set_title
-            
-            content += f"<h3>{card.question}</h3>\n"
-            content += f"<p>{card.answer}</p>\n\n"
-        
+
+            content += f"<h3>{_esc(card.question)}</h3>\n"
+            content += f"<p>{_esc(card.answer)}</p>\n\n"
+
         return content
-    
+
     def _format_flashcards_qa(self, cards: List) -> str:
-        content = "<h1>Q&A Study Guide</h1>\n\n"
-        
+        content = "<h1>Q&amp;A Study Guide</h1>\n\n"
+
         for idx, (set_title, card) in enumerate(cards, 1):
-            content += f"<p><strong>Q{idx}:</strong> {card.question}</p>\n"
-            content += f"<p><strong>A{idx}:</strong> {card.answer}</p>\n<br>\n"
-        
+            content += f"<p><strong>Q{idx}:</strong> {_esc(card.question)}</p>\n"
+            content += f"<p><strong>A{idx}:</strong> {_esc(card.answer)}</p>\n<br>\n"
+
         return content
-    
+
+    @staticmethod
+    def _question_answer_text(question) -> tuple[list, str]:
+        """(options, correct option text) for a stored question, tolerating old formats."""
+        try:
+            options = json.loads(question.options or "[]")
+            if not isinstance(options, list):
+                options = []
+        except (TypeError, ValueError):
+            options = []
+        key = str(question.correct_answer or "").strip()
+        correct = next((opt for opt in options if str(opt).startswith(key)), None) if key else None
+        if correct is None and key:
+            correct = next((opt for opt in options if str(opt).strip().casefold() == key.casefold()), key)
+        return [str(opt) for opt in options], str(correct or "")
+
+    def _format_questions_note(self, sets: List, note_format: str) -> str:
+        """Note HTML from [(set title, questions)] in the chosen format."""
+        if note_format == "qa":
+            content = "<h1>Q&amp;A Study Guide</h1>\n\n"
+            number = 0
+            for _title, questions in sets:
+                for question in questions:
+                    number += 1
+                    _options, correct = self._question_answer_text(question)
+                    content += f"<p><strong>Q{number}:</strong> {_esc(question.question_text)}</p>\n"
+                    answer = _esc(correct)
+                    if question.explanation:
+                        answer += f" — {_esc(question.explanation)}"
+                    content += f"<p><strong>A{number}:</strong> {answer}</p>\n<br>\n"
+            return content
+
+        if note_format == "summary":
+            content = "<h1>Study Summary</h1>\n\n"
+            for title, questions in sets:
+                content += f"<h2>{_esc(title)}</h2>\n<ul>\n"
+                for question in questions:
+                    _options, correct = self._question_answer_text(question)
+                    content += f"<li><strong>{_esc(question.question_text)}</strong>: {_esc(correct)}</li>\n"
+                content += "</ul>\n"
+            return content
+
+        content = "<h1>Study Guide from Questions</h1>\n\n"
+        for title, questions in sets:
+            content += f"<h2>{_esc(title)}</h2>\n\n"
+            for idx, question in enumerate(questions, 1):
+                options, correct = self._question_answer_text(question)
+                content += f"<h3>Question {idx}</h3>\n"
+                content += f"<p><strong>{_esc(question.question_text)}</strong></p>\n"
+                if options:
+                    content += "<ul>\n"
+                    for opt in options:
+                        if opt == correct:
+                            content += f"<li><strong>✓ {_esc(opt)}</strong></li>\n"
+                        else:
+                            content += f"<li>{_esc(opt)}</li>\n"
+                    content += "</ul>\n"
+                else:
+                    content += f"<p>Correct Answer: {_esc(correct)}</p>\n"
+                if question.explanation:
+                    content += f"<p><em>Explanation: {_esc(question.explanation)}</em></p>\n"
+                content += "<br>\n"
+        return content
+
     def _format_flashcards_summary(self, cards: List) -> str:
         content = "<h1>Study Summary</h1>\n\n<ul>\n"
-        
+
         for set_title, card in cards:
-            content += f"<li><strong>{card.question}</strong>: {card.answer}</li>\n"
+            content += f"<li><strong>{_esc(card.question)}</strong>: {_esc(card.answer)}</li>\n"
         
         content += "</ul>"
         return content
@@ -535,7 +606,9 @@ Return ONLY a JSON array with this exact format:
     async def flashcards_to_questions(
         self,
         set_ids: List[int],
-        user_id: int
+        user_id: int,
+        question_count: Optional[int] = None,
+        difficulty: str = "medium"
     ) -> Dict[str, Any]:
         from models import FlashcardSet, Flashcard, QuestionSet, Question
         
@@ -555,14 +628,19 @@ Return ONLY a JSON array with this exact format:
                 ).all()
                 all_cards.extend(cards)
             
-            cards_text = "\n".join([
-                f"Q: {card.question}\nA: {card.answer}" 
-                for card in all_cards[:20]
-            ])
-            
-            prompt = f"""Convert these flashcards into multiple-choice questions.
-For each flashcard, create a question with 4 options where one is correct.
+            if not all_cards:
+                return {"success": False, "error": "The selected flashcard sets have no cards"}
 
+            # Every card is a source now, not just the first 20.
+            cards_text, source_coverage = fit_sources(
+                (f"Q: {card.question}\nA: {card.answer}" for card in all_cards), separator="\n"
+            )
+            question_count = question_count or min(len(all_cards), 50)
+
+            prompt = f"""Convert these flashcards into {question_count} multiple-choice questions.
+Each question has 4 options where exactly one is correct. Spread the questions across all the flashcards.
+{generation_rules(difficulty)}
+{prompt_note(source_coverage)}
 Flashcards:
 {cards_text}
 
@@ -617,11 +695,12 @@ Return ONLY a JSON array:
             
             return {
                 "success": True,
+                "source_coverage": source_coverage,
                 "set_id": question_set.id,
                 "set_title": set_title,
                 "question_count": len(questions_data)
             }
-            
+
         except Exception as e:
             self._raise_if_groq_limit(e)
             logger.error(f"Error converting flashcards to questions: {e}")
@@ -633,7 +712,8 @@ Return ONLY a JSON array:
     async def questions_to_flashcards(
         self,
         set_ids: List[int],
-        user_id: int
+        user_id: int,
+        card_count: Optional[int] = None
     ) -> Dict[str, Any]:
         from models import QuestionSet, Question, FlashcardSet, Flashcard
         
@@ -655,9 +735,13 @@ Return ONLY a JSON array:
             self.db.add(flashcard_set)
             self.db.flush()
             
+            # Only questions from sets this user owns. Filtering by the raw set_ids let a
+            # request copy another user's questions into the new flashcard set.
             all_questions = self.db.query(Question).filter(
-                Question.question_set_id.in_(set_ids)
-            ).all()
+                Question.question_set_id.in_([qs.id for qs in question_sets])
+            ).order_by(Question.question_set_id, Question.order_index, Question.id).all()
+            if card_count:
+                all_questions = all_questions[:card_count]
 
             card_count = 0
             for question in all_questions:
@@ -703,7 +787,8 @@ Return ONLY a JSON array:
     async def questions_to_notes(
         self,
         set_ids: List[int],
-        user_id: int
+        user_id: int,
+        format_style: str = "structured"
     ) -> Dict[str, Any]:
         from models import QuestionSet, Question, Note
         
@@ -716,42 +801,18 @@ Return ONLY a JSON array:
             if not question_sets:
                 return {"success": False, "error": "No question sets found"}
             
-            content = "<h1>Study Guide from Questions</h1>\n\n"
-
             all_questions = self.db.query(Question).filter(
-                Question.question_set_id.in_(set_ids)
+                Question.question_set_id.in_([qs.id for qs in question_sets])
             ).order_by(Question.question_set_id, Question.order_index).all()
             questions_by_set: Dict[int, list] = {}
             for question in all_questions:
                 questions_by_set.setdefault(question.question_set_id, []).append(question)
 
-            for qset in question_sets:
-                content += f"<h2>{qset.title}</h2>\n\n"
+            content = self._format_questions_note(
+                [(qset.title, questions_by_set.get(qset.id, [])) for qset in question_sets],
+                normalize_note_format(format_style),
+            )
 
-                questions = questions_by_set.get(qset.id, [])
-
-                for idx, question in enumerate(questions, 1):
-                    content += f"<h3>Question {idx}</h3>\n"
-                    content += f"<p><strong>{question.question_text}</strong></p>\n"
-                    
-                    try:
-                        options = json.loads(question.options)
-                        content += "<ul>\n"
-                        for opt in options:
-                            is_correct = opt.startswith(question.correct_answer)
-                            if is_correct:
-                                content += f"<li><strong>✓ {opt}</strong></li>\n"
-                            else:
-                                content += f"<li>{opt}</li>\n"
-                        content += "</ul>\n"
-                    except:
-                        content += f"<p>Correct Answer: {question.correct_answer}</p>\n"
-                    
-                    if question.explanation:
-                        content += f"<p><em>Explanation: {question.explanation}</em></p>\n"
-                    
-                    content += "<br>\n"
-            
             note_title = self._combine_titles([qs.title for qs in question_sets], fallback="Study Guide")
             note = Note(
                 user_id=user_id,
@@ -778,7 +839,8 @@ Return ONLY a JSON array:
         self,
         media_ids: List[int],
         user_id: int,
-        question_count: int = 10
+        question_count: int = 10,
+        difficulty: str = "medium"
     ) -> Dict[str, Any]:
         from models import MediaFile, QuestionSet, Question
         
@@ -800,7 +862,7 @@ Return ONLY a JSON array:
                 return {"success": False, "error": "No transcripts available"}
             
             prompt = f"""Generate {question_count} multiple-choice questions from this transcript.
-
+{generation_rules(difficulty)}
 {prompt_note(source_coverage)}
 Transcript:
 {combined_transcript}
@@ -873,7 +935,8 @@ Return ONLY a JSON array:
     async def playlist_to_notes(
         self,
         playlist_id: int,
-        user_id: int
+        user_id: int,
+        format_style: str = "structured"
     ) -> Dict[str, Any]:
         from models import LearningPlaylist, PlaylistItem, Note
         
@@ -921,16 +984,13 @@ Return ONLY a JSON array:
 {prompt_note(source_coverage)}
 {playlist_context}
 
-Write detailed educational content that:
-- Explains each topic thoroughly with 3-4 paragraphs minimum per topic
-- Includes key concepts, definitions, and explanations
-- Provides context and real-world applications
-- Uses clear structure with headings and subheadings
-- Makes complex topics easy to understand
+{note_format_rules(format_style)}
+Cover every topic in the playlist with key concepts, definitions, explanations, and
+real-world context, and keep complex topics easy to understand.
+{"Write at least 500 words of educational content." if normalize_note_format(format_style) != "summary" else "Keep it to the essentials."}
 
 Output ONLY HTML content with these tags: <h1>, <h2>, <h3>, <p>, <ul>, <li>, <strong>, <em>.
-Start with <h1>{playlist.title}</h1> then write comprehensive content for each topic.
-Write at least 500 words of educational content."""
+Start with <h1>{_esc(playlist.title)}</h1>."""
 
             response = await asyncio.to_thread(
                 groq_client.chat.completions.create,
@@ -1018,7 +1078,9 @@ Write at least 500 words of educational content."""
         self,
         playlist_id: int,
         user_id: int,
-        card_count: int = 15
+        card_count: int = 15,
+        difficulty: str = "medium",
+        depth_level: Optional[str] = None
     ) -> Dict[str, Any]:
         from models import LearningPlaylist, PlaylistItem, FlashcardSet, Flashcard
         
@@ -1047,7 +1109,7 @@ Write at least 500 words of educational content."""
             )
             
             prompt = f"""Generate {card_count} flashcards from this playlist content.
-
+{generation_rules(difficulty, depth_level)}
 {prompt_note(source_coverage)}
 Content:
 {combined_content}

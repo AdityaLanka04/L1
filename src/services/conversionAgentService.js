@@ -160,6 +160,7 @@ class ConversionAgentService {
         noteIds: mergedOptions.noteIds,
         cardCount: mergedOptions.cardCount || 10,
         difficulty: mergedOptions.difficulty || 'medium',
+        depthLevel: mergedOptions.depthLevel,
         includeDefinitions: mergedOptions.includeDefinitions,
         includeExamples: mergedOptions.includeExamples,
         sessionId: mergedOptions.sessionId
@@ -266,7 +267,7 @@ class ConversionAgentService {
         playlistId: playlistId || mergedOptions.playlistId,
         playlistUrl: content,
         playlistItems: mergedOptions.playlistItems || [],
-        noteFormat: mergedOptions.noteFormat || 'structured',
+        noteFormat: mergedOptions.noteFormat || mergedOptions.formatStyle || 'structured',
         includeTimestamps: mergedOptions.includeTimestamps,
         sessionId: mergedOptions.sessionId
       });
@@ -281,6 +282,7 @@ class ConversionAgentService {
         playlistItems: mergedOptions.playlistItems || [],
         cardCount: mergedOptions.cardCount || 10,
         difficulty: mergedOptions.difficulty || 'medium',
+        depthLevel: mergedOptions.depthLevel,
         includeDefinitions: mergedOptions.includeDefinitions,
         sessionId: mergedOptions.sessionId
       });
@@ -320,7 +322,8 @@ class ConversionAgentService {
         body: JSON.stringify({
           note_ids: params.noteIds || params.note_ids || [],
           card_count: params.cardCount || params.card_count || 10,
-          difficulty: params.difficulty || 'medium'
+          difficulty: params.difficulty || 'medium',
+          depth_level: params.depthLevel || params.depth_level
         })
       });
 
@@ -400,7 +403,8 @@ class ConversionAgentService {
         headers: this.getHeaders(),
         body: JSON.stringify({
           set_ids: params.setIds || params.flashcardIds || params.set_ids || [],
-          question_count: params.questionCount || params.question_count
+          question_count: params.questionCount || params.question_count,
+          difficulty: params.difficulty || 'medium'
         })
       });
 
@@ -457,7 +461,8 @@ class ConversionAgentService {
         headers: this.getHeaders(),
         body: JSON.stringify({
           media_ids: params.mediaIds || params.media_ids || [],
-          question_count: params.questionCount || params.question_count || 5
+          question_count: params.questionCount || params.question_count || 5,
+          difficulty: params.difficulty || 'medium'
         })
       });
 
@@ -475,7 +480,8 @@ class ConversionAgentService {
         method: 'POST',
         headers: this.getHeaders(),
         body: JSON.stringify({
-          playlist_id: params.playlistId || params.playlist_id
+          playlist_id: params.playlistId || params.playlist_id,
+          format_style: params.noteFormat || params.formatStyle || params.format_style || 'structured'
         })
       });
 
@@ -494,7 +500,9 @@ class ConversionAgentService {
         headers: this.getHeaders(),
         body: JSON.stringify({
           playlist_id: params.playlistId || params.playlist_id,
-          card_count: params.cardCount || params.card_count || 15
+          card_count: params.cardCount || params.card_count || 15,
+          difficulty: params.difficulty || 'medium',
+          depth_level: params.depthLevel || params.depth_level
         })
       });
 
