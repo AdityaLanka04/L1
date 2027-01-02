@@ -32,5 +32,8 @@ jobs:
       - name: Test frontend regressions
         run: CI=true npm test -- --watchAll=false --runInBand
 
+      - name: Deadline shown on the student's next calendar day (UTC+14)
+        run: TZ=Pacific/Kiritimati CI=true npm test -- --watchAll=false --runInBand src/__tests__/pages/StudentLearningNavigation.test.js
+
       - name: Build production frontend
         run: npm run build

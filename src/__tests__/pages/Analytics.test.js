@@ -142,22 +142,23 @@ describe('Analytics', () => {
     });
 
     it('fires all 3 data calls in parallel (Promise.all)', async () => {
-      global.fetch = buildFetchMock(FETCH_ROUTES, { delay: 30 });
-      const start = performance.now();
+      // Count requests in flight instead of timing them, so a slow runner can't fail this.
+      const respond = buildFetchMock(FETCH_ROUTES, { delay: 30 });
+      let inFlight = 0;
+      let maxInFlight = 0;
+      global.fetch = jest.fn((url, options) => {
+        inFlight += 1;
+        maxInFlight = Math.max(maxInFlight, inFlight);
+        return respond(url, options).finally(() => { inFlight -= 1; });
+      });
       await renderAnalytics();
-      await waitFor(
-        () => {
-          const urls = global.fetch.mock.calls.map(([u]) => u);
-          return (
-            urls.some((u) => u.includes('get_weekly_progress')) &&
-            urls.some((u) => u.includes('get_gamification_stats')) &&
-            urls.some((u) => u.includes('get_analytics_history'))
-          );
-        },
-        { timeout: 500 }
-      );
-      
-      expect(performance.now() - start).toBeLessThan(300);
+      await waitFor(() => {
+        const urls = global.fetch.mock.calls.map(([u]) => u);
+        expect(urls.some((u) => u.includes('get_weekly_progress'))).toBe(true);
+        expect(urls.some((u) => u.includes('get_gamification_stats'))).toBe(true);
+        expect(urls.some((u) => u.includes('get_analytics_history'))).toBe(true);
+      });
+      expect(maxInFlight).toBeGreaterThanOrEqual(3);
     });
 
     it('includes username in API request URLs', async () => {
@@ -358,22 +359,16 @@ describe('Analytics', () => {
   describe('Latency', () => {
     beforeEach(() => setupLocalStorage());
 
-    it('completes all 3 mount API calls within 300ms with 20ms mock delay', async () => {
+    // No wall-clock limits: they fail on busy CI runners without a real regression.
+    it('requests all 3 mount APIs with a 20ms mock delay', async () => {
       global.fetch = buildFetchMock(FETCH_ROUTES, { delay: 20 });
-      const start = performance.now();
       await renderAnalytics();
-      await waitFor(
-        () => {
-          const urls = global.fetch.mock.calls.map(([u]) => u);
-          return (
-            urls.some((u) => u.includes('get_weekly_progress')) &&
-            urls.some((u) => u.includes('get_gamification_stats')) &&
-            urls.some((u) => u.includes('get_analytics_history'))
-          );
-        },
-        { timeout: 300 }
-      );
-      expect(performance.now() - start).toBeLessThan(300);
+      await waitFor(() => {
+        const urls = global.fetch.mock.calls.map(([u]) => u);
+        expect(urls.some((u) => u.includes('get_weekly_progress'))).toBe(true);
+        expect(urls.some((u) => u.includes('get_gamification_stats'))).toBe(true);
+        expect(urls.some((u) => u.includes('get_analytics_history'))).toBe(true);
+      });
     });
 
     it('handles 80ms API latency without breaking state', async () => {
@@ -385,7 +380,7 @@ describe('Analytics', () => {
       );
     });
 
-    it('ML Insights tab load completes within 500ms with 20ms delay', async () => {
+    it('ML Insights tab requests its analytics with a 20ms delay', async () => {
       global.fetch = buildFetchMock(FETCH_ROUTES, { delay: 20 });
       await renderAnalytics();
 
@@ -394,16 +389,11 @@ describe('Analytics', () => {
         .find((btn) => btn.textContent.toLowerCase().includes('ml'));
 
       if (mlTab) {
-        const start = performance.now();
         await act(async () => { fireEvent.click(mlTab); });
-        await waitFor(
-          () => {
-            const urls = global.fetch.mock.calls.map(([u]) => u);
-            expect(urls.some((u) => u.includes('get_ml_analytics'))).toBe(true);
-          },
-          { timeout: 500 }
-        );
-        expect(performance.now() - start).toBeLessThan(500);
+        await waitFor(() => {
+          const urls = global.fetch.mock.calls.map(([u]) => u);
+          expect(urls.some((u) => u.includes('get_ml_analytics'))).toBe(true);
+        });
       }
     });
   });

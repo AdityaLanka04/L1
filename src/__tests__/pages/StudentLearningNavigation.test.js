@@ -45,6 +45,11 @@ it('shows the class and deadline on Today and opens the named assignment', async
   expect(screen.getByText(/Due/)).toHaveTextContent(
     deadline.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
   );
+  // CI also runs this file with TZ=Pacific/Kiritimati (UTC+14), where 12:00 UTC on
+  // 14 September is already 15 September. That run proves the next-day case.
+  if (process.env.TZ === 'Pacific/Kiritimati') {
+    expect(screen.getByText(/Due/)).toHaveTextContent('Sep 15');
+  }
   expect(screen.queryByRole('combobox')).not.toBeInTheDocument();
   expect(screen.getByRole('dialog')).toHaveTextContent('Explain the denominator');
 });
