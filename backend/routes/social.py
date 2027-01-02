@@ -549,8 +549,9 @@ async def solo_quiz_history(
 @router.get("/debug/websocket-connections")
 async def debug_websocket_connections(_: str = Depends(check_admin)):
     return {
-        "active_connections": list(manager.active_connections.keys()),
-        "total_connections": len(manager.active_connections),
+        "worker": manager.instance_id,
+        "active_connections": manager.connected_user_ids(),
+        "total_connections": manager.connection_count(),
     }
 
 
@@ -653,7 +654,6 @@ async def websocket_endpoint(websocket: WebSocket, token: Optional[str] = None):
 
         await manager.connect(websocket, user_id)
         logger.info(f"WebSocket accepted for user {user_id}")
-        logger.info(f"User {user_id} connected (Total: {len(manager.active_connections)})")
 
         await websocket.send_json({
             "type": "connected",
@@ -684,9 +684,8 @@ async def websocket_endpoint(websocket: WebSocket, token: Optional[str] = None):
             pass
 
     finally:
-        if user_id and manager.active_connections.get(user_id) is websocket:
-            del manager.active_connections[user_id]
-            logger.info(f"User {user_id} cleaned up")
+        if user_id:
+            await manager.disconnect(websocket, user_id)
 
         if db:
             try:

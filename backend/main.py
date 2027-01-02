@@ -570,6 +570,11 @@ async def lifespan(app: FastAPI):
     _release_scheduler_lock(_rl_scheduler_lock)
     _release_scheduler_lock(_kt_scheduler_lock)
     _release_scheduler_lock(_notification_scheduler_lock)
+    try:
+        from services.websocket_manager import manager as _ws_manager
+        await _ws_manager.close()
+    except Exception as e:
+        logger.warning(f"WebSocket relay shutdown failed: {e}")
 
 _production_api = os.getenv("ENVIRONMENT", "development").strip().lower() == "production"
 app = FastAPI(
