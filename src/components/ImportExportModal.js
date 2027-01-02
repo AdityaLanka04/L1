@@ -7,6 +7,22 @@ import { API_URL } from '../config';
 import conversionAgentService from '../services/conversionAgentService';
 import './ImportExportModal.css';
 import useDialogA11y from '../hooks/useDialogA11y';
+import { coverageWarnings } from '../utils/sourceCoverage';
+
+// Inline so ImportExportModal.css stays unchanged: editing it reorders the extracted CSS
+// chunks and the CI build (warnings as errors) fails on mini-css-extract ordering.
+const COVERAGE_WARNING_STYLE = {
+  width: '100%',
+  margin: '10px 0 0',
+  padding: '10px 14px',
+  borderRadius: 8,
+  border: '1px solid color-mix(in srgb, var(--warning, #d9a441) 45%, transparent)',
+  background: 'color-mix(in srgb, var(--warning, #d9a441) 12%, transparent)',
+  color: 'var(--text-primary, inherit)',
+  fontSize: 13,
+  lineHeight: 1.45,
+  textAlign: 'left',
+};
 
 const ImportExportModal = ({ 
   isOpen, 
@@ -241,7 +257,12 @@ const ImportExportModal = ({
         if (destinationType === 'csv' || destinationType === 'pdf') {
           const exportResult = conversionDetails;
           if (exportResult && exportResult.content) {
-            conversionAgentService.downloadFile(exportResult.content, exportResult.filename);
+            conversionAgentService.downloadFile(
+              exportResult.content,
+              exportResult.filename,
+              exportResult.mime_type || 'text/plain',
+              exportResult.encoding || 'utf-8'
+            );
           }
           setResult({
             success: true,
@@ -608,6 +629,10 @@ const ImportExportModal = ({
                   )}
                 </div>
               )}
+
+              {result.success && coverageWarnings(result.details).map((warning) => (
+                <p key={warning} className="iem-coverage-warning" role="note" style={COVERAGE_WARNING_STYLE}>{warning}</p>
+              ))}
 
               <div className="iem-actions">
                 <button className="iem-btn iem-btn-secondary" onClick={handleClose}>

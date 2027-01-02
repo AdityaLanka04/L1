@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 from groq import Groq
 import os
 from activity_logger import log_ai_tokens
+from services.source_budget import fit_sources, prompt_note
 from services.ai_usage import estimate_usage, extract_usage_from_openai_like
 from services.api_key_pool import (
     ApiKeyPoolExhausted,
@@ -187,15 +188,15 @@ class ImportExportService:
             if not notes:
                 return {"success": False, "error": "No notes found"}
             
-            combined_content = "\n\n".join([
+            combined_content, source_coverage = fit_sources(
                 f"# {note.title}\n{note.content}" for note in notes
-            ])
-            
+            )
+
             prompt = f"""Generate {card_count} flashcards from these notes.
 Difficulty: {difficulty}
-
+{prompt_note(source_coverage)}
 Notes:
-{combined_content[:4000]}
+{combined_content}
 
 Return ONLY a JSON array of flashcards with this exact format:
 [{{"question": "...", "answer": "..."}}]"""
@@ -239,6 +240,7 @@ Return ONLY a JSON array of flashcards with this exact format:
             
             return {
                 "success": True,
+                "source_coverage": source_coverage,
                 "set_id": flashcard_set.id,
                 "set_title": set_title,
                 "card_count": len(flashcards_data),
@@ -270,15 +272,15 @@ Return ONLY a JSON array of flashcards with this exact format:
             if not notes:
                 return {"success": False, "error": "No notes found"}
             
-            combined_content = "\n\n".join([
+            combined_content, source_coverage = fit_sources(
                 f"# {note.title}\n{note.content}" for note in notes
-            ])
-            
+            )
+
             prompt = f"""Generate {question_count} multiple-choice questions from these notes.
 Difficulty: {difficulty}
-
+{prompt_note(source_coverage)}
 Notes:
-{combined_content[:4000]}
+{combined_content}
 
 Return ONLY a JSON array with this exact format:
 [{{
@@ -345,6 +347,7 @@ Return ONLY a JSON array with this exact format:
             
             return {
                 "success": True,
+                "source_coverage": source_coverage,
                 "set_id": question_set.id,
                 "set_title": set_title,
                 "question_count": len(questions_data),
@@ -788,18 +791,19 @@ Return ONLY a JSON array:
             if not media_files:
                 return {"success": False, "error": "No media files found"}
             
-            combined_transcript = "\n\n".join([
+            combined_transcript, source_coverage = fit_sources(
                 f"From {media.original_filename}:\n{media.transcript or ''}"
                 for media in media_files if media.transcript
-            ])
+            )
             
             if not combined_transcript.strip():
                 return {"success": False, "error": "No transcripts available"}
             
             prompt = f"""Generate {question_count} multiple-choice questions from this transcript.
 
+{prompt_note(source_coverage)}
 Transcript:
-{combined_transcript[:4000]}
+{combined_transcript}
 
 Return ONLY a JSON array:
 [{{
@@ -852,6 +856,7 @@ Return ONLY a JSON array:
             
             return {
                 "success": True,
+                "source_coverage": source_coverage,
                 "set_id": question_set.id,
                 "set_title": set_title,
                 "question_count": len(questions_data)
@@ -910,10 +915,11 @@ Return ONLY a JSON array:
                 if item.duration_minutes:
                     playlist_context += f"**Duration:** {item.duration_minutes} minutes\n"
                 playlist_context += "\n"
-            
-            prompt = f"""You are an expert educator. Create comprehensive, detailed study notes from this learning playlist.
+            playlist_context, source_coverage = fit_sources([playlist_context])
 
-{playlist_context[:4000]}
+            prompt = f"""You are an expert educator. Create comprehensive, detailed study notes from this learning playlist.
+{prompt_note(source_coverage)}
+{playlist_context}
 
 Write detailed educational content that:
 - Explains each topic thoroughly with 3-4 paragraphs minimum per topic
@@ -996,6 +1002,7 @@ Write at least 500 words of educational content."""
             
             return {
                 "success": True,
+                "source_coverage": source_coverage,
                 "note_id": note.id,
                 "note_title": note.title,
                 "items_count": len(items)
@@ -1030,19 +1037,20 @@ Write at least 500 words of educational content."""
             if not items:
                 return {"success": False, "error": "Add at least one playlist item before generating flashcards"}
             
-            combined_content = "\n\n".join([
+            combined_content, source_coverage = fit_sources(
                 f"Title: {item.title or 'Untitled'}\n"
                 f"Type: {item.item_type}\n"
                 f"Description: {item.description or ''}\n"
                 f"Notes: {item.notes or ''}\n"
                 f"URL: {item.url or ''}"
                 for item in items
-            ])
+            )
             
             prompt = f"""Generate {card_count} flashcards from this playlist content.
 
+{prompt_note(source_coverage)}
 Content:
-{combined_content[:4000]}
+{combined_content}
 
 Return ONLY a JSON array:
 [{{"question": "...", "answer": "..."}}]"""
@@ -1112,6 +1120,7 @@ Return ONLY a JSON array:
             
             return {
                 "success": True,
+                "source_coverage": source_coverage,
                 "set_id": flashcard_set.id,
                 "set_title": flashcard_set.title,
                 "card_count": len(flashcards_data)
