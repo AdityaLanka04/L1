@@ -44,6 +44,8 @@ QA note: [QA rich conversion September 11 — saved](http://localhost:3000/notes
 
 ## Remaining issues and limits
 
+> **Checked 1 Jan 2027:** the first two rows are still open. `import_export_service.py` still truncates sources to 4,000 characters in five places (lines 198, 281, 802, 916, 1045). `contextService.js` still calls `/api/context/community`, and no backend route serves it. The other rows were not re-checked.
+
 | Priority | Finding | Evidence / impact |
 |---|---|---|
 | High | Long source conversions silently use only an initial excerpt | `backend/services/import_export_service.py` truncates note-to-flashcard, note-to-question, media-to-question, and playlist-to-flashcard input to 4,000 characters. Material later in the selected sources can be omitted. These need chunking and coverage checks. |

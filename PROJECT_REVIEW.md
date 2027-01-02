@@ -2,6 +2,30 @@
 
 Assessment: substantial product functionality exists, but the current code has account-isolation, billing, classroom, and operational defects that should block a broad production rollout. Address the critical and high findings before increasing traffic or onboarding institutions.
 
+## Status on 1 January 2027
+
+The findings below are from September 2026 and are kept as written. This table records where each one stands after checking the current code. Line references in the findings have drifted.
+
+| # | Finding | Status | Evidence now |
+|---|---|---|---|
+| 1 | Auth cache resolves token to wrong account | Fixed | Tokens carry `sub=str(user.id)` and `auth_version: 2` (`backend/services/auth_tokens.py`). `invalidate_cached_auth_user` notes that authentication reads session-bound ORM users. |
+| 2 | Profile update grants `unlimited` | Fixed | `/api/update_comprehensive_profile` rejects billing fields with 400. `/subscription/select` only allows the default plan. |
+| 3 | JWT identity follows reusable username | Fixed | Immutable ID subject, as in #1. |
+| 4 | Password reset keeps sessions alive | Fixed | `users.session_version` is incremented on reset and checked in `auth_tokens.py`. |
+| 5 | Teacher attendance rejected | Fixed | The institution router no longer uses `enforce_request_user_scope`. |
+| 6 | AI jobs lost on worker crash | Fixed | A processing set with acknowledgement and recovery (`acknowledge_ai_job`, `recover_queue_deliveries`). Covered by the Redis queue tests in CI. |
+| 7 | Real-time notifications don't span workers | Fixed 1 Jan 2027 | `services/websocket_manager.py` keeps several sockets per user. It relays messages between workers over Redis pub/sub and tracks presence with per-worker heartbeats. Covered by `test_websocket_relay.py` and by `test_websocket_relay_redis.py` against real Redis in CI. |
+| 8 | Battle APIs expose answer keys and trust client timing | Fixed 1 Jan 2027 | Active players get questions without the key. `submit_battle_answer` checks each answer, locks it in `battle_answers`, and only then reveals that question's key. Scoring and speed-mode ties use server-recorded answers and timestamps. Migration `k1b20270101`. Covered by `test_battle_server_answers.py`. |
+| 9 | SQLite corruption silently starts empty DB | Mitigated | Behaviour unchanged, but `main.py` refuses SQLite when `ENVIRONMENT=production`. |
+| 10 | Profile fields report success without persisting | Likely fixed | The handler reloads the user from the session. Not re-tested with a warm cache. |
+| 11 | Billing lacks event ordering | Fixed | `BillingEvent` ledger deduplicates events. Updates lock the profile row and re-fetch the current subscription from Stripe. |
+| 12 | Assignment AI policy not enforced | Fixed, with stated limits | `services/class_ai_policy.py` enforces it in AI Chat. Rewording and outside tools are disclosed in the launch checklist. |
+| 13 | Progress stale after assignment changes | Fixed | `_refresh_class_progress` recalculates every active enrollment. |
+| 14 | CI doesn't enforce needed checks | Mostly fixed | Full web tests and build run on `src/**` changes, plus a UTC+14 run of the deadline test. `test-product-trust.yml` runs backend trust, B2B, migration, battle, websocket and Redis tests, plus `alembic check`. `test-mobile.yml` type-checks mobile on pull requests. Still missing: the full backend suite, which needs heavy ML dependencies. |
+| 15 | Mobile lacks role-aware workspace | Partly fixed | `mobile/src/screens/SchoolScreen.tsx` serves students, teachers and owners. Submitting, grading and editing still open the web. |
+
+Still open: the full backend suite isn't in CI (#14), and mobile grading and editing still open the web (#15).
+
 This is a broad repository review, not an exhaustive penetration test or certification of every endpoint. It covers authentication, subscription handling, representative learning and institutional flows, web/mobile architecture, async jobs, deployment configuration, persistence, and automated checks. Findings below distinguish isolated reproductions from source-traced behavior. No production services, real accounts, payments, or existing databases were exercised. Application source was not changed.
 
 ## Verification

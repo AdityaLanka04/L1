@@ -22,6 +22,7 @@ School migrations join the class study branch at revision `j0m20261229`. Apply t
 | `j0m20261229` | Joins `i9l20261229` and `a7b20261225` without changing tables |
 | `j1c20261229` | Teacher OAuth grants, student matches and class-bound dashboard tutor chats |
 | `j2p20261229` | Private AI Chat paper reviews (`chat_papers`) |
+| `k1b20270101` | Server-checked quiz battle answers: `quiz_battles.challenger_started_at` and `opponent_started_at`, plus a unique index on `battle_answers` |
 
 ```bash
 cd backend
@@ -29,7 +30,7 @@ alembic upgrade head
 alembic current
 ```
 
-Verify that `alembic current` shows `j2p20261229 (head)`. The backend also runs `alembic upgrade head` on startup, so a deploy applies these automatically.
+Verify that `alembic current` shows `k1b20270101 (head)`. The backend also runs `alembic upgrade head` on startup, so a deploy applies these automatically.
 
 ### 1.2 Set environment variables
 
@@ -37,6 +38,7 @@ Add these to the production backend environment. All of them are documented in `
 
 | Variable | Needed for | Example / notes |
 |---|---|---|
+| `ENVIRONMENT` | Production safeguards | `production`. Required: `SSO_ENCRYPTION_KEY` is only enforced in production mode. Without it, credentials are encrypted with a key derived from `SECRET_KEY` |
 | `ADMIN_EMAILS` | `/admin/schools` operator console | Comma-separated Cerbyl staff emails |
 | `SSO_REDIRECT_BASE_URL` | School SSO, links in emails | `https://cerbyl.com` |
 | `PUBLIC_API_URL` | SCIM base URL shown to admins | `https://api.cerbyl.com` |
@@ -49,16 +51,7 @@ Add these to the production backend environment. All of them are documented in `
 | `SCHOOL_MIN_SEATS` | Online school payments | `10` |
 | `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` | Online school payments | Already set for personal plans |
 | `AI_OCR_ENABLED`, `AI_OCR_MAX_PAGES` | Reading scans and photos | `true`, `40`. Caps AI cost per scanned document |
-
-### School credential rotation
-
-Keep the existing `SECRET_KEY` while migrating legacy rows. Make a protected backup of the database and keys. For an existing dedicated key, move it to `SSO_PREVIOUS_ENCRYPTION_KEY` and set the new value in `SSO_ENCRYPTION_KEY` on all instances. The development-only `backend/.env.school.local` file is ignored by Git and Docker. It must stay on the developer machine.
-
-From `backend/`, run `python scripts/rotate_school_secrets.py` to verify that every credential can be decrypted. Pause school credential writes for the migration. Run with `--apply`, then repeat the dry run and verify it reports zero. Only then retire the previous key or change the login signing secret. Missing decryption keys cause a rollback. If a key was already lost, restore it from backup or reconnect the affected service.
-
-### Class copy migration
-
-Run `python scripts/reconcile_class_copies.py` from `backend/` against a backup first. The dry run counts active, revoked and ambiguous copies. With `--apply`, the script tags uniquely identified active imports and removes confirmed former-class copies from ContextHub, including indexed passages and stored files. Check storage cleanup logs. Ambiguous documents are left for manual review. The script leaves personal uploads, submitted work, past answers and downloaded files alone.
+| `REDIS_URL` (or `REDIS_HOST`) | AI job queue, real-time notifications across workers | Already needed by the AI queue. Without it, invites and live battle updates only reach users whose socket is on the same worker. `WEBSOCKET_REDIS_ENABLED=false` turns the relay off |
 
 ### 1.3 Stripe dashboard
 
@@ -72,6 +65,16 @@ The existing webhook endpoint `https://api.cerbyl.com/api/subscription/webhook` 
 ### 1.4 Mobile app
 
 - [ ] Ship a new EAS build so the native **School** screen reaches phones (see `mobile/RELEASING.md`).
+
+### 1.5 School credential rotation (after the deploy)
+
+Keep the existing `SECRET_KEY` while migrating legacy rows. Make a protected backup of the database and keys. For an existing dedicated key, move it to `SSO_PREVIOUS_ENCRYPTION_KEY` and set the new value in `SSO_ENCRYPTION_KEY` on all instances. The development-only `backend/.env.school.local` file is ignored by Git and Docker. It must stay on the developer machine.
+
+From `backend/`, run `python scripts/rotate_school_secrets.py` to verify that every credential can be decrypted. Pause school credential writes for the migration. Run with `--apply`, then repeat the dry run and verify it reports zero. Only then retire the previous key or change the login signing secret. Missing decryption keys cause a rollback. If a key was already lost, restore it from backup or reconnect the affected service.
+
+### 1.6 Class copy migration (after the deploy)
+
+Run `python scripts/reconcile_class_copies.py` from `backend/` against a backup first. The dry run counts active, revoked and ambiguous copies. With `--apply`, the script tags uniquely identified active imports and removes confirmed former-class copies from ContextHub, including indexed passages and stored files. Check storage cleanup logs. Ambiguous documents are left for manual review. The script leaves personal uploads, submitted work, past answers and downloaded files alone.
 
 ---
 
@@ -118,7 +121,14 @@ Live checks on 29 December used a synthetic scan and SMTP connectivity only. The
 
 ## 3. Regression checks and operating limits
 
-- Run `python -m pytest backend/tests` as one batch after installing `backend/requirements-dev.txt`. The PostgreSQL learning path and live support-classifier checks have separate opt-ins.
+- Run `python -m pytest backend/tests` as one batch after installing `backend/requirements-dev.txt`. Two groups need separate opt-ins. The PostgreSQL learning path test needs `LEARNING_PATH_DATABASE_TEST=1`. The six live TypeSafe support-classifier checks need `TYPESAFE_RUN_LIVE_TESTS=1` and `TYPESAFE_API_KEY`.
+- `alembic check` passes on a fresh SQLite database and runs in the `trust` CI job. `backend/alembic/env.py` ignores:
+  - SQLite foreign-key false positives, confirmed with `PRAGMA`;
+  - the raw-SQL tables `embeddings`, `user_activity_log` and `api_key_pool_usage`;
+  - indexes that migrations created but the models don't declare.
+
+  A removed model index or a changed column is still reported.
+- Quiz battles: `backend/tests/test_battle_server_answers.py` checks that the answer key stays hidden, that answers lock, and that the server controls timing. `test_websocket_relay.py` checks several sockets per user and delivery between workers. `test_websocket_relay_redis.py` repeats the relay check against a real Redis server in CI.
 - Check both jobs in [Product trust regressions](.github/workflows/test-product-trust.yml). On Ubuntu, `redis-queue` installs `redis-server` and tests delivery and recovery over temporary Unix sockets. The `trust` job checks queued paper reviews with 10 documents and 50 photos.
 - Run `CI=true npm test -- --watch=false --runInBand`, `npm run build` and `cd mobile && node_modules/.bin/tsc --noEmit`.
 - Dashboard Course Tutor opens before importing up to 12 supported materials. Leave and reopen a chat to resume unfinished imports. Check a broken link alongside a working file. Remove a student and verify the class copy disappears while a personal upload with the same name remains.
