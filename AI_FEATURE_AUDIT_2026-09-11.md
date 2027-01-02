@@ -44,7 +44,9 @@ QA note: [QA rich conversion September 11 — saved](http://localhost:3000/notes
 
 ## Remaining issues and limits
 
-> **Status on 2 Jan 2027:** the first three rows are fixed. The last two were not re-checked.
+> **Status on 2 Jan 2027:** all five rows are dealt with.
+> - **Conversion controls:** the count, difficulty, depth and note format the dialog shows now reach every path (`services/conversion_options.py`, tested in `test_conversion_options.py`). Questions → notes supports Structured, Q&A and Summary. Flashcards → questions uses every card. Questions → flashcards no longer reads sets the user doesn't own.
+> - **Weakness provenance:** every current writer of `UserWeakArea` is a quiz path, so the stored "quiz" label is accurate, and the live weakness model reports the real source for each topic. Historical records are left as they are.
 > - **Long sources:** `backend/services/source_budget.py` replaces the 4,000-character cut in all five conversion paths. Sources up to 40,000 characters (`IMPORT_SOURCE_CHAR_BUDGET`) go in whole. Longer material is split fairly between sources and sampled evenly from start to end, with the gaps marked for the model. Each response includes `source_coverage`, and the import dialog shows a warning when text was sampled. Tested in `test_source_budget.py`.
 > - **Community listing:** nothing calls `listCommunityDocuments` any more, so the dead client method was removed. No unrestricted public endpoint was added.
 > - **PDF export:** `export_questions_to_pdf` now returns a real PDF (base64, `application/pdf`) built with the question bank's ReportLab generator, now in `services/question_set_pdf.py`. The web app decodes it before download. Tested in `test_question_pdf_export.py`.
