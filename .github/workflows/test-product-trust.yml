@@ -45,8 +45,8 @@ jobs:
         run: python -m pytest backend/tests/test_chat_papers.py::test_queued_chat_upload_reaches_paper_review -q
       - name: Battle answer keys, server timing and websocket relay
         run: python -m pytest backend/tests/test_battle_modes.py backend/tests/test_battle_server_answers.py backend/tests/test_websocket_relay.py -q
-      - name: Conversion source coverage and real PDF question export
-        run: python -m pytest backend/tests/test_source_budget.py backend/tests/test_question_pdf_export.py -q
+      - name: Conversion settings, source coverage and real PDF question export
+        run: python -m pytest backend/tests/test_conversion_options.py backend/tests/test_source_budget.py backend/tests/test_question_pdf_export.py -q
       - name: Fresh database matches the models
         working-directory: backend
         env:

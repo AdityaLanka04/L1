@@ -1,0 +1,46 @@
+name: Backend full suite
+
+# The whole backend test suite with the real dependencies (CPU-only torch, OCR,
+# PDF libraries). test-product-trust.yml runs the fast, isolated checks; this
+# job catches regressions anywhere else in backend/tests.
+on:
+  pull_request:
+    paths: ['backend/**', '.github/workflows/test-backend-full.yml']
+  push:
+    branches: [main]
+    paths: ['backend/**', '.github/workflows/test-backend-full.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: backend-full-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  pytest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: pip
+          cache-dependency-path: |
+            backend/requirements.txt
+            backend/requirements-dev.txt
+
+      - name: Install system packages (Redis for queue tests, Tesseract for OCR)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends redis-server tesseract-ocr
+
+      - name: Install backend dependencies
+        run: python -m pip install -r backend/requirements-dev.txt
+
+      - name: Full backend suite
+        # Opt-in suites (live TypeSafe, PostgreSQL learning path) stay skipped; -rs lists them.
+        run: python -m pytest backend/tests -q -rs -p no:cacheprovider
