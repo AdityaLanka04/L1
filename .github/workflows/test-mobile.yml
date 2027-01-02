@@ -1,0 +1,32 @@
+name: Test Mobile
+
+# mobile-release.yml type-checks only after a push to main, when the update is
+# already shipping. This catches type errors on the pull request instead.
+on:
+  pull_request:
+    paths:
+      - "mobile/**"
+      - ".github/workflows/test-mobile.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  typecheck:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: mobile/.nvmrc
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+
+      - run: npm ci
+
+      - name: Type-check
+        run: npx tsc --noEmit

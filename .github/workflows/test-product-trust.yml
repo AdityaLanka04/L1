@@ -19,12 +19,12 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends redis-server
-          python -m pip install 'pytest>=8,<10' 'redis>=5.0.0'
+          python -m pip install 'pytest>=8,<10' 'redis>=5.0.0' 'fastapi==0.140.0'
       - name: Test queue delivery and recovery over Unix sockets
         run: |
           # Fail if the binary is unavailable instead of letting the fixture skip.
           redis-server --version
-          python -m pytest backend/tests/test_ai_queue_delivery.py -q -rs
+          python -m pytest backend/tests/test_ai_queue_delivery.py backend/tests/test_websocket_relay_redis.py -q -rs
 
   trust:
     runs-on: ubuntu-latest
@@ -43,3 +43,13 @@ jobs:
         run: PYTHONPATH=backend pytest backend/tests/test_b2b_journey.py backend/tests/test_b2b_migration.py -q
       - name: Queued paper reviews with 10 documents and 50 photos
         run: python -m pytest backend/tests/test_chat_papers.py::test_queued_chat_upload_reaches_paper_review -q
+      - name: Battle answer keys, server timing and websocket relay
+        run: python -m pytest backend/tests/test_battle_modes.py backend/tests/test_battle_server_answers.py backend/tests/test_websocket_relay.py -q
+      - name: Fresh database matches the models
+        working-directory: backend
+        env:
+          DATABASE_URL: sqlite:///./alembic-check.db
+          ENVIRONMENT: development
+        run: |
+          python -m alembic upgrade head
+          python -m alembic check
