@@ -13,7 +13,7 @@ Updated 2 Jan 2027. Details for each step are in `B2B-LAUNCH-CHECKLIST.md`.
 | Frontend tests | ✅ 497/497, plus the deadline test in UTC+14 |
 | Mobile typecheck (`tsc --noEmit`) | ✅ No errors. Runs on every mobile pull request |
 | Backend: fast CI checks (`test-product-trust.yml`) | ✅ All pass on Ubuntu: trust, B2B, migrations, paper reviews, battles, websocket relay (also against real Redis), conversions, PDF export |
-| Backend: full suite | Runs in CI from 2 Jan 2027 (`test-backend-full.yml`, real dependencies and Redis). The last recorded full run was 886 passed, 7 skipped, before the 1–2 Jan changes |
+| Backend: full suite (`test-backend-full.yml`) | ✅ 925 passed, 7 skipped on Ubuntu with real dependencies and Redis (2 Jan 2027, commit `aa2aec82`). Runs on every backend change |
 | Migrations | ✅ Single head `k1b20270101`. `alembic check` passes on a fresh database in CI |
 | Security lint (bandit, medium and high) on backend code changed 1–2 Jan | ✅ No issues |
 
@@ -34,7 +34,7 @@ The seven skipped backend tests are opt-in: one PostgreSQL learning path test (`
   - Timing-based test failures are removed.
   - The deadline test now proves the next-day case.
   - `alembic check` and the mobile typecheck run in CI.
-  - The full backend suite runs in CI.
+  - The full backend suite runs in CI. Its first run caught a real bug: the import/export service crashed at import when `GROQ_API_KEY` was missing. It now loads, and AI conversions report a clear error instead.
 
 ---
 
@@ -87,6 +87,5 @@ So far these features have only been tested against stand-ins in the automated t
 ## 5. Still open
 
 - [ ] **Old weakness records.** Records from before the live weakness model can't be traced back to the feature that created them, and this was left as-is on purpose. All current writers of `UserWeakArea` are quiz paths (question bank, question submission, adaptive quiz), so the stored "quiz" label is accurate. The live model reports the real source for each topic.
-- [ ] **Full backend suite in CI.** `test-backend-full.yml` is new. Check its first runs and fix anything that only failed outside Windows.
 - [ ] **Repository size.** `cerbyl_hs_mode_session.md` (11.9 MB sample coding session, "intentionally large for upload requirements") is tracked at the repo root and makes every clone bigger. Move it out of the repo once whatever needed it is done.
 - [ ] **Mobile depth.** Submitting work, grading and editing still open the web pages (`PROJECT_REVIEW.md` #15).
